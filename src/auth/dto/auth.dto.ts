@@ -1,4 +1,5 @@
 export class AuthPayloadDto {
+<<<<<<< HEAD
   email: string;
   password: string;
 }
@@ -8,3 +9,8 @@ export class AuthPayloadDto {
 // role;
 // status;
 // created_at;
+=======
+  username: string;
+  password: string;
+}
+>>>>>>> dda4eb9 (feat: add initial NestJS JWT authentication)
