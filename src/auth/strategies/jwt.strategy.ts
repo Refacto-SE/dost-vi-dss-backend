@@ -35,8 +35,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   validate(payload: object) {
-    console.log("Inside JWT validate:", payload);
-    console.log("Payload type:", typeof payload);
     return payload;
   }
 }
