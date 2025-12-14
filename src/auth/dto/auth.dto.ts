@@ -1,4 +1,10 @@
 export class AuthPayloadDto {
-  username: string;
+  email: string;
   password: string;
 }
+// id;
+// email;
+// password_hash;
+// role;
+// status;
+// created_at;

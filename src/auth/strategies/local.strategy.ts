@@ -24,14 +24,13 @@ import { AuthService } from "../auth.service";
 @Injectable()
 export class LocalStrategy extends PassportStrategy(Strategy) {
   constructor(private authService: AuthService) {
-    super();
+    super({ usernameField: "email" });
   }
 
-  validate(username: string, password: string) {
-    const user = this.authService.validateUser({ username, password });
-    if (!user) {
-      throw new UnauthorizedException();
-    }
+  async validate(email: string, password: string) {
+    const user = await this.authService.validateUser({ email, password });
+    if (!user) throw new UnauthorizedException();
+
     return user;
   }
 }

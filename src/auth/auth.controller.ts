@@ -27,7 +27,7 @@ import { JwtAuthGuard } from "./guards/jwt.guard";
 import { LocalGuard } from "./guards/local.guard";
 import { AuthService } from "./auth.service";
 import type { Request } from "express";
-import { User } from "src/users/users.service";
+import { User } from "../users/types/user.type";
 
 @Controller("auth")
 export class AuthController {
