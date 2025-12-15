@@ -1,5 +1,6 @@
-import { Injectable } from "@nestjs/common";
-
+import { ConflictException, Injectable } from "@nestjs/common";
+import * as bcrypt from "bcrypt";
+import { randomUUID } from "crypto";
 @Injectable()
 export class UsersService {
   private readonly users = [
@@ -29,5 +30,27 @@ export class UsersService {
 
   findOneByEmail(email: string) {
     return this.users.find((user) => user.email === email);
+  }
+
+  createUser(name: string, email: string, password: string) {
+    if (this.findOneByEmail(email)) {
+      throw new ConflictException("Email already in use");
+    }
+
+    const hashedPassword = bcrypt.hashSync(password, 10);
+
+    const newUser = {
+      id: randomUUID(),
+      name: name,
+      email: email,
+      password_hash: hashedPassword,
+      role: "user",
+      status: "active",
+      created_at: new Date(),
+    };
+    this.users.push(newUser);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { password_hash, ...userWithoutPassword } = newUser;
+    return userWithoutPassword;
   }
 }
