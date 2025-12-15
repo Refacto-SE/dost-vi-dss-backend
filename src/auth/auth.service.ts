@@ -64,4 +64,9 @@ export class AuthService {
       access_token: this.jwtService.sign(payload),
     };
   }
+
+  signup(name: string, email: string, password: string) {
+    const newUser = this.usersService.createUser(name, email, password);
+    return { message: "User created successfully", user: newUser };
+  }
 }
