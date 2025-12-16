@@ -21,7 +21,7 @@
 //   }
 // }
 
-import { Injectable } from "@nestjs/common";
+import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { UsersService } from "../users/users.service";
 import { JwtService } from "@nestjs/jwt";
 import { AuthPayloadDto } from "./dto/auth.dto";
@@ -40,14 +40,14 @@ export class AuthService {
     console.log("PASSWORD:", password);
 
     const user = this.usersService.findOneByEmail(email);
-    if (!user) return null;
+    if (!user) throw new UnauthorizedException("Invalid email");
 
     console.log("USER FOUND:", user);
 
     const isMatch = await bcrypt.compare(password, user.password_hash);
 
     console.log("PASSWORD MATCH:", isMatch);
-    if (!isMatch) return null;
+    if (!isMatch) throw new UnauthorizedException("Invalid password");
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password_hash, ...result } = user;
@@ -67,6 +67,6 @@ export class AuthService {
 
   signup(name: string, email: string, password: string) {
     const newUser = this.usersService.createUser(name, email, password);
-    return { message: "User created successfully", user: newUser };
+    return this.login(newUser);
   }
 }

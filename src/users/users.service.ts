@@ -1,6 +1,8 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { randomUUID } from "crypto";
+import { Role } from "./enums/role.enum";
+import { Status } from "./enums/status.enum";
 @Injectable()
 export class UsersService {
   private readonly users = [
@@ -44,13 +46,12 @@ export class UsersService {
       name: name,
       email: email,
       password_hash: hashedPassword,
-      role: "user",
-      status: "active",
+      role: Role.User,
+      status: Status.Active,
       created_at: new Date(),
     };
     this.users.push(newUser);
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password_hash, ...userWithoutPassword } = newUser;
-    return userWithoutPassword;
+
+    return newUser;
   }
 }
