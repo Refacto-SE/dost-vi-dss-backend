@@ -14,7 +14,6 @@ export class AuthController {
   @UseGuards(LocalGuard)
   login(@Req() req: Request) {
     return this.authService.login(req.user as User);
-    return req.user;
   }
 
   @Post("signup")
