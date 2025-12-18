@@ -24,7 +24,7 @@
 
 ```bash
 npm install
-````
+```
 
 ---
 
@@ -58,6 +58,24 @@ npm run test:cov
 
 ---
 
+## Environment Variables
+
+Create a `.env` file in the project root and add the following:
+
+```bash
+JWT_SECRET=your_jwt_secret_key
+```
+
+Generate a secure JWT secret by running this command in your terminal:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+Then replace your_jwt_secret_key with the generated value.
+
+---
+
 ## Running with Docker
 
 We provide a Docker setup to run the NestJS backend in a containerized environment. This ensures consistency across all machines and matches the production environment.
@@ -85,8 +103,8 @@ After building the image, start a container:
 docker run -p 3001:3001 dost-vi-dss-backend
 ```
 
-* This maps **container port 3001** to **localhost:3001**
-* The backend should now be reachable at `http://localhost:3001`.
+- This maps **container port 3001** to **localhost:3001**
+- The backend should now be reachable at `http://localhost:3001`.
 
 ---
 
@@ -98,14 +116,14 @@ NestJS often uses `.env` files. You can pass them into Docker like this:
 docker run -p 3001:3001 --env-file .env dost-vi-dss-backend
 ```
 
-* This allows flexibility for dev or production environments.
-* For example, database connection URL:
+- This allows flexibility for dev or production environments.
+- For example, database connection URL:
 
 ```
 DATABASE_URL=postgres://user:password@db:5432/dost
 ```
 
-* `db` here refers to the service name in the deployment repo’s docker-compose.
+- `db` here refers to the service name in the deployment repo’s docker-compose.
 
 ---
 
@@ -117,11 +135,11 @@ When you're ready to deploy your NestJS application to production, check out the
 
 ## Resources
 
-* [NestJS Documentation](https://docs.nestjs.com)
-* [Discord channel](https://discord.gg/G7Qnnhy)
-* [Official video courses](https://courses.nestjs.com/)
-* [NestJS Mau for AWS deployment](https://mau.nestjs.com)
-* [NestJS Devtools](https://devtools.nestjs.com)
+- [NestJS Documentation](https://docs.nestjs.com)
+- [Discord channel](https://discord.gg/G7Qnnhy)
+- [Official video courses](https://courses.nestjs.com/)
+- [NestJS Mau for AWS deployment](https://mau.nestjs.com)
+- [NestJS Devtools](https://devtools.nestjs.com)
 
 ---
 
@@ -133,14 +151,12 @@ Nest is an MIT-licensed open source project. Thanks to sponsors and backers. If 
 
 ## Stay in touch
 
-* Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-* Website - [https://nestjs.com](https://nestjs.com/)
-* Twitter - [@nestframework](https://twitter.com/nestframework)
+- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
+- Website - [https://nestjs.com](https://nestjs.com/)
+- Twitter - [@nestframework](https://twitter.com/nestframework)
 
 ---
 
 ## License
 
 Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
-
-
