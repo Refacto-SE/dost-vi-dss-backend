@@ -9,7 +9,7 @@ export class UsersService {
     {
       id: "dscdsc-1234-5678-abcdef",
       name: "John Doe",
-      email: "ded@gmal.com",
+      email: "ded@gmail.com",
       // password_hash: bcrypt.hashSync("password", 10), // hash generated at runtime
       password_hash:
         "$2b$10$JKm/1q36wsmMpNbZpd3/fuPw9DsWqJLNkFfccZIRsr8GCMONBz50a", // pre-hashed for "password"
