@@ -13,17 +13,11 @@ export class AuthService {
   ) {}
 
   async validateUser({ email, password }: AuthPayloadDto) {
-    console.log("EMAIL:", email);
-    console.log("PASSWORD:", password);
-
     const user = this.usersService.findOneByEmail(email);
     if (!user) throw new UnauthorizedException("Invalid email");
 
-    console.log("USER FOUND:", user);
-
     const isMatch = await bcrypt.compare(password, user.password_hash);
 
-    console.log("PASSWORD MATCH:", isMatch);
     if (!isMatch) throw new UnauthorizedException("Invalid password");
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
