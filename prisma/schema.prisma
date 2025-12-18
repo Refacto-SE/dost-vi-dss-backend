@@ -1,0 +1,188 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Proponent {
+  id             String    @id @default(uuid()) @db.Uuid
+  name           String
+  address        String
+  email          String
+  contact_number String
+  
+  projects       Project[]
+  
+  @@map("proponent")
+}
+
+model User {
+  id            String   @id @default(uuid()) @db.Uuid
+  name          String
+  email         String   @unique
+  password_hash String
+  role          Role
+  status        UserStatus
+  created_at    DateTime @default(now())
+  
+  uploaded_files Project_File[]
+  evaluations    Evaluation[]
+  
+  @@map("user")
+}
+
+model Project {
+  id                 String   @id @default(uuid()) @db.Uuid
+  proponent_id       String   @db.Uuid
+  project_title      String
+  status             ProjectStatus
+  created_at         DateTime @default(now())
+  prediction_summary String?
+  
+  proponent        Proponent         @relation(fields: [proponent_id], references: [id])
+  project_sections Project_Section[]
+  project_files    Project_File[]
+  
+  @@map("project")
+}
+
+model Project_Section {
+  id         String   @id @default(uuid()) @db.Uuid
+  project_id String   @db.Uuid
+  section_id String   @db.Uuid
+  created_at String
+  
+  project        Project          @relation(fields: [project_id], references: [id])
+  section        Section          @relation(fields: [section_id], references: [id])
+  training_data  Training_Data[]
+  evaluations    Evaluation[]
+  
+  @@map("project_section")
+}
+
+model Section {
+  id          String @id @default(uuid()) @db.Uuid
+  name        String
+  description String
+  
+  project_sections Project_Section[]
+  model_versions   Model_Version[]
+  
+  @@map("section")
+}
+
+model Training_Data {
+  id                 String   @id @default(uuid()) @db.Uuid
+  project_section_id String   @db.Uuid
+  processed_text     String   @db.Text
+  repayment_success  Int
+  added_at           DateTime @default(now())
+  
+  project_section Project_Section @relation(fields: [project_section_id], references: [id])
+  
+  @@map("training_data")
+}
+
+model Project_File {
+  id             String   @id @default(uuid()) @db.Uuid
+  project_id     String   @db.Uuid
+  uploaded_by_id String   @db.Uuid
+  file_type      FileType
+  filename       String
+  storage_path   String
+  uploaded_at    DateTime @default(now())
+  
+  project     Project @relation(fields: [project_id], references: [id])
+  uploaded_by User    @relation(fields: [uploaded_by_id], references: [id])
+  
+  @@map("project_file")
+}
+
+model Model_Version {
+  id           String   @id @default(uuid()) @db.Uuid
+  section_id   String   @db.Uuid
+  model_name   String
+  version_tag  String
+  is_active    Boolean  @default(false)
+  storage_path String
+  created_at   DateTime @default(now())
+  
+  section     Section      @relation(fields: [section_id], references: [id])
+  evaluations Evaluation[]
+  
+  @@map("model_version")
+}
+
+model Evaluation {
+  id                 String   @id @default(uuid()) @db.Uuid
+  project_section_id String   @db.Uuid
+  model_version_id   String   @db.Uuid
+  evaluator_id       String   @db.Uuid
+  success_score      Float
+  evaluated_at       DateTime @default(now())
+  
+  project_section Project_Section @relation(fields: [project_section_id], references: [id])
+  model_version   Model_Version   @relation(fields: [model_version_id], references: [id])
+  evaluator       User            @relation(fields: [evaluator_id], references: [id])
+  explanations    Explanation[]
+  recommendations Recommendation[]
+  
+  @@map("evaluation")
+}
+
+model Explanation {
+  id            String @id @default(uuid()) @db.Uuid
+  evaluation_id String @db.Uuid
+  summary       String
+  reasoning     String
+  factors       String
+  
+  evaluation Evaluation @relation(fields: [evaluation_id], references: [id])
+  
+  @@map("explanation")
+}
+
+model Recommendation {
+  id            String @id @default(uuid()) @db.Uuid
+  evaluation_id String @db.Uuid
+  summary       String
+  action_items  String
+  
+  evaluation Evaluation @relation(fields: [evaluation_id], references: [id])
+  
+  @@map("recommendation")
+}
+
+// Enums
+enum Role {
+  ADMIN
+  EVALUATOR
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum ProjectStatus {
+  INPROGRESS
+  TERMINATED
+  GRADUATED
+  WITHDRAWN
+}
+
+enum FileType {
+  PDF
+  DOCX
+}
