@@ -20,8 +20,7 @@ export class AuthService {
 
     if (!isMatch) throw new UnauthorizedException("Invalid password");
 
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { password_hash, ...result } = user;
+    const { password_hash: _password_hash, ...result } = user;
     return result;
   }
 
