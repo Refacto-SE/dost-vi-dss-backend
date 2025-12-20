@@ -100,11 +100,11 @@ This will create a Docker image named `dost-vi-dss-backend`.
 After building the image, start a container:
 
 ```bash
-docker run -p 3001:3001 dost-vi-dss-backend
+docker run -p 4000:4000 dost-vi-dss-backend
 ```
 
-- This maps **container port 3001** to **localhost:3001**
-- The backend should now be reachable at `http://localhost:3001`.
+- This maps **container port 4000** to **localhost:4000**
+- The backend should now be reachable at `http://localhost:4000`.
 
 ---
 
@@ -113,7 +113,7 @@ docker run -p 3001:3001 dost-vi-dss-backend
 NestJS often uses `.env` files. You can pass them into Docker like this:
 
 ```bash
-docker run -p 3001:3001 --env-file .env dost-vi-dss-backend
+docker run -p 4000:4000 --env-file .env dost-vi-dss-backend
 ```
 
 - This allows flexibility for dev or production environments.

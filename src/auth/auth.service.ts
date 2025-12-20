@@ -14,11 +14,11 @@ export class AuthService {
 
   async validateUser({ email, password }: AuthPayloadDto) {
     const user = this.usersService.findOneByEmail(email);
-    if (!user) throw new UnauthorizedException("Invalid email");
+    if (!user) throw new UnauthorizedException("Invalid credentials");
 
     const isMatch = await bcrypt.compare(password, user.password_hash);
 
-    if (!isMatch) throw new UnauthorizedException("Invalid password");
+    if (!isMatch) throw new UnauthorizedException("Invalid credentials");
 
     const { password_hash: _password_hash, ...result } = user;
     return result;
@@ -28,6 +28,7 @@ export class AuthService {
     const payload = {
       sub: user.id,
       email: user.email,
+      role: user.role,
     };
 
     return {
@@ -35,8 +36,9 @@ export class AuthService {
     };
   }
 
-  signup(name: string, email: string, password: string) {
-    const newUser = this.usersService.createUser(name, email, password);
-    return this.login(newUser);
+  async signup(name: string, email: string, password: string) {
+    const newUser = await this.usersService.createUser(name, email, password);
+    const { password_hash: _password_hash, ...userWithoutPassword } = newUser;
+    return this.login(userWithoutPassword);
   }
 }
