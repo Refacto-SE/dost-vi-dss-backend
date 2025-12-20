@@ -77,55 +77,100 @@ This will create a Docker image named `dost-vi-dss-backend`.
 
 ### **2. Run the Docker container**
 
-After building the image, start a container:
+#### **Option A: Connect to local PostgreSQL (Development)**
+
+If you have PostgreSQL running locally on your machine:
 
 ```bash
-docker run -p 3001:3001 dost-vi-dss-backend
+docker run -p 4000:4000 \
+  -e DATABASE_URL="postgresql://dss_user:your_password@host.docker.internal:5432/dost_dss_dev" \
+  dost-vi-dss-backend
 ```
 
-- This maps **container port 3001** to **localhost:3001**
-- The backend should now be reachable at `http://localhost:3001`.
+- Uses `host.docker.internal` to connect from the container to your local PostgreSQL
+- Replace `your_password` with your actual `dss_user` password
 
-### **3. Environment Variables**
+#### **Option B: Using .env file**
 
-NestJS often uses `.env` files. You can pass them into Docker like this:
+Create a `.env.docker` file with your configuration:
+
+```env
+DATABASE_URL=postgresql://dss_user:your_password@host.docker.internal:5432/dost_dss_dev
+NODE_ENV=production
+PORT=4000
+```
+
+Then run:
 
 ```bash
-docker run -p 4000:4000 --env-file .env dost-vi-dss-backend
+docker run -p 4000:4000 --env-file .env.docker dost-vi-dss-backend
 ```
 
-- This allows flexibility for dev or production environments.
-- For example, database connection URL:
+### **3. Verify the connection**
 
-```
-DATABASE_URL=postgres://user:password@db:5432/dost
+Once the container is running, test the database connection:
+
+```bash
+curl http://localhost:4000/health
 ```
 
-- `db` here refers to the service name in the deployment repo’s docker-compose.
+Expected response:
+
+```json
+{
+  "status": "ok",
+  "database": "connected",
+  "timestamp": "2025-12-20T14:00:00.000Z"
+}
+```
+
+### **4. Important Notes**
+
+- **`host.docker.internal`** is a special DNS name that Docker provides to access the host machine from inside a container
+- This approach is for **local development only**
+- For production deployment with multiple services (frontend, backend, database), use the **deployment repository's docker-compose** instead, where services communicate using service names like `db:5432`
+- The standalone Docker container **cannot** use `localhost` or `db` as the database host - it must use `host.docker.internal` to reach your local PostgreSQL
+
+### **5. Troubleshooting**
+
+**Connection refused error:**
+
+- Make sure PostgreSQL is running on your local machine
+- Verify your `dss_user` credentials are correct
+- Check that PostgreSQL is listening on port 5432
+
+**`host.docker.internal` not working (Linux):**
+
+```bash
+docker run -p 4000:4000 \
+  --add-host=host.docker.internal:host-gateway \
+  -e DATABASE_URL="postgresql://dss_user:your_password@host.docker.internal:5432/dost_dss_dev" \
+  dost-vi-dss-backend
+```
 
 ---
 
 ## Database Setup & Prisma Instructions
 
-This project uses **PostgreSQL** as the database and **Prisma ORM** for database management. Follow these steps to get your local development environment ready.
+This project uses **PostgreSQL** as the database and **Prisma 7 ORM** for database management. Follow these steps to get your local development environment ready.
 
 ### 1. Create a PostgreSQL user
 
 1. Open your terminal and log in as the `postgres` superuser:
 
 ```bash
-psql -U postgres # windows shell
-psql postgres # macOS
+psql -U postgres # Windows shell
+psql postgres    # macOS/Linux
 ```
 
 2. Create the development user `dss_user` and grant it permission to create databases (required for Prisma migrations and shadow database):
 
 ```sql
-CREATE USER dss_user WITH PASSWORD '[your_password]';
+CREATE USER dss_user WITH PASSWORD 'your_password_here';
 ALTER USER dss_user CREATEDB;
 ```
 
-> ⚠️ The `CREATEDB` permission is important because Prisma Migrate needs it to create a temporary shadow database when computing migrations.
+> ⚠️ **Important**: The `CREATEDB` permission is required because Prisma Migrate creates a temporary shadow database when computing migrations.
 
 3. Exit psql:
 
@@ -141,22 +186,35 @@ ALTER USER dss_user CREATEDB;
 cp .env.example .env
 ```
 
-2. Edit `.env` and set the PostgreSQL credentials for `dss_user`:
+2. Edit `.env` and update the following values:
 
 ```env
-DATABASE_URL="postgresql://dss_user:your_password@localhost:5432/dost_dss_dev?schema=public"
+DB_USER=dss_user
+DB_PASSWORD=your_password_here
+DB_NAME=dost_dss_dev
+DB_PORT=5432
+
+DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NAME}
 ```
 
-> Note: The database `dost_dss_dev` does **not need to exist** yet; Prisma will create it automatically during migrations if the user has `CREATEDB`.
+> **Note**: The database `dost_dss_dev` does **not need to exist** beforehand. Prisma will create it automatically during the first migration if the user has `CREATEDB` permission.
 
-### 3. Install dependencies and generate Prisma client
+### 3. Install dependencies
 
 ```bash
 npm install
-npx prisma generate
 ```
 
-This generates the Prisma Client in `generated/prisma/client` (or your configured output folder if using a custom generator).
+This will automatically:
+
+- Install all project dependencies including `pg` (PostgreSQL driver)
+- Generate the Prisma Client via the `postinstall` hook
+
+If you need to manually regenerate the Prisma Client after schema changes:
+
+```bash
+npm run db:generate
+```
 
 ### 4. Run migrations
 
@@ -166,9 +224,12 @@ Apply the database schema with:
 npm run db:migrate
 ```
 
-- Prisma will automatically create the **shadow database** to compute migrations.
-- Your user must have `CREATEDB` permission (`ALTER USER dss_user CREATEDB;`) for this to work.
-- The main development database (`dost_dss_dev`) will also be created automatically if it does not exist.
+What this does:
+
+- Creates the `dost_dss_dev` database if it doesn't exist
+- Applies all pending migrations to your database
+- Creates a temporary shadow database for migration computation
+- Regenerates the Prisma Client
 
 ### 5. Start the NestJS backend
 
@@ -176,14 +237,49 @@ npm run db:migrate
 npm run start:dev
 ```
 
-- The Prisma Client will automatically connect to the database when the app starts.
-- Any schema changes pulled from the repo can be applied by running `npm run db:migrate`.
+The application will start on `http://localhost:4000` (or your configured `PORT`).
 
-### 6. Notes for the team
+You can verify the database connection by visiting:
 
-- Always run `npm run db:migrate` after pulling new schema changes.
-- Make sure `.env` is correctly configured before starting the server.
-- For production or Docker deployment, the same `.env` pattern applies, though the database host and credentials may differ.
+- `http://localhost:4000/health` - Database health check
+- `http://localhost:4000` - "Hello World!" endpoint
+
+### 6. Useful Commands
+
+| Command               | Description                                   |
+| --------------------- | --------------------------------------------- |
+| `npm run db:migrate`  | Apply pending migrations                      |
+| `npm run db:reset`    | Reset database and reapply all migrations     |
+| `npm run db:generate` | Regenerate Prisma Client after schema changes |
+| `npm run start:dev`   | Start development server with hot reload      |
+| `npm test`            | Run unit tests                                |
+
+### 7. Troubleshooting
+
+**"database does not exist" error:**
+
+- Make sure your `dss_user` has `CREATEDB` permission
+- Run `npm run db:migrate` to create the database
+
+**"permission denied to create database" error:**
+
+```sql
+-- Run this in psql as postgres user
+ALTER USER dss_user CREATEDB;
+```
+
+**Prisma Client out of sync:**
+
+```bash
+npm run db:generate
+```
+
+### 8. Notes for the team
+
+- **Always run `npm run db:migrate`** after pulling new schema changes from the repository
+- Make sure your `.env` file is properly configured with your local PostgreSQL credentials
+- The database name **must be `dost_dss_dev`** for consistency across the team
+- Never commit your `.env` file - it contains sensitive credentials
 
 ---
 
