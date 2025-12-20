@@ -21,5 +21,7 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "strict": true
-  }
+  },
+  "include": ["src/**/*", "jest.config.js"],
+  "exclude": ["node_modules", "dist"]
 }
