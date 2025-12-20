@@ -10,7 +10,6 @@ export class UsersService {
       id: "dscdsc-1234-5678-abcdef",
       name: "John Doe",
       email: "ded@gmail.com",
-      // password_hash: bcrypt.hashSync("password", 10), // hash generated at runtime
       password_hash:
         "$2b$10$JKm/1q36wsmMpNbZpd3/fuPw9DsWqJLNkFfccZIRsr8GCMONBz50a", // pre-hashed for "password"
       role: "admin",
@@ -21,7 +20,6 @@ export class UsersService {
       id: "asdasd-9876-5432-fedcba",
       name: "Jane Smith",
       email: "hdhdhjdjd@gmail.com",
-      // password_hash: bcrypt.hashSync("mypassword", 10),
       password_hash:
         "$2b$10$SYCbFGr4Sae5b3Rd2FS1e.AMnp6KysZel8KAkLNAwRtcdpBMxd9vK", // pre-hashed for "mypassword"
       role: "user",
@@ -34,17 +32,17 @@ export class UsersService {
     return this.users.find((user) => user.email === email);
   }
 
-  createUser(name: string, email: string, password: string) {
+  async createUser(name: string, email: string, password: string) {
     if (this.findOneByEmail(email)) {
       throw new ConflictException("Email already in use");
     }
 
-    const hashedPassword = bcrypt.hashSync(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = {
       id: randomUUID(),
-      name: name,
-      email: email,
+      name,
+      email,
       password_hash: hashedPassword,
       role: Role.User,
       status: Status.Active,

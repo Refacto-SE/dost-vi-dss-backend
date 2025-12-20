@@ -19,8 +19,10 @@ export class RolesGuard implements CanActivate {
     }
 
     const request = context.switchToHttp().getRequest<Request>();
-    const user = request.user as User;
+    const user = request.user as User | undefined;
+    if (!user || !user.role) {
+      return false;
+    }
     return requiredRoles.some((role) => role === user.role);
-    // return requiredRoles.some((role) => user.roles?.includes(role));
   }
 }
