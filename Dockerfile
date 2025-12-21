@@ -16,7 +16,7 @@ RUN npm ci
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 
-# Generate Prisma Client with dummy DATABASE_URL
+# Generate Prisma Client - this creates it at /app/generated/prisma
 RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
 
 # Copy source code
@@ -24,7 +24,7 @@ COPY tsconfig.json ./
 COPY nest-cli.json ./
 COPY src ./src
 
-# Build TypeScript (this will compile to dist/src and copy generated files)
+# Build TypeScript (compiles src/ to dist/)
 RUN npm run build
 
 # Production stage
@@ -37,20 +37,22 @@ WORKDIR /app
 # Copy package files
 COPY package*.json ./
 
-# Install ONLY production dependencies and skip prepare scripts (husky)
+# Install ONLY production dependencies
 RUN npm ci --omit=dev --ignore-scripts
 
-# Copy Prisma files (needed for runtime)
+# Copy Prisma files
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 
-# Copy the ENTIRE dist folder from builder
-# This includes dist/src/generated with all the internal/ and models/ folders
+# Copy built application
 COPY --from=builder /app/dist ./dist
+
+# Copy the RAW generated folder (not compiled)
+COPY --from=builder /app/src/generated ./dist/generated
 
 ENV NODE_ENV=production
 ENV PORT=4000
 
 EXPOSE 4000
 
-CMD ["node", "dist/src/main.js"]
+CMD ["node", "dist/main.js"]
