@@ -58,6 +58,24 @@ npm run test:cov
 
 ---
 
+## Environment Variables
+
+Create a `.env` file in the project root and add the following:
+
+```bash
+JWT_SECRET=your_jwt_secret_key
+```
+
+Generate a secure JWT secret by running this command in your terminal:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+Then replace your_jwt_secret_key with the generated value.
+
+---
+
 ## Running with Docker
 
 We provide a Docker setup to run the NestJS backend in a containerized environment. This ensures consistency across all machines and matches the production environment.
