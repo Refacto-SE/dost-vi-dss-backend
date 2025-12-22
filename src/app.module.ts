@@ -26,7 +26,6 @@ import { logger } from "./middleware/logger.middleware";
   controllers: [AppController],
   providers: [AppService, PrismaService],
 })
-
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer
