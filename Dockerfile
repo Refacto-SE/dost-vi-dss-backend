@@ -1,36 +1,58 @@
-# Stage 1: Build the NestJS app
-FROM node:20-alpine AS builder
+# Use Alpine for smaller image size
+FROM node:22-alpine AS builder
 
-# Set working directory inside container
+# Install OpenSSL (required by Prisma)
+RUN apk add --no-cache openssl
+
 WORKDIR /app
 
-# Copy package files and install dependencies
+# Copy package files
 COPY package*.json ./
-RUN npm install
 
-# Copy source code into container
-COPY . .
+# Install ALL dependencies (including devDependencies for build)
+RUN npm ci
 
-# Build the app
+# Copy Prisma files and config
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+
+# Generate Prisma Client - this creates it at /app/generated/prisma
+RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
+
+# Copy source code
+COPY tsconfig.json ./
+COPY nest-cli.json ./
+COPY src ./src
+
+# Build TypeScript (compiles src/ to dist/)
 RUN npm run build
 
-# Stage 2: Production image
-FROM node:20-alpine
+# Production stage
+FROM node:22-alpine
 
-# Set working directory inside container
+RUN apk add --no-cache openssl
+
 WORKDIR /app
 
-# Copy built files and production dependencies from builder
-COPY --from=builder /app/package*.json ./
-COPY --from=builder /app/dist ./dist
-COPY --from=builder /app/node_modules ./node_modules
+# Copy package files
+COPY package*.json ./
 
-# Set environment variables
+# Install ONLY production dependencies
+RUN npm ci --omit=dev --ignore-scripts
+
+# Copy Prisma files
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+
+# Copy built application
+COPY --from=builder /app/dist ./dist
+
+# Copy the RAW generated folder (not compiled)
+COPY --from=builder /app/src/generated ./dist/generated
+
 ENV NODE_ENV=production
 ENV PORT=4000
 
-# Expose port for backend service
 EXPOSE 4000
 
-# Run the backend
 CMD ["node", "dist/main.js"]
