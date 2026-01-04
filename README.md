@@ -1,218 +1,362 @@
 # DOST VI Decision Support System - Backend
 
-<p align="center">
-  <img src="https://nestjs.com/img/logo-small.svg" width="80" alt="NestJS" />
-  &nbsp;&nbsp;
-  <img src="https://www.postgresql.org/media/img/about/press/elephant.png" width="80" alt="PostgreSQL" />
-  &nbsp;&nbsp;
-  <img src="https://avatars.githubusercontent.com/u/17219288?s=200&v=4" width="80" alt="Prisma" />
-</p>
+<div align="center">
 
-<p align="center">
-  Backend API for the <strong>DOST VI Decision Support System (DSS)</strong>, built for evaluating and analyzing SETUP project proposals using data-driven insights.
-</p>
+  <p align="center">
+    <img src="https://nestjs.com/img/logo-small.svg" width="80" alt="NestJS" />
+    &nbsp;&nbsp;
+    <img src="https://logo.svgcdn.com/logos/jwt-icon.svg" width="80" alt="JWT Logo" />
+    &nbsp;&nbsp;
+    <img src="https://www.postgresql.org/media/img/about/press/elephant.png" width="80" alt="PostgreSQL" />
+    &nbsp;&nbsp;
+    <img src="https://avatars.githubusercontent.com/u/17219288?s=200&v=4" width="80" alt="Prisma" />
+  </p>
 
----
+  <p align="center">
+    <img src="https://img.shields.io/badge/NestJS-Backend%20Framework-E0234E" alt="NestJS" />
+    <img src="https://img.shields.io/badge/TypeScript-Strict-blue" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/PostgreSQL-Relational%20DB-336791" alt="PostgreSQL" />
+    <img src="https://img.shields.io/badge/Prisma-ORM-2D3748" alt="Prisma" />
+    <img src="https://img.shields.io/badge/Auth-JWT%20%2B%20Refresh%20Token-black" alt="JWT" />
+  </p>
 
-## 📌 Project Overview
+  <p align="center">
+    Backend API service for the <strong>DOST VI Decision Support System</strong>, providing robust data management, authentication, and integration with machine learning services for project proposal evaluation.
+  </p>
 
-This repository contains the **main backend service** for the **DOST VI DSS platform**.
-
-The backend is responsible for:
-
-- Managing users and roles (Admin, Evaluator)
-- Handling authentication and authorization
-- Persisting project and evaluation data
-- Communicating with the separate **ML service** to retrieve predictions and recommendations
-- Serving REST APIs consumed by the Next.js frontend
-
-This system is developed as a **production-grade project** intended for real-world deployment and long-term maintainability.
+</div>
 
 ---
 
-## 🧱 Tech Stack
+## 📖 Overview
 
-- **Framework:** NestJS
-- **Language:** TypeScript
-- **Database:** PostgreSQL
-- **ORM:** Prisma
-- **Authentication:** JWT (Access + Refresh Tokens)
-- **API Style:** REST
-- **Containerization:** Docker
-- **CI:** GitHub Actions (lint, test, build, Docker checks)
+The backend serves as the central API layer for the Decision Support System, orchestrating data flow between the frontend interface, database, and machine learning service.
+
+**System Architecture Role:**
+
+- Primary REST API consumed by the Next.js frontend
+- Manages user authentication and role-based authorization
+- Handles data persistence via PostgreSQL and Prisma ORM
+- Communicates with the ML service for predictions and recommendations
+- Enforces business rules and validation logic
+
+**Key Features:**
+
+- JWT-based authentication with refresh token rotation
+- Role-based access control (Admin, Evaluator)
+- Comprehensive project proposal management
+- Evaluation workflow orchestration
+- Integration with external ML inference service
+
+---
+
+## 🎯 Core Responsibilities
+
+**What this backend does:**
+
+- Authenticates and authorizes users
+- Manages user accounts and role assignments
+- Persists and retrieves project proposal data
+- Validates business rules and data integrity
+- Communicates with the ML service for AI-driven insights
+- Exposes RESTful APIs for frontend consumption
+
+**What this backend does NOT do:**
+
+- Machine learning model training or inference (handled by ML service)
+- Frontend rendering or UI logic
+- Direct user interface interactions
+
+---
+
+## 🛠️ Tech Stack
+
+| Technology     | Purpose                           |
+| -------------- | --------------------------------- |
+| **NestJS**     | Backend framework                 |
+| **TypeScript** | Type-safe development             |
+| **PostgreSQL** | Relational database               |
+| **Prisma**     | ORM and database toolkit          |
+| **JWT**        | Authentication (Access + Refresh) |
+| **REST**       | API architecture style            |
+| **Docker**     | Containerization                  |
 
 ---
 
 ## 📁 Project Structure
 
 ```
-
 src/
-├── auth/                 # Authentication module (JWT, refresh tokens, guards)
-├── users/                # User management module (admin, evaluator)
-├── middleware/           # Custom NestJS middleware
-├── prisma/               # Prisma schema, migrations, and database config
+├── auth/                 # Authentication module (JWT, guards, strategies)
+├── users/                # User management (admin, evaluator)
+├── proposals/            # Project proposal management
+├── evaluations/          # Evaluation workflow logic
+├── ml-integration/       # ML service communication
+├── middleware/           # Custom middleware
+├── prisma/               # Prisma schema and migrations
 ├── generated/prisma/     # Auto-generated Prisma client (DO NOT EDIT)
 ├── app.controller.ts     # Root application controller
 ├── app.service.ts        # Root application service
 ├── app.module.ts         # Root application module
 └── main.ts               # Application entry point
-
 ```
 
-### Notes
+**Architecture Notes:**
 
-- The project follows a **feature-based modular structure** (`auth`, `users`, etc.)
-- `generated/prisma` is **auto-generated** by Prisma and should never be modified manually
-- Business logic lives in **services**, not controllers
-- Cross-cutting concerns (auth, middleware) are isolated for maintainability
+- Feature-based modular structure for maintainability
+- Services contain business logic, controllers handle HTTP
+- `generated/prisma` is auto-generated and should never be manually modified
+- Cross-cutting concerns (auth, middleware) are isolated
 
 ---
 
-## 🔐 Authentication & Roles
+## 📋 Prerequisites
 
-- **Auth Strategy:** JWT
-  - Access Token (short-lived)
-  - Refresh Token (rotation-ready)
-- **Roles:**
-  - `admin`
-  - `evaluator`
-- Role validation is enforced on the backend via guards and decorators.
+Before running this application, ensure you have:
 
-> Token issuance and validation are handled server-side.  
-> The frontend only consumes and stores tokens.
+- **Node.js**: 22.x or higher
+- **npm**: 11.x or higher
+- **PostgreSQL**: 16.x or higher
+- **Docker**: Optional, for containerized deployment
 
 ---
 
 ## ⚙️ Environment Variables
 
-This project uses environment-based configuration.
-
-### Required variables
+Create a `.env` file in the root directory based on `.env.example`:
 
 ```env
-DATABASE_URL=postgresql://user:password@localhost:5432/dost_dss_dev
-JWT_SECRET=your_secure_jwt_secret
+DB_USER=myuser
+DB_PASSWORD=mypassword
+DB_NAME=mydb
+DB_PORT=5432
+
+# Prisma connection string
+DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NAME}
+
+# JWT Secret Key
+JWT_SECRET=your_jwt_secret_key_here
 ```
 
-A `.env.example` file is provided.
-The `.env` file is **gitignored** and must never be committed.
+> ⚠️ Never commit `.env` files to version control  
+> ⚠️ Use strong, randomly generated secrets in production
 
 ---
 
-## 🗄️ Database & Prisma Setup
+## 🗄️ Database Setup
 
-### 1. Create PostgreSQL user
+### 1️⃣ Create PostgreSQL User
 
 ```sql
-CREATE USER dss_user WITH PASSWORD 'your_password';
+CREATE USER dss_user WITH PASSWORD 'your_secure_password';
 ALTER USER dss_user CREATEDB;
 ```
 
-> `CREATEDB` is required for Prisma migrations (shadow database).
+> 💡 `CREATEDB` privilege is required for Prisma migrations (shadow database)
+
+### 2️⃣ Create Database
+
+The database will be created automatically during migration, or create it manually:
+
+```sql
+CREATE DATABASE dost_dss_dev;
+GRANT ALL PRIVILEGES ON DATABASE dost_dss_dev TO dss_user;
+```
 
 ---
 
-### 2. Install dependencies
+## 🚀 Quick Start
 
-```bash
-npm install
-```
+### Local Development
 
-Prisma Client is generated automatically via `postinstall`.
+1. **Install dependencies**
 
----
+   ```bash
+   npm install
+   ```
 
-### 3. Run migrations
+2. **Set up environment variables**
 
-```bash
-npm run db:migrate
-```
+   ```bash
+   cp .env.example .env
+   # Edit .env with your database credentials and secrets
+   ```
 
-This will:
+3. **Run database migrations**
 
-- Create the database if it doesn’t exist
-- Apply schema migrations
-- Generate Prisma Client
+   ```bash
+   npm run db:migrate
+   ```
 
----
+4. **Start development server**
 
-### 4. Start the server
+   ```bash
+   npm run start:dev
+   ```
 
-```bash
-npm run start:dev
-```
+5. **Verify the service**
+   ```
+   GET http://localhost:4000/health
+   ```
 
-Server runs at:
+### Development Scripts
 
-```
-http://localhost:4000
-```
-
-Health check:
-
-```
-GET /health
-```
+| Command              | Description                          |
+| -------------------- | ------------------------------------ |
+| `npm run start:dev`  | Start dev server with hot reload     |
+| `npm run build`      | Build production application         |
+| `npm run start:prod` | Start production server              |
+| `npm test`           | Run unit tests                       |
+| `npm run test:e2e`   | Run end-to-end tests                 |
+| `npm run db:migrate` | Apply Prisma migrations              |
+| `npm run db:studio`  | Open Prisma Studio (DB GUI)          |
+| `npm run db:reset`   | Reset database (⚠️ development only) |
 
 ---
 
 ## 🐳 Running with Docker
 
-### Build image
+### Build the Docker Image
 
 ```bash
 docker build -t dost-vi-dss-backend .
 ```
 
-### Run container (local DB)
+### Run the Container
 
 ```bash
 docker run -p 4000:4000 \
   -e DATABASE_URL="postgresql://dss_user:password@host.docker.internal:5432/dost_dss_dev" \
+  -e JWT_SECRET="your_jwt_secret" \
+  -e ML_SERVICE_URL="http://ml-service:8000" \
   dost-vi-dss-backend
 ```
 
-> `host.docker.internal` allows the container to access local PostgreSQL.
+> 💡 Use `host.docker.internal` to access services running on the host machine  
+> 💡 For multi-service deployment, refer to the deployment repository's Docker Compose configuration
 
-For production and multi-service setup, use the **deployment repository’s docker-compose**.
+### Health Check
+
+```bash
+curl http://localhost:4000/health
+```
+
+Expected response:
+
+```json
+{
+  "status": "ok",
+  "timestamp": "2025-01-04T12:00:00.000Z"
+}
+```
 
 ---
 
-## 🧪 Scripts
+## 🔐 Authentication & Authorization
 
-| Command              | Description                      |
-| -------------------- | -------------------------------- |
-| `npm run start:dev`  | Start dev server with hot reload |
-| `npm run build`      | Build application                |
-| `npm test`           | Run unit tests                   |
-| `npm run db:migrate` | Apply Prisma migrations          |
-| `npm run db:reset`   | Reset database (dev only)        |
+**Authentication Strategy:**
+
+- JWT-based with access and refresh token rotation
+- Access tokens are short-lived (15 minutes default)
+- Refresh tokens enable seamless session continuation
+
+**User Roles:**
+
+- `admin`: Full system access, user management, system configuration
+- `evaluator`: Project proposal review and evaluation capabilities
+
+**Security Features:**
+
+- Password hashing with bcrypt
+- Token rotation on refresh
+- Role-based access control via guards and decorators
+- Secure HTTP-only cookie support (configurable)
+
+> 🔒 All authentication and authorization enforcement happens on the backend — frontend UI restrictions are for user experience only
+
+---
+
+## 🔗 ML Service Integration
+
+The backend communicates with a separate ML service for AI-driven recommendations:
+
+**Integration Details:**
+
+- REST API communication over HTTP
+- Internal authentication via shared secret key
+- Async processing for long-running ML tasks
+- Error handling and fallback mechanisms
+
+**ML Service Endpoints Used:**
+
+- `POST /predict`: Get prediction for a proposal
+- `POST /recommend`: Get AI recommendations
+- `GET /health`: Service health check
+
+> 💡 The ML service is isolated and accessed only through this backend — never directly from the frontend
+
+---
+
+## 🧪 Quality Assurance
+
+This repository enforces code quality through CI/CD pipelines:
+
+**QA Pipeline** (runs on every push to any branch):
+
+- TypeScript strict type checking
+- ESLint and Prettier validation
+- Unit and integration tests
+- Production build verification
+
+**Docker Pipeline** (runs on pull requests to `staged` and `main`):
+
+- Docker image build verification
+- Container startup checks
+
+**Branching Strategy:**
+
+- Feature branches → `staged` (testing and integration)
+- `staged` → `main` (production-ready releases)
+
+All pull requests must pass CI checks before merging.
 
 ---
 
 ## 🚀 Deployment
 
-Deployment is handled via Docker images and a separate **infrastructure repository**.
+Deployment is managed through Docker containers and orchestrated via the infrastructure repository.
 
-This repository is deployment-ready but **does not manage infrastructure directly**.
+**Deployment Checklist:**
+
+- ✅ Update environment variables for production
+- ✅ Run database migrations
+- ✅ Configure reverse proxy (if needed)
+- ✅ Set up monitoring and logging
+- ✅ Enable CORS for frontend domain
+- ✅ Configure secure secrets management
+
+> 📦 This repository is deployment-ready but does not manage infrastructure directly
 
 ---
 
 ## 🤝 Contributing
 
-Please read [CONTRIBUTING.md](./CONTRIBUTING.md) before submitting pull requests.
+Contributions are welcome! Please read the contributing guidelines before submitting changes:
 
-We enforce:
+➡️ **`CONTRIBUTING.md`**
 
-- Conventional commits
-- PR-based workflow
-- Mandatory CI checks before merge
+**Development Workflow:**
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes with clear commit messages
+4. Ensure all tests pass
+5. Submit a pull request
 
 ---
 
-## 📜 License
+## 📝 Notes
 
-This project is developed for the **Department of Science and Technology – Region VI**.
-
-License and public release details will be finalized upon approval.
+- This project is under active development
+- Database schema changes require new migrations
+- For issues or questions, please open a GitHub issue
