@@ -1,132 +1,241 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# DOST VI Decision Support System - Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+<div align="center">
 
-<p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-<p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-</p>
+  <p align="center">
+    <img src="https://nestjs.com/img/logo-small.svg" width="80" alt="NestJS" />
+    &nbsp;&nbsp;
+    <img src="https://logo.svgcdn.com/logos/jwt-icon.svg" width="80" alt="JWT Logo" />
+    &nbsp;&nbsp;
+    <img src="https://www.postgresql.org/media/img/about/press/elephant.png" width="80" alt="PostgreSQL" />
+    &nbsp;&nbsp;
+    <img src="https://avatars.githubusercontent.com/u/17219288?s=200&v=4" width="80" alt="Prisma" />
+  </p>
 
-## Description
+  <p align="center">
+    <img src="https://img.shields.io/badge/NestJS-Backend%20Framework-E0234E" alt="NestJS" />
+    <img src="https://img.shields.io/badge/TypeScript-Strict-blue" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/PostgreSQL-Relational%20DB-336791" alt="PostgreSQL" />
+    <img src="https://img.shields.io/badge/Prisma-ORM-2D3748" alt="Prisma" />
+    <img src="https://img.shields.io/badge/Auth-JWT%20%2B%20Refresh%20Token-black" alt="JWT" />
+  </p>
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+  <p align="center">
+    Backend API service for the <strong>DOST VI Decision Support System</strong>, providing robust data management, authentication, and integration with machine learning services for project proposal evaluation.
+  </p>
+
+</div>
 
 ---
 
-## Project setup
+## 📖 Overview
 
-```bash
-npm install
+The backend serves as the central API layer for the Decision Support System, orchestrating data flow between the frontend interface, database, and machine learning service.
+
+**System Architecture Role:**
+
+- Primary REST API consumed by the Next.js frontend
+- Manages user authentication and role-based authorization
+- Handles data persistence via PostgreSQL and Prisma ORM
+- Communicates with the ML service for predictions and recommendations
+- Enforces business rules and validation logic
+
+**Key Features:**
+
+- JWT-based authentication with refresh token rotation
+- Role-based access control (Admin, Evaluator)
+- Comprehensive project proposal management
+- Evaluation workflow orchestration
+- Integration with external ML inference service
+
+---
+
+## 🎯 Core Responsibilities
+
+**What this backend does:**
+
+- Authenticates and authorizes users
+- Manages user accounts and role assignments
+- Persists and retrieves project proposal data
+- Validates business rules and data integrity
+- Communicates with the ML service for AI-driven insights
+- Exposes RESTful APIs for frontend consumption
+
+**What this backend does NOT do:**
+
+- Machine learning model training or inference (handled by ML service)
+- Frontend rendering or UI logic
+- Direct user interface interactions
+
+---
+
+## 🛠️ Tech Stack
+
+| Technology     | Purpose                           |
+| -------------- | --------------------------------- |
+| **NestJS**     | Backend framework                 |
+| **TypeScript** | Type-safe development             |
+| **PostgreSQL** | Relational database               |
+| **Prisma**     | ORM and database toolkit          |
+| **JWT**        | Authentication (Access + Refresh) |
+| **REST**       | API architecture style            |
+| **Docker**     | Containerization                  |
+
+---
+
+## 📁 Project Structure
+
+```
+src/
+├── auth/                 # Authentication module (JWT, guards, strategies)
+├── users/                # User management (admin, evaluator)
+├── proposals/            # Project proposal management
+├── evaluations/          # Evaluation workflow logic
+├── ml-integration/       # ML service communication
+├── middleware/           # Custom middleware
+├── prisma/               # Prisma schema and migrations
+├── generated/prisma/     # Auto-generated Prisma client (DO NOT EDIT)
+├── app.controller.ts     # Root application controller
+├── app.service.ts        # Root application service
+├── app.module.ts         # Root application module
+└── main.ts               # Application entry point
+```
+
+**Architecture Notes:**
+
+- Feature-based modular structure for maintainability
+- Services contain business logic, controllers handle HTTP
+- `generated/prisma` is auto-generated and should never be manually modified
+- Cross-cutting concerns (auth, middleware) are isolated
+
+---
+
+## 📋 Prerequisites
+
+Before running this application, ensure you have:
+
+- **Node.js**: 22.x or higher
+- **npm**: 11.x or higher
+- **PostgreSQL**: 16.x or higher
+- **Docker**: Optional, for containerized deployment
+
+---
+
+## ⚙️ Environment Variables
+
+Create a `.env` file in the root directory based on `.env.example`:
+
+```env
+DB_USER=myuser
+DB_PASSWORD=mypassword
+DB_NAME=mydb
+DB_PORT=5432
+
+# Prisma connection string
+DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NAME}
+
+# JWT Secret Key
+JWT_SECRET=your_jwt_secret_key_here
+```
+
+> ⚠️ Never commit `.env` files to version control  
+> ⚠️ Use strong, randomly generated secrets in production
+
+---
+
+## 🗄️ Database Setup
+
+### 1️⃣ Create PostgreSQL User
+
+```sql
+CREATE USER dss_user WITH PASSWORD 'your_secure_password';
+ALTER USER dss_user CREATEDB;
+```
+
+> 💡 `CREATEDB` privilege is required for Prisma migrations (shadow database)
+
+### 2️⃣ Create Database
+
+The database will be created automatically during migration, or create it manually:
+
+```sql
+CREATE DATABASE dost_dss_dev;
+GRANT ALL PRIVILEGES ON DATABASE dost_dss_dev TO dss_user;
 ```
 
 ---
 
-## Compile and run the project
+## 🚀 Quick Start
 
-```bash
-# development
-npm run start
+### Local Development
 
-# watch mode
-npm run start:dev
+1. **Install dependencies**
 
-# production mode
-npm run start:prod
-```
+   ```bash
+   npm install
+   ```
+
+2. **Set up environment variables**
+
+   ```bash
+   cp .env.example .env
+   # Edit .env with your database credentials and secrets
+   ```
+
+3. **Run database migrations**
+
+   ```bash
+   npm run db:migrate
+   ```
+
+4. **Start development server**
+
+   ```bash
+   npm run start:dev
+   ```
+
+5. **Verify the service**
+   ```
+   GET http://localhost:4000/health
+   ```
+
+### Development Scripts
+
+| Command              | Description                          |
+| -------------------- | ------------------------------------ |
+| `npm run start:dev`  | Start dev server with hot reload     |
+| `npm run build`      | Build production application         |
+| `npm run start:prod` | Start production server              |
+| `npm test`           | Run unit tests                       |
+| `npm run test:e2e`   | Run end-to-end tests                 |
+| `npm run db:migrate` | Apply Prisma migrations              |
+| `npm run db:studio`  | Open Prisma Studio (DB GUI)          |
+| `npm run db:reset`   | Reset database (⚠️ development only) |
 
 ---
 
-## Run tests
+## 🐳 Running with Docker
 
-```bash
-# unit tests
-npm run test
-
-# e2e tests
-npm run test:e2e
-
-# test coverage
-npm run test:cov
-```
-
----
-
-## Environment Variables
-
-Create a `.env` file in the project root and add the following:
-
-```bash
-JWT_SECRET=your_jwt_secret_key
-```
-
-Generate a secure JWT secret by running this command in your terminal:
-
-```bash
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-```
-
-Then replace your_jwt_secret_key with the generated value.
-
----
-
-## Running with Docker
-
-We provide a Docker setup to run the NestJS backend in a containerized environment. This ensures consistency across all machines and matches the production environment.
-
-> **Note:** Docker must be installed on your machine to run the following commands.
-> You can download Docker Desktop here: [https://www.docker.com/get-started](https://www.docker.com/get-started)
-
-### **1. Build the Docker image**
-
-Run this in the root of the backend repo:
+### Build the Docker Image
 
 ```bash
 docker build -t dost-vi-dss-backend .
 ```
 
-This will create a Docker image named `dost-vi-dss-backend`.
-
-### **2. Run the Docker container**
-
-#### **Option A: Connect to local PostgreSQL (Development)**
-
-If you have PostgreSQL running locally on your machine:
+### Run the Container
 
 ```bash
 docker run -p 4000:4000 \
-  -e DATABASE_URL="postgresql://dss_user:your_password@host.docker.internal:5432/dost_dss_dev" \
+  -e DATABASE_URL="postgresql://dss_user:password@host.docker.internal:5432/dost_dss_dev" \
+  -e JWT_SECRET="your_jwt_secret" \
+  -e ML_SERVICE_URL="http://ml-service:8000" \
   dost-vi-dss-backend
 ```
 
-- Uses `host.docker.internal` to connect from the container to your local PostgreSQL
-- Replace `your_password` with your actual `dss_user` password
+> 💡 Use `host.docker.internal` to access services running on the host machine  
+> 💡 For multi-service deployment, refer to the deployment repository's Docker Compose configuration
 
-#### **Option B: Using .env file**
-
-Create a `.env.docker` file with your configuration:
-
-```env
-DATABASE_URL=postgresql://dss_user:your_password@host.docker.internal:5432/dost_dss_dev
-NODE_ENV=production
-PORT=4000
-```
-
-Then run:
-
-```bash
-docker run -p 4000:4000 --env-file .env.docker dost-vi-dss-backend
-```
-
-### **3. Verify the connection**
-
-Once the container is running, test the database connection:
+### Health Check
 
 ```bash
 curl http://localhost:4000/health
@@ -137,200 +246,117 @@ Expected response:
 ```json
 {
   "status": "ok",
-  "database": "connected",
-  "timestamp": "2025-12-20T14:00:00.000Z"
+  "timestamp": "2025-01-04T12:00:00.000Z"
 }
 ```
 
-### **4. Important Notes**
+---
 
-- **`host.docker.internal`** is a special DNS name that Docker provides to access the host machine from inside a container
-- This approach is for **local development only**
-- For production deployment with multiple services (frontend, backend, database), use the **deployment repository's docker-compose** instead, where services communicate using service names like `db:5432`
-- The standalone Docker container **cannot** use `localhost` or `db` as the database host - it must use `host.docker.internal` to reach your local PostgreSQL
+## 🔐 Authentication & Authorization
 
-### **5. Troubleshooting**
+**Authentication Strategy:**
 
-**Connection refused error:**
+- JWT-based with access and refresh token rotation
+- Access tokens are short-lived (15 minutes default)
+- Refresh tokens enable seamless session continuation
 
-- Make sure PostgreSQL is running on your local machine
-- Verify your `dss_user` credentials are correct
-- Check that PostgreSQL is listening on port 5432
+**User Roles:**
 
-**`host.docker.internal` not working (Linux):**
+- `admin`: Full system access, user management, system configuration
+- `evaluator`: Project proposal review and evaluation capabilities
 
-```bash
-docker run -p 4000:4000 \
-  --add-host=host.docker.internal:host-gateway \
-  -e DATABASE_URL="postgresql://dss_user:your_password@host.docker.internal:5432/dost_dss_dev" \
-  dost-vi-dss-backend
-```
+**Security Features:**
+
+- Password hashing with bcrypt
+- Token rotation on refresh
+- Role-based access control via guards and decorators
+- Secure HTTP-only cookie support (configurable)
+
+> 🔒 All authentication and authorization enforcement happens on the backend — frontend UI restrictions are for user experience only
 
 ---
 
-## Database Setup & Prisma Instructions
+## 🔗 ML Service Integration
 
-This project uses **PostgreSQL** as the database and **Prisma 7 ORM** for database management. Follow these steps to get your local development environment ready.
+The backend communicates with a separate ML service for AI-driven recommendations:
 
-### 1. Create a PostgreSQL user
+**Integration Details:**
 
-1. Open your terminal and log in as the `postgres` superuser:
+- REST API communication over HTTP
+- Internal authentication via shared secret key
+- Async processing for long-running ML tasks
+- Error handling and fallback mechanisms
 
-```bash
-psql -U postgres # Windows shell
-psql postgres    # macOS/Linux
-```
+**ML Service Endpoints Used:**
 
-2. Create the development user `dss_user` and grant it permission to create databases (required for Prisma migrations and shadow database):
+- `POST /predict`: Get prediction for a proposal
+- `POST /recommend`: Get AI recommendations
+- `GET /health`: Service health check
 
-```sql
-CREATE USER dss_user WITH PASSWORD 'your_password_here';
-ALTER USER dss_user CREATEDB;
-```
-
-> ⚠️ **Important**: The `CREATEDB` permission is required because Prisma Migrate creates a temporary shadow database when computing migrations.
-
-3. Exit psql:
-
-```sql
-\q
-```
-
-### 2. Configure environment variables
-
-1. Copy the example environment file:
-
-```bash
-cp .env.example .env
-```
-
-2. Edit `.env` and update the following values:
-
-```env
-DB_USER=dss_user
-DB_PASSWORD=your_password_here
-DB_NAME=dost_dss_dev
-DB_PORT=5432
-
-DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NAME}
-```
-
-> **Note**: The database `dost_dss_dev` does **not need to exist** beforehand. Prisma will create it automatically during the first migration if the user has `CREATEDB` permission.
-
-### 3. Install dependencies
-
-```bash
-npm install
-```
-
-This will automatically:
-
-- Install all project dependencies including `pg` (PostgreSQL driver)
-- Generate the Prisma Client via the `postinstall` hook
-
-If you need to manually regenerate the Prisma Client after schema changes:
-
-```bash
-npm run db:generate
-```
-
-### 4. Run migrations
-
-Apply the database schema with:
-
-```bash
-npm run db:migrate
-```
-
-What this does:
-
-- Creates the `dost_dss_dev` database if it doesn't exist
-- Applies all pending migrations to your database
-- Creates a temporary shadow database for migration computation
-- Regenerates the Prisma Client
-
-### 5. Start the NestJS backend
-
-```bash
-npm run start:dev
-```
-
-The application will start on `http://localhost:4000` (or your configured `PORT`).
-
-You can verify the database connection by visiting:
-
-- `http://localhost:4000/health` - Database health check
-- `http://localhost:4000` - "Hello World!" endpoint
-
-### 6. Useful Commands
-
-| Command               | Description                                   |
-| --------------------- | --------------------------------------------- |
-| `npm run db:migrate`  | Apply pending migrations                      |
-| `npm run db:reset`    | Reset database and reapply all migrations     |
-| `npm run db:generate` | Regenerate Prisma Client after schema changes |
-| `npm run start:dev`   | Start development server with hot reload      |
-| `npm test`            | Run unit tests                                |
-
-### 7. Troubleshooting
-
-**"database does not exist" error:**
-
-- Make sure your `dss_user` has `CREATEDB` permission
-- Run `npm run db:migrate` to create the database
-
-**"permission denied to create database" error:**
-
-```sql
--- Run this in psql as postgres user
-ALTER USER dss_user CREATEDB;
-```
-
-**Prisma Client out of sync:**
-
-```bash
-npm run db:generate
-```
-
-### 8. Notes for the team
-
-- **Always run `npm run db:migrate`** after pulling new schema changes from the repository
-- Make sure your `.env` file is properly configured with your local PostgreSQL credentials
-- The database name **must be `dost_dss_dev`** for consistency across the team
-- Never commit your `.env` file - it contains sensitive credentials
+> 💡 The ML service is isolated and accessed only through this backend — never directly from the frontend
 
 ---
 
-## Deployment
+## 🧪 Quality Assurance
 
-When you're ready to deploy your NestJS application to production, check out the [deployment documentation](https://docs.nestjs.com/deployment) for more details.
+This repository enforces code quality through CI/CD pipelines:
 
----
+**QA Pipeline** (runs on every push to any branch):
 
-## Resources
+- TypeScript strict type checking
+- ESLint and Prettier validation
+- Unit and integration tests
+- Production build verification
 
-- [NestJS Documentation](https://docs.nestjs.com)
-- [Discord channel](https://discord.gg/G7Qnnhy)
-- [Official video courses](https://courses.nestjs.com/)
-- [NestJS Mau for AWS deployment](https://mau.nestjs.com)
-- [NestJS Devtools](https://devtools.nestjs.com)
+**Docker Pipeline** (runs on pull requests to `staged` and `main`):
 
----
+- Docker image build verification
+- Container startup checks
 
-## Support
+**Branching Strategy:**
 
-Nest is an MIT-licensed open source project. Thanks to sponsors and backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+- Feature branches → `staged` (testing and integration)
+- `staged` → `main` (production-ready releases)
 
----
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+All pull requests must pass CI checks before merging.
 
 ---
 
-## License
+## 🚀 Deployment
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+Deployment is managed through Docker containers and orchestrated via the infrastructure repository.
+
+**Deployment Checklist:**
+
+- ✅ Update environment variables for production
+- ✅ Run database migrations
+- ✅ Configure reverse proxy (if needed)
+- ✅ Set up monitoring and logging
+- ✅ Enable CORS for frontend domain
+- ✅ Configure secure secrets management
+
+> 📦 This repository is deployment-ready but does not manage infrastructure directly
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please read the contributing guidelines before submitting changes:
+
+➡️ **`CONTRIBUTING.md`**
+
+**Development Workflow:**
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes with clear commit messages
+4. Ensure all tests pass
+5. Submit a pull request
+
+---
+
+## 📝 Notes
+
+- This project is under active development
+- Database schema changes require new migrations
+- For issues or questions, please open a GitHub issue
