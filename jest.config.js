@@ -9,8 +9,6 @@ module.exports = {
   coverageDirectory: "../coverage",
   testEnvironment: "node",
   moduleNameMapper: {
-    // Strip .js extensions from imports so Jest can find .ts files
-    "^(.+)\\.js$": "$1",
     // Map src/ paths to rootDir
     "^src/(.*)$": "<rootDir>/$1",
   },
