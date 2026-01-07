@@ -95,6 +95,27 @@ export class ProjectProposalController {
   }
 
   /**
+   * GET /project-proposals/:id/files/status
+   * Check if project has both required files
+   */
+  @Get(":id/files/status")
+  checkRequiredFiles(@Param("id") id: string) {
+    return this.projectProposalService.hasRequiredFiles(id);
+  }
+
+  /**
+   * GET /project-proposals/:id/files/:documentType
+   * Get specific document file (TNA or PROJECT_PROPOSAL)
+   */
+  @Get(":id/files/:documentType")
+  getProjectFile(
+    @Param("id") id: string,
+    @Param("documentType") documentType: "PROJECT_PROPOSAL" | "TNA",
+  ) {
+    return this.projectProposalService.getProjectFile(id, documentType);
+  }
+
+  /**
    * DELETE /project-proposals/:id
    * Delete a project proposal
    */

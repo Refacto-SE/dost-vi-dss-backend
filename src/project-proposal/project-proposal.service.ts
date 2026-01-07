@@ -250,4 +250,52 @@ export class ProjectProposalService {
       skipDuplicates: true,
     });
   }
+
+  /**
+   * Check if project has both required files (TNA and Project Proposal)
+   */
+  async hasRequiredFiles(projectId: string): Promise<{
+    hasProposal: boolean;
+    hasTNA: boolean;
+    isComplete: boolean;
+  }> {
+    const files = await this.prisma.project_File.findMany({
+      where: { project_id: projectId },
+      select: { document_type: true },
+    });
+
+    const hasProposal = files.some(
+      (f) => f.document_type === "PROJECT_PROPOSAL",
+    );
+    const hasTNA = files.some((f) => f.document_type === "TNA");
+
+    return {
+      hasProposal,
+      hasTNA,
+      isComplete: hasProposal && hasTNA,
+    };
+  }
+
+  /**
+   * Get project files by document type
+   */
+  async getProjectFile(
+    projectId: string,
+    documentType: "PROJECT_PROPOSAL" | "TNA",
+  ) {
+    const file = await this.prisma.project_File.findFirst({
+      where: {
+        project_id: projectId,
+        document_type: documentType,
+      },
+    });
+
+    if (!file) {
+      throw new NotFoundException(
+        `${documentType} file not found for project ${projectId}`,
+      );
+    }
+
+    return file;
+  }
 }
