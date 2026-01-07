@@ -98,6 +98,7 @@ model Project_File {
   project_id     String   @db.Uuid
   uploaded_by_id String   @db.Uuid
   file_type      FileType
+  document_type  DocumentType
   filename       String
   storage_path   String
   uploaded_at    DateTime @default(now())
@@ -185,4 +186,9 @@ enum ProjectStatus {
 enum FileType {
   PDF
   DOCX
+}
+
+enum DocumentType {
+  PROJECT_PROPOSAL
+  TNA
 }
