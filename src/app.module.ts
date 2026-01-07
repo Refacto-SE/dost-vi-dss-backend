@@ -13,6 +13,7 @@ import { AuthModule } from "./auth/auth.module";
 import { UsersModule } from "./users/users.module";
 import { logger } from "./middleware/logger.middleware";
 import { ProjectProposalModule } from "./project-proposal/project-proposal.module";
+import { FileHandlingModule } from "./file-handling/file-handling.module";
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { ProjectProposalModule } from "./project-proposal/project-proposal.modul
     AuthModule,
     UsersModule,
     ProjectProposalModule,
+    FileHandlingModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService],
