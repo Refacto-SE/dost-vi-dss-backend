@@ -48,6 +48,11 @@ model Project {
   status             ProjectStatus
   created_at         DateTime @default(now())
   prediction_summary String?
+  overall_success_score  Float       
+
+  budget             Float
+  duration_months    Int
+  sector             String?
   
   proponent        Proponent         @relation(fields: [proponent_id], references: [id])
   project_sections Project_Section[]
