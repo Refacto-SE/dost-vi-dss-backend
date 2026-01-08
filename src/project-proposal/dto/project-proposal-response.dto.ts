@@ -1,4 +1,4 @@
-import { ProjectStatus } from "src/generated/prisma/enums";
+import { ProjectStatus, FileType } from "src/generated/prisma/enums";
 
 export class ProjectProposalResponseDto {
   id!: string;
@@ -7,6 +7,12 @@ export class ProjectProposalResponseDto {
   status!: ProjectStatus;
   created_at!: Date;
   prediction_summary?: string | null;
+  overall_success_score?: number | null;
+
+  // Additional fields
+  budget?: number | null;
+  duration_months?: number | null;
+  sector?: string | null;
 
   // Include proponent info if needed
   proponent?: {
@@ -32,7 +38,8 @@ export class ProjectProposalResponseDto {
   project_files?: Array<{
     id: string;
     filename: string;
-    file_type: string;
+    file_type: FileType;
+    document_type: "PROJECT_PROPOSAL" | "TNA";
     uploaded_at: Date;
   }>;
 

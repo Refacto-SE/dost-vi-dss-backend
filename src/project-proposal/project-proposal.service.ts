@@ -37,6 +37,10 @@ export class ProjectProposalService {
           project_title: createDto.project_title,
           status: createDto.status || ProjectStatus.INPROGRESS,
           prediction_summary: createDto.prediction_summary,
+          overall_success_score: createDto.overall_success_score!,
+          budget: createDto.budget!,
+          duration_months: createDto.duration_months!,
+          sector: createDto.sector,
         },
         include: {
           proponent: true,
@@ -76,6 +80,7 @@ export class ProjectProposalService {
             id: true,
             filename: true,
             file_type: true,
+            document_type: true,
             uploaded_at: true,
           },
         },
@@ -106,6 +111,7 @@ export class ProjectProposalService {
             id: true,
             filename: true,
             file_type: true,
+            document_type: true,
             uploaded_at: true,
           },
         },
@@ -140,9 +146,26 @@ export class ProjectProposalService {
           ...(updateDto.prediction_summary !== undefined && {
             prediction_summary: updateDto.prediction_summary,
           }),
+          ...(updateDto.overall_success_score !== undefined && {
+            overall_success_score: updateDto.overall_success_score,
+          }),
+          ...(updateDto.budget !== undefined && { budget: updateDto.budget }),
+          ...(updateDto.duration_months !== undefined && {
+            duration_months: updateDto.duration_months,
+          }),
+          ...(updateDto.sector && { sector: updateDto.sector }),
         },
         include: {
           proponent: true,
+          project_files: {
+            select: {
+              id: true,
+              filename: true,
+              file_type: true,
+              document_type: true,
+              uploaded_at: true,
+            },
+          },
         },
       });
 
@@ -199,6 +222,9 @@ export class ProjectProposalService {
       status: project.status,
       created_at: project.created_at,
       prediction_summary: project.prediction_summary,
+      budget: project.budget,
+      duration_months: project.duration_months,
+      sector: project.sector,
       proponent: {
         id: project.proponent.id,
         name: project.proponent.name,
