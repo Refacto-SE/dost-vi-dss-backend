@@ -8,4 +8,5 @@ export type User = {
   role: Role;
   status: Status;
   created_at: Date;
+  refresh_token?: string | null;
 };

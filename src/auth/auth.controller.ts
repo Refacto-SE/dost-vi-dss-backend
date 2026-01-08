@@ -5,6 +5,8 @@ import { AuthService } from "./auth.service";
 import type { Request } from "express";
 import { User } from "../users/types/user.type";
 import { SignupPayloadDto } from "./dto/signup.dto";
+import { JwtRefreshGuard } from "./guards/jwt-refresh.guard";
+import { JwtRefreshPayload } from "./interfaces/jwt-refresh-payload.interface";
 
 @Controller("auth")
 export class AuthController {
@@ -20,6 +22,23 @@ export class AuthController {
   signup(@Body() signupPayloadDto: SignupPayloadDto) {
     const { name, email, password } = signupPayloadDto;
     return this.authService.signup(name, email, password);
+  }
+
+  @Post("refresh")
+  @UseGuards(JwtRefreshGuard)
+  refresh(@Req() req: Request) {
+    const user = req.user as JwtRefreshPayload;
+    const userId = user.sub;
+    const refreshToken = user.refreshToken;
+
+    return this.authService.refreshTokens(userId, refreshToken);
+  }
+
+  @Post("logout")
+  @UseGuards(JwtAuthGuard)
+  logout(@Req() req: Request) {
+    const userId = (req.user as User).id;
+    return this.authService.logout(userId);
   }
 
   @UseGuards(JwtAuthGuard)
