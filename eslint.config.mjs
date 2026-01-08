@@ -12,6 +12,8 @@ export default tseslint.config(
       "node_modules/**",
       "src/generated/**",
       "jest.config.js",
+      "**/*.spec.ts",
+      "**/*.e2e-spec.ts",
     ],
   },
   eslint.configs.recommended,

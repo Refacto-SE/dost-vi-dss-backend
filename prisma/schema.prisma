@@ -48,6 +48,11 @@ model Project {
   status             ProjectStatus
   created_at         DateTime @default(now())
   prediction_summary String?
+  overall_success_score  Float       
+
+  budget             Float
+  duration_months    Int
+  sector             String?
   
   proponent        Proponent         @relation(fields: [proponent_id], references: [id])
   project_sections Project_Section[]
@@ -98,6 +103,7 @@ model Project_File {
   project_id     String   @db.Uuid
   uploaded_by_id String   @db.Uuid
   file_type      FileType
+  document_type  DocumentType
   filename       String
   storage_path   String
   uploaded_at    DateTime @default(now())
@@ -185,4 +191,9 @@ enum ProjectStatus {
 enum FileType {
   PDF
   DOCX
+}
+
+enum DocumentType {
+  PROJECT_PROPOSAL
+  TNA
 }
