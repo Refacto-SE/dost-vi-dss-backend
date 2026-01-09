@@ -89,11 +89,13 @@ The backend serves as the central API layer for the Decision Support System, orc
 src/
 ├── auth/                 # Authentication module (JWT, guards, strategies)
 ├── users/                # User management (admin, evaluator)
-├── proposals/            # Project proposal management
-├── evaluations/          # Evaluation workflow logic
-├── ml-integration/       # ML service communication
+├── project-proposal/     # Project CRUD + ML extraction write-back
+├── file-handling/        # File upload/download/validation
+├── evaluation/           # Evaluation orchestration + storage
+├── analytics/            # Reporting and dashboard endpoints
+├── ml-client/            # ML service client (HTTP + mock)
 ├── middleware/           # Custom middleware
-├── prisma/               # Prisma schema and migrations
+├── prisma/               # Prisma module wiring
 ├── generated/prisma/     # Auto-generated Prisma client (DO NOT EDIT)
 ├── app.controller.ts     # Root application controller
 ├── app.service.ts        # Root application service
@@ -278,19 +280,18 @@ Expected response:
 
 ## 🔗 ML Service Integration
 
-The backend communicates with a separate ML service for AI-driven recommendations:
+The backend communicates with a separate ML service for AI-driven scoring and recommendations:
 
 **Integration Details:**
 
-- REST API communication over HTTP
-- Internal authentication via shared secret key
-- Async processing for long-running ML tasks
-- Error handling and fallback mechanisms
+- REST API communication over HTTP (`ML_SERVICE_URL`, default `http://localhost:8000`)
+- Primary call: `POST /api/evaluate` with base64 file contents for project proposal and TNA
+- Dev mode: falls back to a mock response if the ML service is unreachable; prod mode throws
+- Health proxy: `/health/ml-service` checks upstream ML availability
 
 **ML Service Endpoints Used:**
 
-- `POST /predict`: Get prediction for a proposal
-- `POST /recommend`: Get AI recommendations
+- `POST /api/evaluate`: Evaluate project proposal (scores, extracted proponent/metadata, per-section evaluations)
 - `GET /health`: Service health check
 
 > 💡 The ML service is isolated and accessed only through this backend — never directly from the frontend
