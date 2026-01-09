@@ -309,15 +309,15 @@ This repository enforces code quality through CI/CD pipelines:
 - Unit and integration tests
 - Production build verification
 
-**Docker Pipeline** (runs on pull requests to `staged` and `main`):
+**Docker Pipeline** (runs on pull requests to `staging` and `main`):
 
 - Docker image build verification
 - Container startup checks
 
 **Branching Strategy:**
 
-- Feature branches → `staged` (testing and integration)
-- `staged` → `main` (production-ready releases)
+- Feature branches → `staging` (testing and integration)
+- `staging` → `main` (production-ready releases)
 
 All pull requests must pass CI checks before merging.
 
