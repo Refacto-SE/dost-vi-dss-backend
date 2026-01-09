@@ -6,7 +6,7 @@ import {
 import { UsersService } from "../users/users.service";
 import { JwtService } from "@nestjs/jwt";
 import { AuthPayloadDto } from "./dto/auth.dto";
-import { User } from "../users/types/user.type";
+import { User } from "src/generated/prisma/client";
 import * as bcrypt from "bcrypt";
 import { ConfigService } from "@nestjs/config";
 
@@ -19,7 +19,7 @@ export class AuthService {
   ) {}
 
   async validateUser({ email, password }: AuthPayloadDto) {
-    const user = this.usersService.findOneByEmail(email);
+    const user = await this.usersService.findOneByEmail(email);
     if (!user) throw new UnauthorizedException("Invalid credentials");
 
     const isMatch = await bcrypt.compare(password, user.password_hash);
@@ -39,12 +39,12 @@ export class AuthService {
 
     const access_token = await this.jwtService.signAsync(payload, {
       secret: this.configService.get<string>("JWT_ACCESS_SECRET"),
-      expiresIn: "30S",
+      expiresIn: "15m",
     });
 
     const refresh_token = await this.jwtService.signAsync(payload, {
       secret: this.configService.get<string>("JWT_REFRESH_SECRET"),
-      expiresIn: "7d",
+      expiresIn: "1h",
     });
 
     console.log("ACCESS JWT:", access_token);
@@ -58,7 +58,7 @@ export class AuthService {
 
   private async updateRefreshToken(userId: string, refreshToken: string) {
     const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
-    this.usersService.update(userId, {
+    await this.usersService.update(userId, {
       refresh_token: hashedRefreshToken,
     });
   }
@@ -76,7 +76,8 @@ export class AuthService {
   }
 
   async refreshTokens(userId: string, refreshToken: string) {
-    const user = this.usersService.findOneById(userId);
+    const user = await this.usersService.findOneById(userId);
+
     if (!user || !user.refresh_token)
       throw new ForbiddenException("Access Denied");
 
@@ -89,7 +90,7 @@ export class AuthService {
     return tokens;
   }
 
-  logout(userId: string) {
-    this.usersService.update(userId, { refresh_token: null });
+  async logout(userId: string) {
+    await this.usersService.update(userId, { refresh_token: null });
   }
 }

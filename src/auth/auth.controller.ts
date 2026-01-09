@@ -3,10 +3,10 @@ import { JwtAuthGuard } from "./guards/jwt.guard";
 import { LocalGuard } from "./guards/local.guard";
 import { AuthService } from "./auth.service";
 import type { Request } from "express";
-import { User } from "../users/types/user.type";
 import { SignupPayloadDto } from "./dto/signup.dto";
 import { JwtRefreshGuard } from "./guards/jwt-refresh.guard";
 import { JwtRefreshPayload } from "./interfaces/jwt-refresh-payload.interface";
+import { User } from "src/generated/prisma/client";
 
 @Controller("auth")
 export class AuthController {
