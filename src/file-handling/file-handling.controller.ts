@@ -15,19 +15,23 @@ import {
 import { FileInterceptor } from "@nestjs/platform-express";
 import { FileHandlingService } from "./file-handling.service";
 import { UploadFileDto } from "./dto/upload-file.dto";
+import { FileType } from "src/generated/prisma/enums";
 
-@Controller("files")
+@Controller("projects/:projectId/files")
 export class FileHandlingController {
   constructor(private readonly fileHandlingService: FileHandlingService) {}
 
   /**
-   * POST /files/upload
+   * POST /projects/:projectId/files
    * Upload a file (TNA or Project Proposal)
    */
-  @Post("upload")
+  @Post()
   @UseInterceptors(FileInterceptor("file"))
   async uploadFile(
-    @Body() uploadDto: UploadFileDto,
+    @Param("projectId") projectId: string,
+    @Body("uploaded_by_id") uploaded_by_id: string,
+    @Body("document_type") document_type: "PROJECT_PROPOSAL" | "TNA",
+    @Body("file_type") file_type: FileType,
     @UploadedFile(
       new ParseFilePipe({
         validators: [
@@ -45,93 +49,46 @@ export class FileHandlingController {
       throw new BadRequestException("File is required");
     }
 
+    const uploadDto: UploadFileDto = {
+      project_id: projectId,
+      uploaded_by_id,
+      file_type: file_type,
+      document_type,
+    };
+
     return this.fileHandlingService.uploadFile(uploadDto, file);
   }
 
   /**
-   * POST /files/replace/:projectId/:documentType
-   * Replace existing file
-   */
-  @Post("replace/:projectId/:documentType")
-  @UseInterceptors(FileInterceptor("file"))
-  async replaceFile(
-    @Param("projectId") projectId: string,
-    @Param("documentType") documentType: "PROJECT_PROPOSAL" | "TNA",
-    @Body() uploadDto: UploadFileDto,
-    @UploadedFile(
-      new ParseFilePipe({
-        validators: [
-          new MaxFileSizeValidator({ maxSize: 10 * 1024 * 1024 }),
-          new FileTypeValidator({
-            fileType:
-              /(pdf|docx|vnd.openxmlformats-officedocument.wordprocessingml.document)$/,
-          }),
-        ],
-      }),
-    )
-    file: Express.Multer.File,
-  ) {
-    return this.fileHandlingService.replaceFile(
-      projectId,
-      documentType,
-      uploadDto,
-      file,
-    );
-  }
-
-  /**
-   * GET /files/project/:projectId
+   * GET /projects/:projectId/files
    * Get all files for a project
    */
-  @Get("project/:projectId")
+  @Get()
   getProjectFiles(@Param("projectId") projectId: string) {
     return this.fileHandlingService.getProjectFiles(projectId);
   }
 
   /**
-   * GET /files/:fileId
-   * Get file metadata by ID
+   * GET /projects/:projectId/files/status
+   * Check if both required files are uploaded
    */
-  @Get(":fileId")
-  getFileById(@Param("fileId") fileId: string) {
-    return this.fileHandlingService.getFileById(fileId);
-  }
-
-  /**
-   * GET /files/project/:projectId/:documentType
-   * Get specific document type for a project
-   */
-  @Get("project/:projectId/:documentType")
-  getFileByDocumentType(
-    @Param("projectId") projectId: string,
-    @Param("documentType") documentType: "PROJECT_PROPOSAL" | "TNA",
-  ) {
-    return this.fileHandlingService.getFileByDocumentType(
-      projectId,
-      documentType,
+  @Get("status")
+  async getFilesStatus(@Param("projectId") projectId: string) {
+    const files = await this.fileHandlingService.getProjectFiles(projectId);
+    const hasProposal = files.some(
+      (f) => f.document_type === "PROJECT_PROPOSAL",
     );
+    const hasTNA = files.some((f) => f.document_type === "TNA");
+
+    return {
+      hasProposal,
+      hasTNA,
+      isComplete: hasProposal && hasTNA,
+    };
   }
 
   /**
-   * GET /files/:fileId/path
-   * Get file storage path (for internal ML Service use)
-   */
-  @Get(":fileId/path")
-  getFilePath(@Param("fileId") fileId: string) {
-    return this.fileHandlingService.getFilePath(fileId);
-  }
-
-  /**
-   * GET /files/evaluation/:projectId
-   * Get both file paths for evaluation (internal use by Evaluation Module)
-   */
-  @Get("evaluation/:projectId")
-  getFilesForEvaluation(@Param("projectId") projectId: string) {
-    return this.fileHandlingService.getFilesForEvaluation(projectId);
-  }
-
-  /**
-   * DELETE /files/:fileId
+   * DELETE /projects/:projectId/files/:fileId
    * Delete a file
    */
   @Delete(":fileId")

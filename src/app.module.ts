@@ -14,6 +14,8 @@ import { UsersModule } from "./users/users.module";
 import { logger } from "./middleware/logger.middleware";
 import { ProjectProposalModule } from "./project-proposal/project-proposal.module";
 import { FileHandlingModule } from "./file-handling/file-handling.module";
+import { AnalyticsModule } from "./analytics/analytics.module";
+import { MLClientModule } from "./ml-client/ml-client.module";
 
 @Module({
   imports: [
@@ -26,6 +28,8 @@ import { FileHandlingModule } from "./file-handling/file-handling.module";
     UsersModule,
     ProjectProposalModule,
     FileHandlingModule,
+    AnalyticsModule,
+    MLClientModule,
   ],
   controllers: [AppController],
   providers: [AppService, PrismaService],

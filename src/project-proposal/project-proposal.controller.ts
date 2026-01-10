@@ -56,15 +56,6 @@ export class ProjectProposalController {
   }
 
   /**
-   * GET /project-proposals/:id/structured-data
-   * Get structured data for ML inference (used by Evaluation Module)
-   */
-  @Get(":id/structured-data")
-  getStructuredData(@Param("id") id: string) {
-    return this.projectProposalService.getStructuredData(id);
-  }
-
-  /**
    * PATCH /project-proposals/:id
    * Update a project proposal
    */
