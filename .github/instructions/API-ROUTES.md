@@ -5,7 +5,6 @@
 ```
 /                                  GET   Health check
 /health                           GET   DB health check
-/debug-env                        GET   Echo env vars (debug only)
 
 /auth/login                       POST  Login (email + password)
 

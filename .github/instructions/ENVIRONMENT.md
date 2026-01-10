@@ -261,17 +261,6 @@ Response: {
 }
 ```
 
-### Debug Environment
-
-```
-GET /debug-env
-Response: {
-  "databaseUrl": "postgresql://user@host/db"
-}
-```
-
-**Note:** Disable `/debug-env` in production.
-
 ## Logging Configuration
 
 ### Current Logger
