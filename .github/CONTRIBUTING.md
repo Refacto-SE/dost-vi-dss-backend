@@ -11,7 +11,7 @@ These guidelines ensure the codebase remains clean, predictable, and maintainabl
 We follow a **two-stage merge workflow**:
 
 ```
-feature branches → staged → main
+feature branches → staging → main
 ```
 
 ### Branch Usage
@@ -19,7 +19,7 @@ feature branches → staged → main
 | Branch      | Purpose                            |
 | ----------- | ---------------------------------- |
 | `type/name` | Individual feature or fix branches |
-| `staged`    | Integration and testing branch     |
+| `staging`   | Integration and testing branch     |
 | `main`      | Production-ready, stable code      |
 
 ### Branch Naming Convention
@@ -41,9 +41,9 @@ docs/api-documentation
 
 ### Pull Request Rules
 
-- All PRs **must target `staged`** branch
-- Never push directly to `staged` or `main`
-- Only tested and verified code from `staged` is merged into `main`
+- All PRs **must target `staging`** branch
+- Never push directly to `staging` or `main`
+- Only tested and verified code from `staging` is merged into `main`
 - CI must pass before any merge
 
 ---
@@ -233,7 +233,7 @@ git commit -m "feat: add new feature description"
 git push origin feat/your-feature-name
 ```
 
-- Open a Pull Request targeting `staged`
+- Open a Pull Request targeting `staging`
 - Use the provided PR template
 - Ensure CI passes
 - Request review from maintainers
@@ -255,7 +255,7 @@ git push origin feat/your-feature-name
 - Unit and integration tests
 - Production build verification
 
-### Docker Pipeline (runs on PRs to `staged` and `main`)
+### Docker Pipeline (runs on PRs to `staging` and `main`)
 
 - Docker image build verification
 - Container startup checks
@@ -269,7 +269,7 @@ git push origin feat/your-feature-name
 - ❌ Do not commit environment files (`.env`)
 - ❌ Do not bypass authentication or authorization
 - ❌ Do not put business logic in controllers
-- ❌ Do not push directly to `staged` or `main`
+- ❌ Do not push directly to `staging` or `main`
 - ❌ Do not merge PRs with failing CI
 - ❌ Do not manually edit database schema
 - ❌ Do not use `any` type without justification
