@@ -41,7 +41,7 @@ export class FileHandlingService {
    */
   async getProjectFiles(projectId: string): Promise<FileResponseDto[]> {
     const files = await this.fileRepo.findByProjectId(projectId);
-    return files.map((file) => new FileResponseDto(file));
+    return files.map((file) => file as FileResponseDto);
   }
 
   /**
@@ -49,7 +49,8 @@ export class FileHandlingService {
    */
   async getFileById(fileId: string): Promise<FileResponseDto> {
     const file = await this.validator.validateFileExists(fileId);
-    return new FileResponseDto(file);
+    const dto = file as FileResponseDto;
+    return dto;
   }
 
   /**
@@ -72,7 +73,8 @@ export class FileHandlingService {
       throw error;
     }
 
-    return new FileResponseDto(file);
+    const dto = file as FileResponseDto;
+    return dto;
   }
 
   /**

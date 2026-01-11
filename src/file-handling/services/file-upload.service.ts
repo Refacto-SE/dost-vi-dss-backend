@@ -60,7 +60,8 @@ export class FileUploadService {
         storage_path: storagePath,
       });
 
-      return new FileResponseDto(projectFile);
+      const dto = projectFile as FileResponseDto;
+      return dto;
     } catch (error) {
       // Rollback: delete the file we just saved
       try {
@@ -147,7 +148,8 @@ export class FileUploadService {
         }
       }
 
-      return new FileResponseDto(projectFile);
+      const dto = projectFile as FileResponseDto;
+      return dto;
     } catch (error) {
       // Transaction failed - clean up new file
       try {
