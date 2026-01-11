@@ -136,8 +136,9 @@ DB_PORT=5432
 # Prisma connection string
 DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NAME}
 
-# JWT Secret Key
-JWT_SECRET=your_jwt_secret_key_here
+# JWT Secret Keys
+JWT_ACCESS_SECRET=your_jwt_access_secret_key_here
+JWT_REFRESH_SECRET=your_jwt_refresh_secret_key_here
 ```
 
 > ⚠️ Never commit `.env` files to version control  
