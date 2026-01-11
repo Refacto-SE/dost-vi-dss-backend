@@ -47,9 +47,6 @@ export class AuthService {
       expiresIn: "1h",
     });
 
-    console.log("ACCESS JWT:", access_token);
-    console.log("REFRESH JWT:", refresh_token);
-
     return {
       access_token: access_token,
       refresh_token: refresh_token,
