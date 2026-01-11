@@ -42,8 +42,4 @@ export class ProjectProposalResponseDto {
     document_type: "PROJECT_PROPOSAL" | "TNA";
     uploaded_at: Date;
   }>;
-
-  constructor(partial: Partial<ProjectProposalResponseDto>) {
-    Object.assign(this, partial);
-  }
 }
