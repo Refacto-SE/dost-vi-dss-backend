@@ -12,8 +12,4 @@ export class EvaluatedProjectSummaryDto {
   status!: ProjectStatus;
   prediction_summary!: string | null;
   last_updated!: Date;
-
-  constructor(partial: Partial<EvaluatedProjectSummaryDto>) {
-    Object.assign(this, partial);
-  }
 }
