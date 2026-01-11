@@ -6,10 +6,6 @@ export class RecommendationDataDto {
   };
   action_items!: string[];
   severity?: string;
-
-  constructor(partial: Partial<RecommendationDataDto>) {
-    Object.assign(this, partial);
-  }
 }
 
 export class ProjectRecommendationsDto {
@@ -19,8 +15,4 @@ export class ProjectRecommendationsDto {
   evaluation_date!: Date;
   predicted_success_rate!: number;
   recommendations!: RecommendationDataDto[];
-
-  constructor(partial: Partial<ProjectRecommendationsDto>) {
-    Object.assign(this, partial);
-  }
 }

@@ -32,7 +32,7 @@ export class AnalyticsMapper {
       .flatMap((ps) => ps.evaluations)
       .sort((a, b) => b.evaluated_at.getTime() - a.evaluated_at.getTime())[0];
 
-    return new EvaluatedProjectSummaryDto({
+    const dto: EvaluatedProjectSummaryDto = {
       project_id: project.id,
       project_title: project.project_title,
       proponent: project.proponent.name,
@@ -43,8 +43,10 @@ export class AnalyticsMapper {
       sector: project.sector,
       status: project.status as ProjectStatus,
       prediction_summary: project.prediction_summary,
-      last_updated: project.created_at,
-    });
+      last_updated: latestEvaluation?.evaluated_at || project.created_at,
+    } as EvaluatedProjectSummaryDto;
+
+    return dto;
   }
 
   /**
@@ -66,7 +68,7 @@ export class AnalyticsMapper {
     const title = summaryParts[0];
     const body = summaryParts.slice(1).join(". ");
 
-    return new RecommendationDataDto({
+    const dto: RecommendationDataDto = {
       section_name: sectionName,
       summary: {
         title,
@@ -74,7 +76,9 @@ export class AnalyticsMapper {
       },
       action_items: actionItems,
       severity: this.determineSeverity(successScore),
-    });
+    } as RecommendationDataDto;
+
+    return dto;
   }
 
   /**

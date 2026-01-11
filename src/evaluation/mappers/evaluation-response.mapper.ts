@@ -73,7 +73,7 @@ export class EvaluationResponseMapper {
       },
     }));
 
-    return new EvaluationResponseDto({
+    const dto: EvaluationResponseDto = {
       project_id: project.id,
       project_title: project.project_title,
       overall_success_score: mlResponse.overall_success_score,
@@ -89,6 +89,8 @@ export class EvaluationResponseMapper {
       },
       proponent,
       section_results: sectionResults,
-    });
+    } as EvaluationResponseDto;
+
+    return dto;
   }
 }

@@ -68,7 +68,8 @@ export class ProjectProposalService {
         },
       });
 
-      return new ProjectProposalResponseDto(project);
+      const dto = project as ProjectProposalResponseDto;
+      return dto;
     });
   }
 
@@ -80,7 +81,7 @@ export class ProjectProposalService {
     proponent_id?: string;
   }): Promise<ProjectProposalResponseDto[]> {
     const projects = await this.projectRepo.findMany(filters);
-    return projects.map((project) => new ProjectProposalResponseDto(project));
+    return projects.map((project) => project as ProjectProposalResponseDto);
   }
 
   /**
@@ -93,7 +94,8 @@ export class ProjectProposalService {
       throw new NotFoundException(`Project with ID ${id} not found`);
     }
 
-    return new ProjectProposalResponseDto(project);
+    const dto = project as ProjectProposalResponseDto;
+    return dto;
   }
 
   /**

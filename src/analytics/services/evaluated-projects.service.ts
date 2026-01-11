@@ -38,6 +38,16 @@ export class EvaluatedProjectsService {
       AnalyticsMapper.toEvaluatedProjectSummary(project),
     );
 
-    return new PaginatedResponseDto(data, total, page, limit);
+    const response: PaginatedResponseDto<EvaluatedProjectSummaryDto> = {
+      data,
+      pagination: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+      },
+    };
+
+    return response;
   }
 }
