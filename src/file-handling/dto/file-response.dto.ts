@@ -16,8 +16,4 @@ export class FileResponseDto {
     name: string;
     email: string;
   };
-
-  constructor(partial: Partial<FileResponseDto>) {
-    Object.assign(this, partial);
-  }
 }

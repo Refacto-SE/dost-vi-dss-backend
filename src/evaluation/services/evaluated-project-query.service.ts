@@ -51,18 +51,21 @@ export class EvaluatedProjectQueryService {
     return projects.map((project) => {
       const latestEvaluation = project.project_sections[0]?.evaluations[0];
 
-      return new EvaluatedProjectSummaryDto({
+      const dto: EvaluatedProjectSummaryDto = {
         project_id: project.id,
         project_title: project.project_title,
         proponent: project.proponent.name,
         evaluation_date: latestEvaluation?.evaluated_at || project.created_at,
         budget: null,
+        duration_months: null,
         predicted_success_rate: latestEvaluation?.success_score || 0,
         sector: null,
         last_updated: project.created_at,
         status: project.status,
         prediction_summary: project.prediction_summary!,
-      });
+      } as EvaluatedProjectSummaryDto;
+
+      return dto;
     });
   }
 
@@ -104,7 +107,7 @@ export class EvaluatedProjectQueryService {
     const sectionResults = this.buildSectionResults(project.project_sections);
     const latestEval = project.project_sections[0]?.evaluations[0];
 
-    return new EvaluationResponseDto({
+    const dto: EvaluationResponseDto = {
       project_id: project.id,
       project_title: project.project_title,
       overall_success_score: latestEval?.success_score || 0,
@@ -122,7 +125,9 @@ export class EvaluatedProjectQueryService {
         contact_number: project.proponent.contact_number,
       },
       section_results: sectionResults,
-    });
+    } as EvaluationResponseDto;
+
+    return dto;
   }
 
   /**

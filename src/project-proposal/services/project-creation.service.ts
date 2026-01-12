@@ -27,6 +27,7 @@ export class ProjectCreationService {
       overall_success_score: 0,
     });
 
-    return new ProjectProposalResponseDto(project);
+    const dto = project as ProjectProposalResponseDto;
+    return dto;
   }
 }

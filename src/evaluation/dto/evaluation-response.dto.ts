@@ -52,8 +52,4 @@ export class EvaluationResponseDto {
   evaluator!: EvaluatorInfo;
   proponent!: ProponentInfo;
   section_results!: SectionResult[];
-
-  constructor(partial: Partial<EvaluationResponseDto>) {
-    Object.assign(this, partial);
-  }
 }

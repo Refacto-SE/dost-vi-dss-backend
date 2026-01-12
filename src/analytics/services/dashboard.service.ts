@@ -16,13 +16,15 @@ export class DashboardService {
   async getDashboardStats(): Promise<DashboardStatsDto> {
     const counts = await this.repo.getDashboardCounts();
 
-    return new DashboardStatsDto({
+    const dto: DashboardStatsDto = {
       total_projects: counts.total,
       evaluated_projects: counts.evaluated,
       graduated_projects: counts.graduated,
       in_progress_projects: counts.inProgress,
       evaluation_rate:
         counts.total > 0 ? (counts.evaluated / counts.total) * 100 : 0,
-    });
+    };
+
+    return dto;
   }
 }

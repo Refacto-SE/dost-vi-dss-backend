@@ -45,13 +45,15 @@ export class RecommendationsService {
         );
       });
 
-    return new ProjectRecommendationsDto({
+    const dto: ProjectRecommendationsDto = {
       project_id: project.id,
       project_title: project.project_title,
       proponent: project.proponent.name,
       evaluation_date: latestEvaluation?.evaluated_at || project.created_at,
       predicted_success_rate: project.overall_success_score || 0,
       recommendations,
-    });
+    };
+
+    return dto;
   }
 }
