@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "../generated/prisma/enums";
 import { PrismaService } from "../prisma/prisma.service";
+import { NotFoundException } from "@nestjs/common";
 
 @Injectable()
 export class UsersService {
@@ -49,13 +50,15 @@ export class UsersService {
       refresh_token: string | null;
     }>,
   ) {
-    const result = await this.prisma.user.updateMany({
+    const user = await this.prisma.user.findUnique({ where: { id } });
+
+    if (!user) {
+      throw new NotFoundException(`User with id ${id} not found`);
+    }
+
+    return this.prisma.user.update({
       where: { id },
       data,
     });
-
-    if (result.count === 0) {
-      throw new Error(`User with id ${id} not found`);
-    }
   }
 }
