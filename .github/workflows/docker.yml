@@ -2,7 +2,7 @@ name: Docker Build & Test
 
 on:
   pull_request:
-    branches: [main, staged]
+    branches: [main, staging]
   workflow_dispatch: # Manual trigger option
 
 jobs:
