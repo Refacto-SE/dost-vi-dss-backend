@@ -230,7 +230,8 @@ docker build -t dost-vi-dss-backend .
 ```bash
 docker run -p 4000:4000 \
   -e DATABASE_URL="postgresql://dss_user:password@host.docker.internal:5432/dost_dss_dev" \
-  -e JWT_SECRET="your_jwt_secret" \
+  -e JWT_ACCESS_SECRET="your_jwt_access_secret" \
+  -e JWT_REFRESH_SECRET="your_jwt_refresh_secret"
   -e ML_SERVICE_URL="http://ml-service:8000" \
   dost-vi-dss-backend
 ```

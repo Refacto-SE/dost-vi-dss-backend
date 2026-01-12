@@ -38,13 +38,13 @@ export class AuthService {
     };
 
     const access_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get<string>("JWT_ACCESS_SECRET"),
+      secret: this.configService.getOrThrow<string>("JWT_ACCESS_SECRET"),
       expiresIn: "15m",
     });
 
     const refresh_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.get<string>("JWT_REFRESH_SECRET"),
-      expiresIn: "1h",
+      secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
+      expiresIn: "7d",
     });
 
     return {
