@@ -1,27 +1,37 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { AuthService } from "./auth.service";
-import { JwtService } from "@nestjs/jwt";
 import { UsersService } from "../users/users.service";
+import { JwtService } from "@nestjs/jwt";
+import { ConfigService } from "@nestjs/config";
+import { PrismaService } from "../prisma/prisma.service";
 
 describe("AuthService", () => {
   let service: AuthService;
+  const prismaMock = {
+    user: {
+      findUnique: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    },
+  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
+        UsersService,
+        JwtService,
         {
-          provide: UsersService,
+          provide: ConfigService,
           useValue: {
-            findOne: jest.fn(),
+            get: jest.fn((key: string) => {
+              if (key === "JWT_ACCESS_SECRET") return "test-access-secret";
+              if (key === "JWT_REFRESH_SECRET") return "test-refresh-secret";
+              return null;
+            }),
           },
         },
-        {
-          provide: JwtService,
-          useValue: {
-            sign: jest.fn().mockReturnValue("mockToken"),
-          },
-        },
+        { provide: PrismaService, useValue: prismaMock },
       ],
     }).compile();
 

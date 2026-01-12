@@ -9,7 +9,8 @@
 DATABASE_URL=postgresql://user:password@localhost:5432/dost_vi_dss_backend
 
 # Authentication
-JWT_SECRET=your-super-secret-jwt-key
+JWT_ACCESS_SECRET=your-super-access-secret-jwt-key
+JWT_REFRESH_SECRET=your-super-refresh-secret-jwt-key
 
 # Server
 PORT=4000
@@ -38,7 +39,9 @@ nano .env
 ```bash
 NODE_ENV=development
 DATABASE_URL=postgresql://user:pass@localhost:5432/dost_vi_dss_backend_dev
-JWT_SECRET=dev-secret-key
+JWT_ACCESS_SECRET=dev-access-secret-key
+JWT_REFRESH_SECRET=dev-refresh-secret-key
+
 ML_SERVICE_URL=http://localhost:8000
 PORT=4000
 ```
@@ -54,7 +57,8 @@ PORT=4000
 ```bash
 NODE_ENV=production
 DATABASE_URL=postgresql://user:pass@prod-db:5432/dost_vi_dss_backend
-JWT_SECRET=<generate-strong-secret>
+JWT_ACCESS_SECRET=<generate-strong-access-secret>
+JWT_REFRESH_SECRET=<generate-strong-refresh-secret>
 ML_SERVICE_URL=https://ml-api.internal:8000
 PORT=8080
 ```
@@ -79,7 +83,9 @@ export class MyService {
 
   async doSomething() {
     const dbUrl = this.configService.get<string>("DATABASE_URL");
-    const jwtSecret = this.configService.get<string>("JWT_SECRET");
+    const jwtAccessSecret = this.configService.get<string>("JWT_ACCESS_SECRET");
+    const jwtRefreshSecret =
+      this.configService.get<string>("JWT_REFRESH_SECRET");
     const port = this.configService.get<number>("PORT");
     const isDev = this.configService.get<string>("NODE_ENV") === "development";
   }
@@ -129,7 +135,10 @@ class EnvConfig {
   DATABASE_URL: string;
 
   @IsString()
-  JWT_SECRET: string;
+  JWT_ACCESS_SECRET: string;
+
+  @IsString()
+  JWT_REFRESH_SECRET: string;
 
   @IsNumber()
   PORT: number;
@@ -164,7 +173,7 @@ export function validateEnv(config: Record<string, unknown>) {
 
 ```bash
 # Pass secrets as environment variables
-docker run -e DATABASE_URL="..." -e JWT_SECRET="..." app
+docker run -e DATABASE_URL="..." -e JWT_ACCESS_SECRET="..." -e JWT_REFRESH_SECRET="..." app
 ```
 
 ### Cloud Deployment (AWS/GCP)

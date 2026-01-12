@@ -136,8 +136,9 @@ DB_PORT=5432
 # Prisma connection string
 DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NAME}
 
-# JWT Secret Key
-JWT_SECRET=your_jwt_secret_key_here
+# JWT Secret Keys
+JWT_ACCESS_SECRET=your_jwt_access_secret_key_here
+JWT_REFRESH_SECRET=your_jwt_refresh_secret_key_here
 ```
 
 > ⚠️ Never commit `.env` files to version control  
@@ -229,7 +230,8 @@ docker build -t dost-vi-dss-backend .
 ```bash
 docker run -p 4000:4000 \
   -e DATABASE_URL="postgresql://dss_user:password@host.docker.internal:5432/dost_dss_dev" \
-  -e JWT_SECRET="your_jwt_secret" \
+  -e JWT_ACCESS_SECRET="your_jwt_access_secret" \
+  -e JWT_REFRESH_SECRET="your_jwt_refresh_secret"
   -e ML_SERVICE_URL="http://ml-service:8000" \
   dost-vi-dss-backend
 ```

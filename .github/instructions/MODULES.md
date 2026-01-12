@@ -26,7 +26,8 @@ protectedMethod() { ... }
 ### Note
 
 - Users are **in-memory** in `UsersService`
-- `JWT_SECRET` env var required
+- `JWT_ACCESS_SECRET` env var required
+- `JWT_REFRESH_SECRET` env var required
 - Auth guards are mostly commented—enable carefully to maintain consistency
 
 ---
