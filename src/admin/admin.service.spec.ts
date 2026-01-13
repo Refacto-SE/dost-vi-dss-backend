@@ -29,7 +29,14 @@ describe("AdminService", () => {
     service = module.get<AdminService>(AdminService);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
+  it("should return users", async () => {
+    const mockUsers = [{ id: "1", email: "test@test.com" }];
+
+    prismaMock.user.findMany.mockResolvedValue(mockUsers);
+
+    const result = await service.getUsers();
+
+    expect(prismaMock.user.findMany).toHaveBeenCalled();
+    expect(result).toEqual(mockUsers);
   });
 });
