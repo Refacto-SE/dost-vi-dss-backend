@@ -16,8 +16,10 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { FileHandlingService } from "./file-handling.service";
 import { UploadFileDto } from "./dto/upload-file.dto";
 import { FileType } from "src/generated/prisma/enums";
+import { Roles } from "../auth/decorator/roles.decorator";
 
 @Controller("projects/:projectId/files")
+@Roles("EVALUATOR", "ADMIN")
 export class FileHandlingController {
   constructor(private readonly fileHandlingService: FileHandlingService) {}
 

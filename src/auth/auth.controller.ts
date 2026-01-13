@@ -19,6 +19,7 @@ export class AuthController {
   login(@Req() req: Request) {
     return this.authService.login(req.user as User);
   }
+
   @Public()
   @Post("signup")
   signup(@Body() signupPayloadDto: SignupPayloadDto) {

@@ -15,10 +15,11 @@ import { UpdateProjectProposalDto } from "./dto/update-project-proposal.dto";
 import { ProjectStatus } from "src/generated/prisma/enums";
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 // import { RolesGuard } from '../auth/guards/roles.guard';
-// import { Roles } from '../auth/decorators/roles.decorator';
+import { Roles } from "../auth/decorator/roles.decorator";
 
 @Controller("project-proposals")
 // @UseGuards(JwtAuthGuard) // Uncomment when auth is ready
+@Roles("EVALUATOR", "ADMIN")
 export class ProjectProposalController {
   constructor(
     private readonly projectProposalService: ProjectProposalService,

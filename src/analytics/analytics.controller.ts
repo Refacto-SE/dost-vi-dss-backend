@@ -7,8 +7,10 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { AnalyticsService } from "./analytics.service";
+import { Roles } from "../auth/decorator/roles.decorator";
 
 @Controller("analytics")
+@Roles("EVALUATOR", "ADMIN")
 export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
