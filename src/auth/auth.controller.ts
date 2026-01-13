@@ -7,6 +7,9 @@ import { SignupPayloadDto } from "./dto/signup.dto";
 import { JwtRefreshGuard } from "./guards/jwt-refresh.guard";
 import { JwtRefreshPayload } from "./interfaces/jwt-refresh-payload.interface";
 import { User } from "src/generated/prisma/client";
+import { JwtRefreshGuard } from "./guards/jwt-refresh.guard";
+import { JwtRefreshPayload } from "./interfaces/jwt-refresh-payload.interface";
+import { User } from "src/generated/prisma/client";
 import { Public } from "./decorator/public.decorator";
 
 @Controller("auth")

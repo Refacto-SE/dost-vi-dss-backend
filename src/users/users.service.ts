@@ -90,17 +90,13 @@ import { ConflictException, Injectable } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "../generated/prisma/enums";
 import { PrismaService } from "../prisma/prisma.service";
+import { NotFoundException } from "@nestjs/common";
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createUser(
-    name: string,
-    email: string,
-    password: string,
-    _role: Role = Role.EVALUATOR,
-  ) {
+  async createUser(name: string, email: string, password: string) {
     const existingUser = await this.findOneByEmail(email);
     if (existingUser) {
       throw new ConflictException("Email already in use");
@@ -113,7 +109,7 @@ export class UsersService {
         name,
         email,
         password_hash: hashedPassword,
-        role: Role.EVALUATOR,
+        role: Role.EVALUATOR, //placeholder
         status: UserStatus.ACTIVE,
       },
     });
@@ -134,7 +130,7 @@ export class UsersService {
   }
 
   // UPDATE USER
-  update(
+  async update(
     id: string,
     data: Partial<{
       name: string;
@@ -142,6 +138,12 @@ export class UsersService {
       refresh_token: string | null;
     }>,
   ) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+
+    if (!user) {
+      throw new NotFoundException(`User with id ${id} not found`);
+    }
+
     return this.prisma.user.update({
       where: { id },
       data,

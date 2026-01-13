@@ -89,11 +89,13 @@ The backend serves as the central API layer for the Decision Support System, orc
 src/
 ├── auth/                 # Authentication module (JWT, guards, strategies)
 ├── users/                # User management (admin, evaluator)
-├── proposals/            # Project proposal management
-├── evaluations/          # Evaluation workflow logic
-├── ml-integration/       # ML service communication
+├── project-proposal/     # Project CRUD + ML extraction write-back
+├── file-handling/        # File upload/download/validation
+├── evaluation/           # Evaluation orchestration + storage
+├── analytics/            # Reporting and dashboard endpoints
+├── ml-client/            # ML service client (HTTP + mock)
 ├── middleware/           # Custom middleware
-├── prisma/               # Prisma schema and migrations
+├── prisma/               # Prisma module wiring
 ├── generated/prisma/     # Auto-generated Prisma client (DO NOT EDIT)
 ├── app.controller.ts     # Root application controller
 ├── app.service.ts        # Root application service
@@ -134,8 +136,9 @@ DB_PORT=5432
 # Prisma connection string
 DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NAME}
 
-# JWT Secret Key
-JWT_SECRET=your_jwt_secret_key_here
+# JWT Secret Keys
+JWT_ACCESS_SECRET=your_jwt_access_secret_key_here
+JWT_REFRESH_SECRET=your_jwt_refresh_secret_key_here
 ```
 
 > ⚠️ Never commit `.env` files to version control  
@@ -227,7 +230,8 @@ docker build -t dost-vi-dss-backend .
 ```bash
 docker run -p 4000:4000 \
   -e DATABASE_URL="postgresql://dss_user:password@host.docker.internal:5432/dost_dss_dev" \
-  -e JWT_SECRET="your_jwt_secret" \
+  -e JWT_ACCESS_SECRET="your_jwt_access_secret" \
+  -e JWT_REFRESH_SECRET="your_jwt_refresh_secret"
   -e ML_SERVICE_URL="http://ml-service:8000" \
   dost-vi-dss-backend
 ```
@@ -278,19 +282,18 @@ Expected response:
 
 ## 🔗 ML Service Integration
 
-The backend communicates with a separate ML service for AI-driven recommendations:
+The backend communicates with a separate ML service for AI-driven scoring and recommendations:
 
 **Integration Details:**
 
-- REST API communication over HTTP
-- Internal authentication via shared secret key
-- Async processing for long-running ML tasks
-- Error handling and fallback mechanisms
+- REST API communication over HTTP (`ML_SERVICE_URL`, default `http://localhost:8000`)
+- Primary call: `POST /api/evaluate` with base64 file contents for project proposal and TNA
+- Dev mode: falls back to a mock response if the ML service is unreachable; prod mode throws
+- Health proxy: `/health/ml-service` checks upstream ML availability
 
 **ML Service Endpoints Used:**
 
-- `POST /predict`: Get prediction for a proposal
-- `POST /recommend`: Get AI recommendations
+- `POST /api/evaluate`: Evaluate project proposal (scores, extracted proponent/metadata, per-section evaluations)
 - `GET /health`: Service health check
 
 > 💡 The ML service is isolated and accessed only through this backend — never directly from the frontend
@@ -308,15 +311,15 @@ This repository enforces code quality through CI/CD pipelines:
 - Unit and integration tests
 - Production build verification
 
-**Docker Pipeline** (runs on pull requests to `staged` and `main`):
+**Docker Pipeline** (runs on pull requests to `staging` and `main`):
 
 - Docker image build verification
 - Container startup checks
 
 **Branching Strategy:**
 
-- Feature branches → `staged` (testing and integration)
-- `staged` → `main` (production-ready releases)
+- Feature branches → `staging` (testing and integration)
+- `staging` → `main` (production-ready releases)
 
 All pull requests must pass CI checks before merging.
 
