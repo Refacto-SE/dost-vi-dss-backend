@@ -7,17 +7,20 @@ import { SignupPayloadDto } from "./dto/signup.dto";
 import { JwtRefreshGuard } from "./guards/jwt-refresh.guard";
 import { JwtRefreshPayload } from "./interfaces/jwt-refresh-payload.interface";
 import { User } from "src/generated/prisma/client";
+import { Public } from "./decorator/public.decorator";
 
 @Controller("auth")
 export class AuthController {
   constructor(private authService: AuthService) {}
 
+  @Public()
   @Post("login")
   @UseGuards(LocalGuard)
   login(@Req() req: Request) {
     return this.authService.login(req.user as User);
   }
 
+  @Public()
   @Post("signup")
   signup(@Body() signupPayloadDto: SignupPayloadDto) {
     const { name, email, password } = signupPayloadDto;

@@ -7,9 +7,11 @@ describe("UsersService", () => {
 
   const prismaMock = {
     user: {
-      create: jest.fn(),
+      findMany: jest.fn(),
       findUnique: jest.fn(),
+      create: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
     },
   };
 
@@ -24,7 +26,14 @@ describe("UsersService", () => {
     service = module.get<UsersService>(UsersService);
   });
 
-  it("should be defined", () => {
-    expect(service).toBeDefined();
+  it("should return users", async () => {
+    const mockUsers = [{ id: "1", email: "test@test.com" }];
+
+    prismaMock.user.findMany.mockResolvedValue(mockUsers);
+
+    const result = await service.getUsers();
+
+    expect(prismaMock.user.findMany).toHaveBeenCalled();
+    expect(result).toEqual(mockUsers);
   });
 });
