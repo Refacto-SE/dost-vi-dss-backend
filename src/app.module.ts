@@ -14,6 +14,10 @@ import { UsersModule } from "./users/users.module";
 import { logger } from "./middleware/logger.middleware";
 import { ProjectProposalModule } from "./project-proposal/project-proposal.module";
 import { FileHandlingModule } from "./file-handling/file-handling.module";
+import { AdminModule } from "./admin/admin.module";
+import { APP_GUARD } from "@nestjs/core";
+import { JwtAuthGuard } from "./auth/guards/jwt.guard";
+import { RolesGuard } from "./auth/guards/roles.guard";
 
 @Module({
   imports: [
@@ -26,9 +30,21 @@ import { FileHandlingModule } from "./file-handling/file-handling.module";
     UsersModule,
     ProjectProposalModule,
     FileHandlingModule,
+    AdminModule,
   ],
   controllers: [AppController],
-  providers: [AppService, PrismaService],
+  providers: [
+    AppService,
+    PrismaService,
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RolesGuard,
+    },
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
