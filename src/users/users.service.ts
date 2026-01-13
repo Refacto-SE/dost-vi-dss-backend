@@ -28,7 +28,9 @@ export class UsersService {
   }
 
   async getUsers() {
-    return await this.prisma.user.findMany();
+    return await this.prisma.user.findMany({
+      select: { id: true, name: true, email: true, role: true, status: true },
+    });
   }
   // FIND BY EMAIL
   async findOneByEmail(email: string) {
