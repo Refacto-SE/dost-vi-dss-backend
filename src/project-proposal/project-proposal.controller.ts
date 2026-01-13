@@ -112,7 +112,7 @@ export class ProjectProposalController {
    * Delete a project proposal
    */
   @Delete(":id")
-  // @Roles('ADMIN')
+  @Roles("ADMIN")
   // @UseGuards(RolesGuard)
   remove(@Param("id") id: string) {
     return this.projectProposalService.remove(id);

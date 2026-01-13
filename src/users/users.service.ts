@@ -27,15 +27,18 @@ export class UsersService {
     });
   }
 
+  async getUsers() {
+    return await this.prisma.user.findMany();
+  }
   // FIND BY EMAIL
-  findOneByEmail(email: string) {
-    return this.prisma.user.findUnique({
+  async findOneByEmail(email: string) {
+    return await this.prisma.user.findUnique({
       where: { email },
     });
   }
 
   // FIND BY ID
-  findOneById(id: string) {
+  async findOneById(id: string) {
     return this.prisma.user.findUnique({
       where: { id },
     });
