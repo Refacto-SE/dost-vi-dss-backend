@@ -11,11 +11,11 @@ export async function seedUsers(
   const evaluatorPassword = await bcrypt.hash("evaluator123", 10);
 
   const admin = await tx.user.upsert({
-    where: { email: "admin@dost.gov.ph" },
+    where: { email: "test.admin@mail.com" },
     update: {},
     create: {
       name: "Admin User",
-      email: "admin@dost.gov.ph",
+      email: "test.admin@mail.com",
       password_hash: adminPassword,
       role: "ADMIN",
       status: "ACTIVE",
@@ -23,11 +23,11 @@ export async function seedUsers(
   });
 
   const evaluator = await tx.user.upsert({
-    where: { email: "evaluator@dost.gov.ph" },
+    where: { email: "test.evaluator@mail.com" },
     update: {},
     create: {
       name: "Evaluator User",
-      email: "evaluator@dost.gov.ph",
+      email: "test.evaluator@mail.com",
       password_hash: evaluatorPassword,
       role: "EVALUATOR",
       status: "ACTIVE",

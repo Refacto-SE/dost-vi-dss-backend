@@ -214,7 +214,7 @@ GRANT ALL PRIVILEGES ON DATABASE dost_dss_dev TO dss_user;
    ```
 
    This will create:
-   - 2 test users (admin@dost.gov.ph / admin123, evaluator@dost.gov.ph / evaluator123)
+   - 2 test users (test.admin@mail.com / admin123, test.evaluator@mail.com / evaluator123)
    - 3 evaluation sections (Technical Readiness, Financial Capacity, Organizational Readiness)
    - 3 active ML model versions
    - 2 sample projects (1 pending evaluation, 1 fully evaluated)

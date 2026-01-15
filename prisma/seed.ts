@@ -71,7 +71,7 @@ async function main() {
 
   console.log("\n✅ Database seeding completed successfully!");
   console.log("\n📝 Summary:");
-  console.log(`   - Users: 2 (admin@dost.gov.ph, evaluator@dost.gov.ph)`);
+  console.log(`   - Users: 2 (test.admin@mail.com, test.evaluator@mail.com)`);
   console.log(`   - Passwords: admin123, evaluator123`);
   console.log(`   - Sections: 3 evaluation dimensions`);
   console.log(`   - Model Versions: 3 active models`);
