@@ -38,11 +38,18 @@ export async function seedEvaluations(
       },
     });
 
+    const sectionName =
+      projectSection.section_id === sections.technicalSection.id
+        ? sections.technicalSection.name
+        : projectSection.section_id === sections.financialSection.id
+          ? sections.financialSection.name
+          : sections.organizationalSection.name;
+
     // Create explanation
     await tx.explanation.create({
       data: {
         evaluation_id: evaluation.id,
-        summary: `Evaluation summary for section`,
+        summary: `Evaluation summary for ${sectionName} section`,
         reasoning:
           "Based on comprehensive analysis of submitted documents, the project demonstrates strong alignment with evaluation criteria.",
         factors: JSON.stringify([
@@ -59,7 +66,7 @@ export async function seedEvaluations(
     await tx.recommendation.create({
       data: {
         evaluation_id: evaluation.id,
-        summary: "Recommendation for project improvement",
+        summary: `Recommendation for ${sectionName} section`,
         action_items: JSON.stringify([
           "Strengthen monitoring and evaluation framework",
           "Add contingency plans for identified risks",
