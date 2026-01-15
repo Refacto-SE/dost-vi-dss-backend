@@ -185,19 +185,47 @@ GRANT ALL PRIVILEGES ON DATABASE dost_dss_dev TO dss_user;
    # Edit .env with your database credentials and secrets
    ```
 
-3. **Run database migrations**
+3. **Create the database** (if it doesn't exist)
+
+   ```sql
+   -- Connect to PostgreSQL and run:
+   CREATE DATABASE dost_dss_dev;
+   -- Or use your custom DB name from .env
+   ```
+
+   Or use command line:
+
+   ```bash
+   createdb dost_dss_dev
+   ```
+
+4. **Run database migrations**
 
    ```bash
    npm run db:migrate
    ```
 
-4. **Start development server**
+   This creates all tables and schema in your database.
+
+5. **Seed the database (optional but recommended)**
+
+   ```bash
+   npm run db:seed
+   ```
+
+   This will create:
+   - 2 test users (test.admin@mail.com / admin123, test.evaluator@mail.com / evaluator123)
+   - 3 evaluation sections (Technical Readiness, Financial Capacity, Organizational Readiness)
+   - 3 active ML model versions
+   - 2 sample projects (1 pending evaluation, 1 fully evaluated)
+
+6. **Start development server**
 
    ```bash
    npm run start:dev
    ```
 
-5. **Verify the service**
+7. **Verify the service**
    ```
    GET http://localhost:4000/health
    ```
@@ -212,6 +240,7 @@ GRANT ALL PRIVILEGES ON DATABASE dost_dss_dev TO dss_user;
 | `npm test`           | Run unit tests                       |
 | `npm run test:e2e`   | Run end-to-end tests                 |
 | `npm run db:migrate` | Apply Prisma migrations              |
+| `npm run db:seed`    | Populate database with initial data  |
 | `npm run db:studio`  | Open Prisma Studio (DB GUI)          |
 | `npm run db:reset`   | Reset database (⚠️ development only) |
 
