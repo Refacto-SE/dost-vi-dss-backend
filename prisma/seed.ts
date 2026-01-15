@@ -33,7 +33,7 @@ async function main() {
   await prisma.$transaction(
     async (tx) => {
       // 1. Create users
-      const { _admin, evaluator } = await seedUsers(tx);
+      const { evaluator } = await seedUsers(tx);
 
       // 2. Create sections
       const sections = await seedSections(tx);
