@@ -51,15 +51,16 @@ const pool = new Pool({ connectionString });
 
 ## Module Boundaries
 
-| Module             | Responsibility                   | Key Routes                            |
-| ------------------ | -------------------------------- | ------------------------------------- |
-| `auth`             | Login, JWT token generation      | `POST /auth/login`                    |
-| `users`            | User storage (in-memory for now) | —                                     |
-| `project-proposal` | Project CRUD                     | `GET/POST /project-proposals`         |
-| `file-handling`    | File upload/download             | `POST/GET /projects/:projectId/files` |
-| `evaluation`       | Scoring workflow + ML calls      | `POST /projects/:projectId/evaluate`  |
-| `analytics`        | Reporting endpoints              | `GET /analytics/*`                    |
-| `ml-client`        | ML service communication         | (internal, no direct routes)          |
+| Module             | Responsibility                 | Key Routes                                                                  |
+| ------------------ | ------------------------------ | --------------------------------------------------------------------------- |
+| `auth`             | Authentication & authorization | `POST /auth/login`, `/auth/signup`, `/auth/refresh`, `/auth/logout`         |
+| `users`            | User management                | `GET /users/admin/all`                                                      |
+| `project-proposal` | Project CRUD & file refs       | `GET/POST/PATCH/DELETE /project-proposals`, `/project-proposals/:id/*`      |
+| `file-handling`    | File upload/download           | `GET/POST/DELETE /projects/:projectId/files/*`                              |
+| `evaluation`       | Scoring workflow + ML calls    | `POST /projects/:projectId/evaluate`, `/evaluation`, `/evaluation/feedback` |
+| `analytics`        | Reporting endpoints            | `GET /analytics/evaluated-projects`, `/dashboard`, `/recommendations/:id`   |
+| `ml-client`        | ML service communication       | (internal, no direct routes)                                                |
+| `app`              | Health & debug                 | `GET /`, `/health`, `/debug-env`, `/health/ml-service`                      |
 
 ## Request Validation Pipeline
 

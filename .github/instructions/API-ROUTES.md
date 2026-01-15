@@ -3,30 +3,43 @@
 ## Route Structure
 
 ```
-/                                  GET   Health check
-/health                           GET   DB health check
+/                                              GET    Health check
+/health                                        GET    DB health check
+/debug-env                                     GET    Debug environment variables
 
-/auth/login                       POST  Login (email + password)
+/auth/login                                    POST   Login (email + password)
+/auth/signup                                   POST   Register new user
+/auth/refresh                                  POST   Refresh access token
+/auth/logout                                   POST   Logout user
+/auth/profile                                  GET    Get current user profile
 
-/project-proposals                GET   List projects (filters: status, proponent_id)
-/project-proposals                POST  Create project
-/project-proposals/:projectId     GET   Get project details
-/project-proposals/:projectId     PATCH Update project metadata
+/users/admin/all                               GET    Get all users (ADMIN only)
 
-/projects/:projectId/files        GET   List uploaded files
-/projects/:projectId/files        POST  Upload file
-/projects/:projectId/files/:fileId GET  Download file
-/projects/:projectId/files/:fileId DELETE Delete file
+/project-proposals                             GET    List projects (filters: status, proponent_id)
+/project-proposals                             POST   Create project
+/project-proposals/:id                         GET    Get project details
+/project-proposals/:id                         PATCH  Update project metadata
+/project-proposals/:id                         DELETE Delete project (ADMIN only)
+/project-proposals/:id/status                  PATCH  Update project status
+/project-proposals/:id/sections                POST   Add sections to project
+/project-proposals/:id/files/status            GET    Check if required files uploaded
+/project-proposals/:id/files/:documentType     GET    Get specific document file
 
-/projects/:projectId/evaluate     POST  Trigger evaluation (call ML service)
-/projects/:projectId/evaluation   GET   Get evaluation results
+/projects/:projectId/files                     GET    List uploaded files
+/projects/:projectId/files                     POST   Upload file
+/projects/:projectId/files/status              GET    Check files upload status
+/projects/:projectId/files/:fileId             DELETE Delete file
 
-/analytics/evaluated-projects     GET   List all evaluated projects
-/analytics/recommendations/:projectId GET Get recommendations for project
-/analytics/dashboard              GET   Dashboard stats (counts, avg scores)
-/analytics/export                 GET   Export evaluation data
+/projects/:projectId/evaluate                  POST   Trigger evaluation (call ML service)
+/projects/:projectId/evaluation                GET    Get latest evaluation result
+/projects/:projectId/evaluations               GET    Get evaluation history
+/projects/:projectId/evaluation/feedback       POST   Submit evaluation feedback
 
-/health/ml-service                GET   Proxy ML service health check
+/analytics/evaluated-projects                  GET    List all evaluated projects
+/analytics/recommendations/:projectId          GET    Get recommendations for project
+/analytics/dashboard                           GET    Dashboard stats (counts, avg scores)
+
+/health/ml-service                             GET    Check ML service health status
 ```
 
 ## Request/Response Examples
@@ -36,18 +49,84 @@
 ```
 POST /auth/login
 Body: {
-  "email": "ded@gmail.com",
-  "password": "password"
+  "email": "test.admin@mail.com",
+  "password": "admin123"
 }
 
 Response (201):
 {
   "access_token": "eyJhbGc...",
+  "refresh_token": "eyJhbGc...",
   "user": {
-    "id": "dscdsc-1234-5678-abcdef",
-    "email": "ded@gmail.com",
-    "role": "admin"
+    "id": "uuid",
+    "email": "test.admin@mail.com",
+    "name": "Admin User",
+    "role": "ADMIN"
   }
+}
+```
+
+### Signup
+
+```
+POST /auth/signup
+Body: {
+  "name": "New User",
+  "email": "newuser@mail.com",
+  "password": "securepassword"
+}
+
+Response (201):
+{
+  "access_token": "eyJhbGc...",
+  "refresh_token": "eyJhbGc...",
+  "user": {
+    "id": "uuid",
+    "email": "newuser@mail.com",
+    "name": "New User",
+    "role": "EVALUATOR"
+  }
+}
+```
+
+### Refresh Token
+
+```
+POST /auth/refresh
+Headers: Authorization: Bearer <refresh_token>
+
+Response (200):
+{
+  "access_token": "eyJhbGc...",
+  "refresh_token": "eyJhbGc..."
+}
+```
+
+### Logout
+
+```
+POST /auth/logout
+Headers: Authorization: Bearer <access_token>
+
+Response (200):
+{
+  "message": "Logged out successfully"
+}
+```
+
+### Get Profile
+
+```
+GET /auth/profile
+Headers: Authorization: Bearer <access_token>
+
+Response (200):
+{
+  "id": "uuid",
+  "email": "test.admin@mail.com",
+  "name": "Admin User",
+  "role": "ADMIN",
+  "status": "ACTIVE"
 }
 ```
 
@@ -211,43 +290,55 @@ Parameters:
 ### List Evaluated Projects
 
 ```
-GET /analytics/evaluated-projects?sector=Agriculture&sort_by=score&sort_order=desc&limit=10
+GET /analytics/evaluated-projects?page=1&limit=10&sort=score&order=desc
 ```
 
 Parameters:
 
-- `sector`: Filter by sector
-- `sort_by`: `score`, `date`, `title`
-- `sort_order`: `asc`, `desc`
-- `limit`, `offset`: Pagination
+- `page`: Page number (optional, for pagination)
+- `limit`: Items per page (optional, default: varies)
+- `sort`: Sort field (e.g., `score`, `date`, `title`)
+- `order`: `asc`, `desc`
 
-## Auth Guards (Currently Commented)
+## Auth Guards (Currently Enabled via Global Guards)
 
-Most controllers have `@UseGuards(JwtGuard)` commented. To enable:
+The application uses global JWT authentication guards defined in `app.module.ts`. Most routes require authentication, except those marked with the `@Public()` decorator.
+
+**Protected Routes (default):**
+All routes require a valid JWT access token unless explicitly marked as public.
+
+**Public Routes:**
+
+- `GET /` (health check)
+- `POST /auth/login`
+- `POST /auth/signup`
+
+**Role-Based Access Control:**
+Routes can be restricted by role using the `@Roles()` decorator:
 
 ```typescript
-import { UseGuards } from "@nestjs/common";
-import { JwtGuard } from "src/auth/guards/jwt.guard";
+import { Roles } from "src/auth/decorator/roles.decorator";
 
-@Controller("project-proposals")
-@UseGuards(JwtGuard) // ← Protect all routes in controller
-export class ProjectProposalController {
-  @Post()
-  create(@Body() dto: CreateProjectDto) {
-    // Requires valid JWT
+@Controller("users")
+export class UsersController {
+  @Roles("ADMIN")
+  @Get("/admin/all")
+  getUsers() {
+    // Only ADMIN users can access this
   }
 }
 ```
 
-Extract current user:
+**Extract Current User:**
 
 ```typescript
-import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
+import { Request } from 'express';
+import { User } from 'src/generated/prisma/client';
 
 @Post()
-@UseGuards(JwtGuard)
-create(@Body() dto: CreateProjectDto, @CurrentUser() user: User) {
-  // user is the decoded JWT payload
+create(@Req() req: Request) {
+  const user = req.user as User;
+  // Use user.id, user.role, etc.
 }
 ```
 
