@@ -3,7 +3,7 @@ import { Get } from "@nestjs/common";
 import { UsersService } from "./users.service";
 import { Roles } from "../auth/decorator/roles.decorator";
 
-@Controller("users")
+@Controller({ path: "users", version: "1" })
 export class UsersController {
   constructor(private adminService: UsersService) {}
 

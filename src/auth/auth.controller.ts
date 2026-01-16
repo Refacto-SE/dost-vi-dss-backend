@@ -9,7 +9,7 @@ import { JwtRefreshPayload } from "./interfaces/jwt-refresh-payload.interface";
 import { User } from "src/generated/prisma/client";
 import { Public } from "./decorator/public.decorator";
 
-@Controller("auth")
+@Controller({ path: "auth", version: "1" })
 export class AuthController {
   constructor(private authService: AuthService) {}
 

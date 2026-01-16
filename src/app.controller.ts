@@ -3,7 +3,7 @@ import { AppService } from "./app.service";
 import { PrismaService } from "./prisma/prisma.service";
 import { Public } from "./auth/decorator/public.decorator";
 
-@Controller()
+@Controller({ path: "", version: "1" })
 export class AppController {
   constructor(
     private readonly appService: AppService,

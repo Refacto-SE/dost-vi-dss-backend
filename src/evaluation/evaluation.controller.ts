@@ -3,7 +3,7 @@ import { EvaluationService } from "./evaluation.service";
 import { Roles } from "../auth/decorator/roles.decorator";
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard'; // Uncomment when auth is ready
 
-@Controller("projects/:projectId")
+@Controller({ path: "projects/:projectId", version: "1" })
 // @UseGuards(JwtAuthGuard) // Uncomment when auth is ready
 @Roles("EVALUATOR", "ADMIN")
 export class EvaluationController {
