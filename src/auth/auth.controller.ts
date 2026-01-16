@@ -1,5 +1,4 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
-import { JwtAuthGuard } from "./guards/jwt.guard";
 import { LocalGuard } from "./guards/local.guard";
 import { AuthService } from "./auth.service";
 import type { Request } from "express";
@@ -27,6 +26,7 @@ export class AuthController {
     return this.authService.signup(name, email, password);
   }
 
+  @Public()
   @Post("refresh")
   @UseGuards(JwtRefreshGuard)
   refresh(@Req() req: Request) {
@@ -38,13 +38,11 @@ export class AuthController {
   }
 
   @Post("logout")
-  @UseGuards(JwtAuthGuard)
   logout(@Req() req: Request) {
     const userId = (req.user as User).id;
     return this.authService.logout(userId);
   }
 
-  @UseGuards(JwtAuthGuard)
   @Get("profile")
   getProfile(@Req() req: Request) {
     return req.user;
