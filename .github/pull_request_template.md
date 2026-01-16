@@ -19,10 +19,9 @@ Select the type that best describes this PR.
 
 Describe how the changes were tested.
 
-- [ ] Manual testing (describe scenarios tested)
+- [ ] Manual testing
 - [ ] Unit tests added/updated
 - [ ] Integration tests added/updated
-- [ ] Postman/Insomnia collection updated (if applicable)
 
 ## 📋 API Changes
 
