@@ -18,7 +18,7 @@ import { UploadFileDto } from "./dto/upload-file.dto";
 import { FileType } from "src/generated/prisma/enums";
 import { Roles } from "../auth/decorator/roles.decorator";
 
-@Controller("projects/:projectId/files")
+@Controller({ path: "projects/:projectId/files", version: "1" })
 @Roles("EVALUATOR", "ADMIN")
 export class FileHandlingController {
   constructor(private readonly fileHandlingService: FileHandlingService) {}

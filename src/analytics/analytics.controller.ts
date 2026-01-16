@@ -9,7 +9,7 @@ import {
 import { AnalyticsService } from "./analytics.service";
 import { Roles } from "../auth/decorator/roles.decorator";
 
-@Controller("analytics")
+@Controller({ path: "analytics", version: "1" })
 @Roles("EVALUATOR", "ADMIN")
 export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}

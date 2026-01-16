@@ -8,6 +8,7 @@ import {
 import { PrismaModule } from "../prisma/prisma.module";
 import { ProjectProposalModule } from "../project-proposal/project-proposal.module";
 import { FileHandlingModule } from "../file-handling/file-handling.module";
+import { MLClientModule } from "../ml-client/ml-client.module";
 
 // Import repositories
 import {
@@ -36,6 +37,7 @@ import {
     PrismaModule,
     ProjectProposalModule,
     FileHandlingModule,
+    MLClientModule,
   ],
   controllers: [EvaluationController, HealthController],
   providers: [

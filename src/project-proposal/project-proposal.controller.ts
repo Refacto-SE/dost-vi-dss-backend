@@ -17,7 +17,7 @@ import { ProjectStatus } from "src/generated/prisma/enums";
 // import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from "../auth/decorator/roles.decorator";
 
-@Controller("project-proposals")
+@Controller({ path: "project-proposals", version: "1" })
 // @UseGuards(JwtAuthGuard) // Uncomment when auth is ready
 @Roles("EVALUATOR", "ADMIN")
 export class ProjectProposalController {
