@@ -160,7 +160,7 @@ export class FileHandlingController {
       uploaded_by_id,
       file_type: file_type,
       document_type,
-      file: undefined,
+      file,
     };
 
     return this.fileHandlingService.uploadFile(uploadDto, file);
