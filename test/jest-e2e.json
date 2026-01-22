@@ -10,5 +10,7 @@
     "^src/(.*)$": "<rootDir>/../src/$1"
   },
   "moduleDirectories": ["node_modules", "<rootDir>/../node_modules"],
-  "transformIgnorePatterns": ["node_modules/(?!(@nestjs)/)"]
+  "transformIgnorePatterns": ["node_modules/(?!(@nestjs)/)"],
+  "testTimeout": 30000,
+  "bail": false
 }

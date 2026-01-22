@@ -23,7 +23,7 @@ describe("AppController (e2e)", () => {
 
   afterAll(async () => {
     await app.close();
-  });
+  }, 10000);
 
   it("/api/v1/health (GET)", () => {
     return supertest(app.getHttpServer()).get("/api/v1/health").expect(200);
