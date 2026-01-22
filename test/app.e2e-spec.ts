@@ -1,5 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { INestApplication } from "@nestjs/common";
+import { INestApplication, VersioningType } from "@nestjs/common";
 import supertest from "supertest";
 import { AppModule } from "./../src/app.module";
 import { ExpressAdapter } from "@nestjs/platform-express";
@@ -14,6 +14,10 @@ describe("AppController (e2e)", () => {
 
     const expressAdapter = new ExpressAdapter();
     app = moduleFixture.createNestApplication(expressAdapter);
+    app.setGlobalPrefix("api");
+    app.enableVersioning({
+      type: VersioningType.URI,
+    });
     await app.init();
   });
 
@@ -21,10 +25,7 @@ describe("AppController (e2e)", () => {
     await app.close();
   });
 
-  it("/ (GET)", () => {
-    return supertest(app.getHttpServer())
-      .get("/")
-      .expect(200)
-      .expect("Hello World!");
+  it("/api/v1/health (GET)", () => {
+    return supertest(app.getHttpServer()).get("/api/v1/health").expect(200);
   });
 });
