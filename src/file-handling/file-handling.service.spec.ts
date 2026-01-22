@@ -1,13 +1,13 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { FileHandlingService } from "./file-handling.service";
-import { PrismaService } from "../prisma/prisma.service";
-import { FileRepository } from "./repositories";
-import { FileValidator } from "./validators";
+import { FileHandlingService } from "@/file-handling/file-handling.service";
+import { PrismaService } from "@/prisma/prisma.service";
+import { FileRepository } from "@/file-handling/repositories";
+import { FileValidator } from "@/file-handling/validators";
 import {
   FileUploadService,
   FileRetrievalService,
   FileDeletionService,
-} from "./services";
+} from "@/file-handling/services";
 
 describe("FileHandlingService", () => {
   let service: FileHandlingService;

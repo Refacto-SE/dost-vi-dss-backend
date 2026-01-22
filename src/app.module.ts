@@ -1,25 +1,19 @@
-import {
-  MiddlewareConsumer,
-  Module,
-  NestModule,
-  RequestMethod,
-} from "@nestjs/common";
-import { AppController } from "./app.controller";
-import { AppService } from "./app.service";
-import { PrismaService } from "./prisma/prisma.service";
-import { PrismaModule } from "./prisma/prisma.module";
+import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
+import { PrismaService } from "@/prisma/prisma.service";
+import { PrismaModule } from "@/prisma/prisma.module";
 import { ConfigModule } from "@nestjs/config";
-import { AuthModule } from "./auth/auth.module";
-import { UsersModule } from "./users/users.module";
-import { logger } from "./middleware/logger.middleware";
-import { ProjectProposalModule } from "./project-proposal/project-proposal.module";
-import { FileHandlingModule } from "./file-handling/file-handling.module";
-import { AnalyticsModule } from "./analytics/analytics.module";
-import { MLClientModule } from "./ml-client/ml-client.module";
-import { EvaluationModule } from "./evaluation/evaluation.module";
+import { AuthModule } from "@/auth/auth.module";
+import { UsersModule } from "@/users/users.module";
+import { logger } from "@/middleware/logger.middleware";
+import { ProjectProposalModule } from "@/project-proposal/project-proposal.module";
+import { FileHandlingModule } from "@/file-handling/file-handling.module";
+import { AnalyticsModule } from "@/analytics/analytics.module";
+import { MLClientModule } from "@/ml-client/ml-client.module";
+import { EvaluationModule } from "@/evaluation/evaluation.module";
 import { APP_GUARD } from "@nestjs/core";
-import { JwtAuthGuard } from "./auth/guards/jwt.guard";
-import { RolesGuard } from "./auth/guards/roles.guard";
+import { JwtAuthGuard } from "@/auth/guards/jwt.guard";
+import { RolesGuard } from "@/auth/guards/roles.guard";
+import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 
 @Module({
   imports: [
@@ -28,6 +22,24 @@ import { RolesGuard } from "./auth/guards/roles.guard";
       isGlobal: true,
       expandVariables: true,
     }),
+    // Rate Limiting Configuration
+    ThrottlerModule.forRoot([
+      {
+        name: "short",
+        ttl: 1000, // 1 second
+        limit: 10, // 10 requests per second
+      },
+      {
+        name: "medium",
+        ttl: 60000, // 1 minute
+        limit: 100, // 100 requests per minute
+      },
+      {
+        name: "long",
+        ttl: 900000, // 15 minutes
+        limit: 1000, // 1000 requests per 15 minutes
+      },
+    ]),
     AuthModule,
     UsersModule,
     ProjectProposalModule,
@@ -36,9 +48,7 @@ import { RolesGuard } from "./auth/guards/roles.guard";
     EvaluationModule,
     MLClientModule,
   ],
-  controllers: [AppController],
   providers: [
-    AppService,
     PrismaService,
     {
       provide: APP_GUARD,
@@ -48,12 +58,15 @@ import { RolesGuard } from "./auth/guards/roles.guard";
       provide: APP_GUARD,
       useClass: RolesGuard,
     },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer
-      .apply(logger)
-      .forRoutes({ path: "cats", method: RequestMethod.GET }); //cats is just an example route
+    // Apply request logging to all routes
+    consumer.apply(logger).forRoutes("*");
   }
 }

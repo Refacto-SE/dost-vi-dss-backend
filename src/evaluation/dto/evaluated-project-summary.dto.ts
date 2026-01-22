@@ -1,4 +1,4 @@
-import { ProjectStatus } from "../../generated/prisma/enums";
+import { ProjectStatus } from "@/generated/prisma/enums";
 
 /**
  * DTO for evaluated project summary (used in listing)

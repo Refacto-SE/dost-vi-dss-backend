@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import { MLRequestDto } from "../dto/ml-request.dto";
-import { MLResponseDto, SectionEvaluation } from "../dto/ml-response.dto";
+import { MLRequestDto } from "@/ml-client/dto/ml-request.dto";
+import {
+  MLResponseDto,
+  SectionEvaluation,
+} from "@/ml-client/dto/ml-response.dto";
 
 /**
  * Service for generating mock ML responses.

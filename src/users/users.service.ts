@@ -1,7 +1,7 @@
 import { ConflictException, Injectable } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
-import { Role, UserStatus } from "../generated/prisma/enums";
-import { PrismaService } from "../prisma/prisma.service";
+import { Role, UserStatus } from "@/generated/prisma/enums";
+import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
 
 @Injectable()

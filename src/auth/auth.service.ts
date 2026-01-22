@@ -3,10 +3,10 @@ import {
   Injectable,
   UnauthorizedException,
 } from "@nestjs/common";
-import { UsersService } from "../users/users.service";
+import { UsersService } from "@/users/users.service";
 import { JwtService } from "@nestjs/jwt";
-import { AuthPayloadDto } from "./dto/auth.dto";
-import { User } from "src/generated/prisma/client";
+import { AuthPayloadDto } from "@/auth/dto/auth.dto";
+import { User } from "@/generated/prisma/client";
 import * as bcrypt from "bcrypt";
 import { ConfigService } from "@nestjs/config";
 

@@ -1,15 +1,15 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { UploadFileDto } from "./dto/upload-file.dto";
-import { FileResponseDto } from "./dto/file-response.dto";
-import { FileRepository } from "./repositories";
-import { FileValidator } from "./validators";
+import { PrismaService } from "@/prisma/prisma.service";
+import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
+import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
+import { FileRepository } from "@/file-handling/repositories";
+import { FileValidator } from "@/file-handling/validators";
 import {
   FileUploadService,
   FileRetrievalService,
   FileDeletionService,
-} from "./services";
-import { DocumentType } from "../generated/prisma/enums";
+} from "@/file-handling/services";
+import { DocumentType } from "@/generated/prisma/enums";
 
 /**
  * Orchestrator for file handling operations.

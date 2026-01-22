@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { AnalyticsRepository } from "../repositories";
-import { AnalyticsMapper } from "../mappers";
-import { ProjectRecommendationsDto } from "../dto/project-recommendations.dto";
+import { AnalyticsRepository } from "@/analytics/repositories";
+import { AnalyticsMapper } from "@/analytics/mappers";
+import { ProjectRecommendationsDto } from "@/analytics/dto/project-recommendations.dto";
 
 /**
  * Service for project recommendations.

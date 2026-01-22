@@ -1,4 +1,4 @@
-import { ProjectStatus } from "../../generated/prisma/enums";
+import { ProjectStatus } from "@/generated/prisma/enums";
 
 export class EvaluatedProjectSummaryDto {
   project_id!: string;

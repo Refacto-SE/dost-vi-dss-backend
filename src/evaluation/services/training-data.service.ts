@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
-import { TrainingDataRepository } from "../repositories";
+import { PrismaService } from "@/prisma/prisma.service";
+import { TrainingDataRepository } from "@/evaluation/repositories";
 
 /**
  * Handles training data operations for model improvement.

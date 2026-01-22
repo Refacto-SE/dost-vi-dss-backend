@@ -1,18 +1,18 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { ProjectProposalService } from "./project-proposal.service";
-import { PrismaService } from "../prisma/prisma.service";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
+import { PrismaService } from "@/prisma/prisma.service";
 import {
   ProjectRepository,
   ProjectSectionRepository,
   ProjectFileRepository,
-} from "./repositories";
-import { ProjectValidator } from "./validators";
+} from "@/project-proposal/repositories";
+import { ProjectValidator } from "@/project-proposal/validators";
 import {
   ProjectCreationService,
   ProponentManagementService,
   ProjectUpdateService,
   ProjectFileValidationService,
-} from "./services";
+} from "@/project-proposal/services";
 
 describe("ProjectProposalService", () => {
   let service: ProjectProposalService;

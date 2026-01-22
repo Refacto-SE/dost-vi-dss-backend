@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { MLResponseDto } from "../../ml-client/dto/ml-response.dto";
-import { PrismaService } from "../../prisma/prisma.service";
+import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
+import { PrismaService } from "@/prisma/prisma.service";
 
 /**
  * Handles storage of evaluation results (evaluation + explanation + recommendation).

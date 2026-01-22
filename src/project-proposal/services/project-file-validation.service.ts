@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { ProjectFileRepository } from "../repositories";
+import { ProjectFileRepository } from "@/project-proposal/repositories";
 
 /**
  * Service for checking project file requirements.

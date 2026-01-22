@@ -1,5 +1,5 @@
-import { MLRequestDto } from "../../ml-client/dto/ml-request.dto";
-import { FileResponseDto } from "../../file-handling/dto/file-response.dto";
+import { MLRequestDto } from "@/ml-client/dto/ml-request.dto";
+import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
 
 /**
  * Pure transformation from file buffers to ML request.

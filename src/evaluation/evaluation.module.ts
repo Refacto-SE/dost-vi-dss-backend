@@ -1,14 +1,14 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { EvaluationService } from "./evaluation.service";
+import { EvaluationService } from "@/evaluation/evaluation.service";
 import {
   EvaluationController,
   HealthController,
-} from "./evaluation.controller";
-import { PrismaModule } from "../prisma/prisma.module";
-import { ProjectProposalModule } from "../project-proposal/project-proposal.module";
-import { FileHandlingModule } from "../file-handling/file-handling.module";
-import { MLClientModule } from "../ml-client/ml-client.module";
+} from "@/evaluation/evaluation.controller";
+import { PrismaModule } from "@/prisma/prisma.module";
+import { ProjectProposalModule } from "@/project-proposal/project-proposal.module";
+import { FileHandlingModule } from "@/file-handling/file-handling.module";
+import { MLClientModule } from "@/ml-client/ml-client.module";
 
 // Import repositories
 import {
@@ -17,10 +17,10 @@ import {
   RecommendationRepository,
   ModelVersionRepository,
   TrainingDataRepository,
-} from "./repositories";
+} from "@/evaluation/repositories";
 
 // Import validators
-import { EvaluationPrerequisitesValidator } from "./validators";
+import { EvaluationPrerequisitesValidator } from "@/evaluation/validators";
 
 // Import services
 import {
@@ -29,7 +29,7 @@ import {
   EvaluatedProjectQueryService,
   FeedbackService,
   ProjectStatusService,
-} from "./services";
+} from "@/evaluation/services";
 
 @Module({
   imports: [

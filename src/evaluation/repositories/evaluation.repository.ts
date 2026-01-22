@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
-import { Evaluation } from "src/generated/prisma/client";
+import { PrismaService } from "@/prisma/prisma.service";
+import { Evaluation } from "@/generated/prisma/client";
 
 /**
  * Thin Prisma wrapper for Evaluation entity.

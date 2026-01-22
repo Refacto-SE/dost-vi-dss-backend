@@ -1,8 +1,8 @@
 import { Injectable, Logger, BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { MLRequestDto } from "./dto/ml-request.dto";
-import { MLResponseDto } from "./dto/ml-response.dto";
-import { MLHttpService, MLMockService } from "./services";
+import { MLRequestDto } from "@/ml-client/dto/ml-request.dto";
+import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
+import { MLHttpService, MLMockService } from "@/ml-client/services";
 
 /**
  * Orchestrator for ML Service communication.

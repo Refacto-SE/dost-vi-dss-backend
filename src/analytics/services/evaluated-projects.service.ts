@@ -1,8 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import { AnalyticsRepository } from "../repositories";
-import { AnalyticsMapper } from "../mappers";
-import { EvaluatedProjectSummaryDto } from "../dto/evaluated-project-summary.dto";
-import { PaginatedResponseDto, PaginationParams } from "../dto/pagination.dto";
+import { AnalyticsRepository } from "@/analytics/repositories";
+import { AnalyticsMapper } from "@/analytics/mappers";
+import { EvaluatedProjectSummaryDto } from "@/analytics/dto/evaluated-project-summary.dto";
+import {
+  PaginatedResponseDto,
+  PaginationParams,
+} from "@/analytics/dto/pagination.dto";
 
 /**
  * Service for evaluated projects listing.

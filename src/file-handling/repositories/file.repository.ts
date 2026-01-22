@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
-import { DocumentType, FileType } from "../../generated/prisma/enums";
+import { PrismaService } from "@/prisma/prisma.service";
+import { DocumentType, FileType } from "@/generated/prisma/enums";
 
 /**
  * Repository for Project_File entity database operations.

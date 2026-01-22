@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
-import { Model_Version } from "src/generated/prisma/client";
+import { PrismaService } from "@/prisma/prisma.service";
+import { Model_Version } from "@/generated/prisma/client";
 
 /**
  * Thin Prisma wrapper for Model_Version entity.

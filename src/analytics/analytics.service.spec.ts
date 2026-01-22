@@ -1,11 +1,11 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { AnalyticsService } from "./analytics.service";
-import { PrismaService } from "../prisma/prisma.service";
+import { AnalyticsService } from "@/analytics/analytics.service";
+import { PrismaService } from "@/prisma/prisma.service";
 import {
   EvaluatedProjectsService,
   RecommendationsService,
   DashboardService,
-} from "./services";
+} from "@/analytics/services";
 
 describe("AnalyticsService", () => {
   let service: AnalyticsService;

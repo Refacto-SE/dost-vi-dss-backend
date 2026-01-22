@@ -3,9 +3,9 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
-import { FileRepository } from "../repositories";
-import { FileValidator } from "../validators";
-import { FileStorageService } from "./file-storage.service";
+import { FileRepository } from "@/file-handling/repositories";
+import { FileValidator } from "@/file-handling/validators";
+import { FileStorageService } from "@/file-handling/services/file-storage.service";
 
 /**
  * Service for file retrieval operations.

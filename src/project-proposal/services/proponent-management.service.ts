@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { ProponentRepository } from "../repositories";
+import { ProponentRepository } from "@/project-proposal/repositories";
 
 /**
  * Service for proponent management.

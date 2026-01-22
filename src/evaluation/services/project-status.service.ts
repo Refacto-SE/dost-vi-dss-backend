@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { ProjectProposalService } from "../../project-proposal/project-proposal.service";
-import { TrainingDataService } from "./training-data.service";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
+import { TrainingDataService } from "@/evaluation/services/training-data.service";
 
 /**
  * Service for handling project status updates and training data recording.
