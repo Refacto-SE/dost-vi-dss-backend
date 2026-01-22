@@ -283,7 +283,7 @@ export class HealthController {
   @ApiResponse({ status: 500, description: "Database connection failed" })
   async healthCheck() {
     try {
-      await this.prisma.project.count();
+      await this.prisma.$queryRaw`SELECT 1`;
       return {
         status: "ok",
         database: "connected",

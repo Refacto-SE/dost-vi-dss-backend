@@ -28,6 +28,7 @@ async function bootstrap() {
       "Authorization",
       "X-Requested-With",
       "Accept",
+      "X-Correlation-ID",
     ],
     exposedHeaders: ["X-Total-Count", "X-Page-Count"],
   });

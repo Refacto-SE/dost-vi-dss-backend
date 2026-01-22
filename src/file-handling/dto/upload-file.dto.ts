@@ -44,5 +44,5 @@ export class UploadFileDto {
     type: "string",
     format: "binary",
   })
-  file!: any;
+  file!: Express.Multer.File;
 }
