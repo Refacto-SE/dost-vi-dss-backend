@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
-import { ProjectProposalService } from "./project-proposal.service";
-import { ProjectProposalController } from "./project-proposal.controller";
-import { PrismaModule } from "../prisma/prisma.module";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
+import { ProjectProposalController } from "@/project-proposal/project-proposal.controller";
+import { PrismaModule } from "@/prisma/prisma.module";
 
 // Import repositories
 import {
@@ -9,10 +9,10 @@ import {
   ProponentRepository,
   ProjectSectionRepository,
   ProjectFileRepository,
-} from "./repositories";
+} from "@/project-proposal/repositories";
 
 // Import validators
-import { ProjectValidator } from "./validators";
+import { ProjectValidator } from "@/project-proposal/validators";
 
 // Import services
 import {
@@ -20,7 +20,7 @@ import {
   ProponentManagementService,
   ProjectUpdateService,
   ProjectFileValidationService,
-} from "./services";
+} from "@/project-proposal/services";
 
 @Module({
   imports: [PrismaModule],

@@ -1,18 +1,18 @@
 import { MiddlewareConsumer, Module, NestModule } from "@nestjs/common";
-import { PrismaService } from "./prisma/prisma.service";
-import { PrismaModule } from "./prisma/prisma.module";
+import { PrismaService } from "@/prisma/prisma.service";
+import { PrismaModule } from "@/prisma/prisma.module";
 import { ConfigModule } from "@nestjs/config";
-import { AuthModule } from "./auth/auth.module";
-import { UsersModule } from "./users/users.module";
-import { logger } from "./middleware/logger.middleware";
-import { ProjectProposalModule } from "./project-proposal/project-proposal.module";
-import { FileHandlingModule } from "./file-handling/file-handling.module";
-import { AnalyticsModule } from "./analytics/analytics.module";
-import { MLClientModule } from "./ml-client/ml-client.module";
-import { EvaluationModule } from "./evaluation/evaluation.module";
+import { AuthModule } from "@/auth/auth.module";
+import { UsersModule } from "@/users/users.module";
+import { logger } from "@/middleware/logger.middleware";
+import { ProjectProposalModule } from "@/project-proposal/project-proposal.module";
+import { FileHandlingModule } from "@/file-handling/file-handling.module";
+import { AnalyticsModule } from "@/analytics/analytics.module";
+import { MLClientModule } from "@/ml-client/ml-client.module";
+import { EvaluationModule } from "@/evaluation/evaluation.module";
 import { APP_GUARD } from "@nestjs/core";
-import { JwtAuthGuard } from "./auth/guards/jwt.guard";
-import { RolesGuard } from "./auth/guards/roles.guard";
+import { JwtAuthGuard } from "@/auth/guards/jwt.guard";
+import { RolesGuard } from "@/auth/guards/roles.guard";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 
 @Module({

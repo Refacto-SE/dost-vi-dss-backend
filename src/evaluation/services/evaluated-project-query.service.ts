@@ -3,9 +3,9 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
-import { EvaluationResponseDto } from "../dto/evaluation-response.dto";
-import { EvaluatedProjectSummaryDto } from "../dto/evaluated-project-summary.dto";
+import { PrismaService } from "@/prisma/prisma.service";
+import { EvaluationResponseDto } from "@/evaluation/dto/evaluation-response.dto";
+import { EvaluatedProjectSummaryDto } from "@/evaluation/dto/evaluated-project-summary.dto";
 
 /**
  * Service for querying evaluated projects.

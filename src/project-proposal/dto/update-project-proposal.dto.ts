@@ -1,5 +1,5 @@
 import { PartialType } from "@nestjs/mapped-types";
-import { CreateProjectProposalDto } from "./create-project-proposal.dto";
+import { CreateProjectProposalDto } from "@/project-proposal/dto/create-project-proposal.dto";
 import {
   IsString,
   IsOptional,

@@ -1,13 +1,13 @@
 import { Module } from "@nestjs/common";
-import { FileHandlingService } from "./file-handling.service";
-import { FileHandlingController } from "./file-handling.controller";
-import { PrismaModule } from "../prisma/prisma.module";
+import { FileHandlingService } from "@/file-handling/file-handling.service";
+import { FileHandlingController } from "@/file-handling/file-handling.controller";
+import { PrismaModule } from "@/prisma/prisma.module";
 
 // Import repositories
-import { FileRepository } from "./repositories";
+import { FileRepository } from "@/file-handling/repositories";
 
 // Import validators
-import { FileValidator } from "./validators";
+import { FileValidator } from "@/file-handling/validators";
 
 // Import services
 import {
@@ -15,7 +15,7 @@ import {
   FileUploadService,
   FileRetrievalService,
   FileDeletionService,
-} from "./services";
+} from "@/file-handling/services";
 
 @Module({
   imports: [PrismaModule],

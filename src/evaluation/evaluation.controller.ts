@@ -1,8 +1,8 @@
 import { Controller, Post, Get, Body, Param } from "@nestjs/common";
-import { EvaluationService } from "./evaluation.service";
-import { PrismaService } from "../prisma/prisma.service";
-import { EvaluationResponseDto } from "./dto/evaluation-response.dto";
-import { Roles } from "../auth/decorator/roles.decorator";
+import { EvaluationService } from "@/evaluation/evaluation.service";
+import { PrismaService } from "@/prisma/prisma.service";
+import { EvaluationResponseDto } from "@/evaluation/dto/evaluation-response.dto";
+import { Roles } from "@/auth/decorator/roles.decorator";
 import {
   ApiTags,
   ApiOperation,
@@ -11,7 +11,7 @@ import {
   ApiParam,
   ApiBody,
 } from "@nestjs/swagger";
-import { Public } from "../auth/decorator/public.decorator";
+import { Public } from "@/auth/decorator/public.decorator";
 
 @ApiTags("evaluation")
 @ApiBearerAuth("JWT-auth")

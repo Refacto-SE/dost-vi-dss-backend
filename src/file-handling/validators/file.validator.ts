@@ -3,8 +3,8 @@ import {
   NotFoundException,
   BadRequestException,
 } from "@nestjs/common";
-import { FileRepository } from "../repositories";
-import { DocumentType } from "../../generated/prisma/enums";
+import { FileRepository } from "@/file-handling/repositories";
+import { DocumentType } from "@/generated/prisma/enums";
 
 /**
  * Validator for file upload prerequisites.

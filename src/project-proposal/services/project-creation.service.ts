@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
-import { ProjectRepository } from "../repositories";
-import { ProjectStatus } from "../../generated/prisma/enums";
-import { ProjectProposalResponseDto } from "../dto/project-proposal-response.dto";
+import { ProjectRepository } from "@/project-proposal/repositories";
+import { ProjectStatus } from "@/generated/prisma/enums";
+import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
 
 /**
  * Service for creating placeholder projects.

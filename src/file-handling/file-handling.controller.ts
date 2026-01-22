@@ -13,11 +13,11 @@ import {
   FileTypeValidator,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { FileHandlingService } from "./file-handling.service";
-import { UploadFileDto } from "./dto/upload-file.dto";
-import { FileResponseDto } from "./dto/file-response.dto";
-import { FileType } from "src/generated/prisma/enums";
-import { Roles } from "../auth/decorator/roles.decorator";
+import { FileHandlingService } from "@/file-handling/file-handling.service";
+import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
+import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
+import { FileType } from "@/generated/prisma/enums";
+import { Roles } from "@/auth/decorator/roles.decorator";
 import {
   ApiTags,
   ApiOperation,

@@ -1,21 +1,24 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { ProjectProposalService } from "../project-proposal/project-proposal.service";
-import { FileHandlingService } from "../file-handling/file-handling.service";
-import { MLClientService } from "../ml-client/ml-client.service";
-import { CreateEvaluationDto } from "./dto/create-evaluation.dto";
-import { EvaluationResponseDto } from "./dto/evaluation-response.dto";
-import { EvaluatedProjectSummaryDto } from "./dto/evaluated-project-summary.dto";
-import { EvaluationPrerequisitesValidator } from "./validators";
-import { MLRequestMapper, EvaluationResponseMapper } from "./mappers";
+import { PrismaService } from "@/prisma/prisma.service";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
+import { FileHandlingService } from "@/file-handling/file-handling.service";
+import { MLClientService } from "@/ml-client/ml-client.service";
+import { CreateEvaluationDto } from "@/evaluation/dto/create-evaluation.dto";
+import { EvaluationResponseDto } from "@/evaluation/dto/evaluation-response.dto";
+import { EvaluatedProjectSummaryDto } from "@/evaluation/dto/evaluated-project-summary.dto";
+import { EvaluationPrerequisitesValidator } from "@/evaluation/validators";
+import {
+  MLRequestMapper,
+  EvaluationResponseMapper,
+} from "@/evaluation/mappers";
 import {
   EvaluationStorageService,
   TrainingDataService,
   EvaluatedProjectQueryService,
   FeedbackService,
   ProjectStatusService,
-} from "./services";
-import { ModelVersionRepository } from "./repositories";
+} from "@/evaluation/services";
+import { ModelVersionRepository } from "@/evaluation/repositories";
 
 /**
  * Orchestrator for evaluation workflow.

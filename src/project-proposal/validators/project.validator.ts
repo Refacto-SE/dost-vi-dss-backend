@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { ProjectRepository } from "../repositories";
+import { ProjectRepository } from "@/project-proposal/repositories";
 
 /**
  * Validator for project-related prerequisites.

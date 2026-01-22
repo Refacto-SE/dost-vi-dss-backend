@@ -1,14 +1,17 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
+import { PrismaService } from "@/prisma/prisma.service";
 import {
   EvaluatedProjectsService,
   RecommendationsService,
   DashboardService,
-} from "./services";
-import { PaginationParams, PaginatedResponseDto } from "./dto/pagination.dto";
-import { EvaluatedProjectSummaryDto } from "./dto/evaluated-project-summary.dto";
-import { ProjectRecommendationsDto } from "./dto/project-recommendations.dto";
-import { DashboardStatsDto } from "./dto/dashboard-stats.dto";
+} from "@/analytics/services";
+import {
+  PaginationParams,
+  PaginatedResponseDto,
+} from "@/analytics/dto/pagination.dto";
+import { EvaluatedProjectSummaryDto } from "@/analytics/dto/evaluated-project-summary.dto";
+import { ProjectRecommendationsDto } from "@/analytics/dto/project-recommendations.dto";
+import { DashboardStatsDto } from "@/analytics/dto/dashboard-stats.dto";
 
 /**
  * Orchestrator for analytics operations.

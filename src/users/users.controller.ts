@@ -1,6 +1,6 @@
 import { Controller, Get } from "@nestjs/common";
-import { UsersService } from "./users.service";
-import { Roles } from "../auth/decorator/roles.decorator";
+import { UsersService } from "@/users/users.service";
+import { Roles } from "@/auth/decorator/roles.decorator";
 import {
   ApiTags,
   ApiOperation,

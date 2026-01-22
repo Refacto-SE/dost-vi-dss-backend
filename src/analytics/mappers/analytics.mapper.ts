@@ -1,6 +1,6 @@
-import { EvaluatedProjectSummaryDto } from "../dto/evaluated-project-summary.dto";
-import { RecommendationDataDto } from "../dto/project-recommendations.dto";
-import { ProjectStatus } from "../../generated/prisma/enums";
+import { EvaluatedProjectSummaryDto } from "@/analytics/dto/evaluated-project-summary.dto";
+import { RecommendationDataDto } from "@/analytics/dto/project-recommendations.dto";
+import { ProjectStatus } from "@/generated/prisma/enums";
 
 /**
  * Mapper for analytics data transformations.

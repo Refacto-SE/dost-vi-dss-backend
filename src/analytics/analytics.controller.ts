@@ -6,8 +6,8 @@ import {
   ParseIntPipe,
   NotFoundException,
 } from "@nestjs/common";
-import { AnalyticsService } from "./analytics.service";
-import { Roles } from "../auth/decorator/roles.decorator";
+import { AnalyticsService } from "@/analytics/analytics.service";
+import { Roles } from "@/auth/decorator/roles.decorator";
 import {
   ApiTags,
   ApiOperation,

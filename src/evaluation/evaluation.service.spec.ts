@@ -1,16 +1,16 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { EvaluationService } from "./evaluation.service";
-import { PrismaService } from "../prisma/prisma.service";
-import { ProjectProposalService } from "../project-proposal/project-proposal.service";
-import { FileHandlingService } from "../file-handling/file-handling.service";
-import { MLClientService } from "../ml-client/ml-client.service";
-import { EvaluationPrerequisitesValidator } from "./validators";
-import { EvaluationStorageService } from "./services/evaluation-storage.service";
-import { TrainingDataService } from "./services/training-data.service";
-import { ModelVersionRepository } from "./repositories";
-import { EvaluatedProjectQueryService } from "./services/evaluated-project-query.service";
-import { FeedbackService } from "./services/feedback.service";
-import { ProjectStatusService } from "./services/project-status.service";
+import { EvaluationService } from "@/evaluation/evaluation.service";
+import { PrismaService } from "@/prisma/prisma.service";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
+import { FileHandlingService } from "@/file-handling/file-handling.service";
+import { MLClientService } from "@/ml-client/ml-client.service";
+import { EvaluationPrerequisitesValidator } from "@/evaluation/validators";
+import { EvaluationStorageService } from "@/evaluation/services/evaluation-storage.service";
+import { TrainingDataService } from "@/evaluation/services/training-data.service";
+import { ModelVersionRepository } from "@/evaluation/repositories";
+import { EvaluatedProjectQueryService } from "@/evaluation/services/evaluated-project-query.service";
+import { FeedbackService } from "@/evaluation/services/feedback.service";
+import { ProjectStatusService } from "@/evaluation/services/project-status.service";
 
 describe("EvaluationService", () => {
   let service: EvaluationService;

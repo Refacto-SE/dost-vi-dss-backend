@@ -3,8 +3,8 @@ import {
   BadRequestException,
   NotFoundException,
 } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
-import { ProjectProposalService } from "../../project-proposal/project-proposal.service";
+import { PrismaService } from "@/prisma/prisma.service";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 
 /**
  * Pure validation logic for evaluation prerequisites.

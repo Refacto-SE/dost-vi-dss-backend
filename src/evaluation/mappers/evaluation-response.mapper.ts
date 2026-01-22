@@ -2,9 +2,9 @@ import {
   EvaluationResponseDto,
   ProponentInfo,
   SectionResult,
-} from "../dto/evaluation-response.dto";
-import { MLResponseDto } from "../../ml-client/dto/ml-response.dto";
-import { User } from "src/generated/prisma/client";
+} from "@/evaluation/dto/evaluation-response.dto";
+import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
+import { User } from "@/generated/prisma/client";
 
 /**
  * Pure transformation from evaluation results to API response DTO.

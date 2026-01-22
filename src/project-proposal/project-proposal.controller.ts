@@ -9,14 +9,14 @@ import {
   Query,
   // UseGuards,
 } from "@nestjs/common";
-import { ProjectProposalService } from "./project-proposal.service";
-import { CreateProjectProposalDto } from "./dto/create-project-proposal.dto";
-import { UpdateProjectProposalDto } from "./dto/update-project-proposal.dto";
-import { ProjectProposalResponseDto } from "./dto/project-proposal-response.dto";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
+import { CreateProjectProposalDto } from "@/project-proposal/dto/create-project-proposal.dto";
+import { UpdateProjectProposalDto } from "@/project-proposal/dto/update-project-proposal.dto";
+import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
 import { ProjectStatus } from "src/generated/prisma/enums";
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 // import { RolesGuard } from '../auth/guards/roles.guard';
-import { Roles } from "../auth/decorator/roles.decorator";
+import { Roles } from "@/auth/decorator/roles.decorator";
 import {
   ApiTags,
   ApiOperation,

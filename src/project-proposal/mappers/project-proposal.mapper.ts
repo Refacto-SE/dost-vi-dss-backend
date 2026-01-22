@@ -1,4 +1,4 @@
-import { UpdateProjectProposalDto } from "../dto/update-project-proposal.dto";
+import { UpdateProjectProposalDto } from "@/project-proposal/dto/update-project-proposal.dto";
 
 /**
  * Mapper for project proposal data transformations.

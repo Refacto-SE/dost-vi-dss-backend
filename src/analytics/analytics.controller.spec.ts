@@ -1,6 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { AnalyticsController } from "./analytics.controller";
-import { AnalyticsService } from "./analytics.service";
+import { AnalyticsController } from "@/analytics/analytics.controller";
+import { AnalyticsService } from "@/analytics/analytics.service";
 
 describe("AnalyticsController", () => {
   let controller: AnalyticsController;

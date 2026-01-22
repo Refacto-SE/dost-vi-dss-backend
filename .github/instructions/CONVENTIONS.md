@@ -20,6 +20,11 @@ src/module-name/
 └── interfaces/                    (TypeScript contracts)
 ```
 
+## Imports
+
+- Use the `@` path alias for internal modules (`@/auth/...`, `@/prisma/...`, etc.) instead of deep relative paths.
+- Relative imports are acceptable only for same-folder references (e.g., `./helper` when no alias makes sense).
+
 ## DTO Placement
 
 **Rule:** DTOs live in the **consuming module**, not in a shared library.

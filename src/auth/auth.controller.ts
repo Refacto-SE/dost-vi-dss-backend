@@ -1,14 +1,14 @@
 import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
-import { LocalGuard } from "./guards/local.guard";
-import { AuthService } from "./auth.service";
+import { LocalGuard } from "@/auth/guards/local.guard";
+import { AuthService } from "@/auth/auth.service";
 import type { Request } from "express";
-import { SignupPayloadDto } from "./dto/signup.dto";
-import { AuthPayloadDto } from "./dto/auth.dto";
-import { AuthResponseDto, UserProfileDto } from "./dto/auth-response.dto";
-import { JwtRefreshGuard } from "./guards/jwt-refresh.guard";
-import { JwtRefreshPayload } from "./interfaces/jwt-refresh-payload.interface";
-import { User } from "src/generated/prisma/client";
-import { Public } from "./decorator/public.decorator";
+import { SignupPayloadDto } from "@/auth/dto/signup.dto";
+import { AuthPayloadDto } from "@/auth/dto/auth.dto";
+import { AuthResponseDto, UserProfileDto } from "@/auth/dto/auth-response.dto";
+import { JwtRefreshGuard } from "@/auth/guards/jwt-refresh.guard";
+import { JwtRefreshPayload } from "@/auth/interfaces/jwt-refresh-payload.interface";
+import { User } from "@/generated/prisma/client";
+import { Public } from "@/auth/decorator/public.decorator";
 import {
   ApiTags,
   ApiOperation,

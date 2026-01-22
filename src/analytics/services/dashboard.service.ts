@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { AnalyticsRepository } from "../repositories";
-import { DashboardStatsDto } from "../dto/dashboard-stats.dto";
+import { AnalyticsRepository } from "@/analytics/repositories";
+import { DashboardStatsDto } from "@/analytics/dto/dashboard-stats.dto";
 
 /**
  * Service for dashboard statistics.

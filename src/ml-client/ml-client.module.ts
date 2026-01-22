@@ -1,7 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
-import { MLClientService } from "./ml-client.service";
-import { MLHttpService, MLMockService } from "./services";
+import { MLClientService } from "@/ml-client/ml-client.service";
+import { MLHttpService, MLMockService } from "@/ml-client/services";
 
 @Module({
   imports: [ConfigModule],

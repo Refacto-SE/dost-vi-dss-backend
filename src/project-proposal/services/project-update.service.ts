@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { ProjectRepository } from "../repositories";
-import { UpdateProjectProposalDto } from "../dto/update-project-proposal.dto";
-import { ProjectProposalResponseDto } from "../dto/project-proposal-response.dto";
-import { ProjectProposalMapper } from "../mappers";
+import { ProjectRepository } from "@/project-proposal/repositories";
+import { UpdateProjectProposalDto } from "@/project-proposal/dto/update-project-proposal.dto";
+import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
+import { ProjectProposalMapper } from "@/project-proposal/mappers";
 
 /**
  * Service for project update operations.

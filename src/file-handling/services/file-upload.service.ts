@@ -1,10 +1,10 @@
 import { Injectable, BadRequestException } from "@nestjs/common";
-import { FileRepository } from "../repositories";
-import { FileValidator } from "../validators";
-import { FileStorageService } from "./file-storage.service";
-import { UploadFileDto } from "../dto/upload-file.dto";
-import { FileResponseDto } from "../dto/file-response.dto";
-import { PrismaService } from "../../prisma/prisma.service";
+import { FileRepository } from "@/file-handling/repositories";
+import { FileValidator } from "@/file-handling/validators";
+import { FileStorageService } from "@/file-handling/services/file-storage.service";
+import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
+import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
+import { PrismaService } from "@/prisma/prisma.service";
 
 /**
  * Service for file upload operations.

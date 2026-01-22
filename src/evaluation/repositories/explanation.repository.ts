@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../../prisma/prisma.service";
-import { Explanation } from "src/generated/prisma/client";
+import { PrismaService } from "@/prisma/prisma.service";
+import { Explanation } from "@/generated/prisma/client";
 
 /**
  * Thin Prisma wrapper for Explanation entity.

@@ -1,21 +1,21 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { CreateProjectProposalDto } from "./dto/create-project-proposal.dto";
-import { UpdateProjectProposalDto } from "./dto/update-project-proposal.dto";
-import { ProjectProposalResponseDto } from "./dto/project-proposal-response.dto";
-import { ProjectStatus, DocumentType } from "../generated/prisma/enums";
+import { PrismaService } from "@/prisma/prisma.service";
+import { CreateProjectProposalDto } from "@/project-proposal/dto/create-project-proposal.dto";
+import { UpdateProjectProposalDto } from "@/project-proposal/dto/update-project-proposal.dto";
+import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
+import { ProjectStatus, DocumentType } from "@/generated/prisma/enums";
 import {
   ProjectRepository,
   ProjectSectionRepository,
   ProjectFileRepository,
-} from "./repositories";
-import { ProjectValidator } from "./validators";
+} from "@/project-proposal/repositories";
+import { ProjectValidator } from "@/project-proposal/validators";
 import {
   ProjectCreationService,
   ProponentManagementService,
   ProjectUpdateService,
   ProjectFileValidationService,
-} from "./services";
+} from "@/project-proposal/services";
 
 /**
  * Orchestrator for project proposal operations.
