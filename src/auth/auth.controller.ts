@@ -1,7 +1,15 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
 import { LocalGuard } from "@/auth/guards/local.guard";
 import { AuthService } from "@/auth/auth.service";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { SignupPayloadDto } from "@/auth/dto/signup.dto";
 import { AuthPayloadDto } from "@/auth/dto/auth.dto";
 import { AuthResponseDto, UserProfileDto } from "@/auth/dto/auth-response.dto";
@@ -51,13 +59,12 @@ export class AuthController {
   })
   @ApiResponse({
     status: 201,
-    description: "Login successful. Returns access and refresh tokens.",
+    description:
+      "Login successful. Returns access token in body, refresh token in HttpOnly cookie.",
     schema: {
       example: {
         access_token:
           "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.abcdef123456",
-        refresh_token:
-          "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjYwNDgwMH0.xyz789",
       },
     },
   })
@@ -72,8 +79,12 @@ export class AuthController {
       },
     },
   })
-  login(@Req() req: Request) {
-    return this.authService.login(req.user as User);
+  async login(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const { access_token, refresh_token } = await this.authService.login(
+      req.user as User,
+    );
+    this.authService.setRefreshTokenCookie(res, refresh_token);
+    return { access_token };
   }
 
   @Public()
@@ -99,7 +110,7 @@ export class AuthController {
   @ApiResponse({
     status: 201,
     description:
-      "User successfully registered. Returns access and refresh tokens. Fetch profile via /auth/profile.",
+      "User successfully registered. Returns access token in body, refresh token in HttpOnly cookie. Fetch profile via /auth/profile.",
     type: AuthResponseDto,
   })
   @ApiResponse({
@@ -127,23 +138,32 @@ export class AuthController {
       },
     },
   })
-  signup(@Body() signupPayloadDto: SignupPayloadDto) {
+  async signup(
+    @Body() signupPayloadDto: SignupPayloadDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const { name, email, password } = signupPayloadDto;
-    return this.authService.signup(name, email, password);
+    const { access_token, refresh_token } = await this.authService.signup(
+      name,
+      email,
+      password,
+    );
+    this.authService.setRefreshTokenCookie(res, refresh_token);
+    return { access_token };
   }
 
   @Public()
   @Post("refresh")
   @UseGuards(JwtRefreshGuard)
-  @ApiBearerAuth("JWT-auth")
   @ApiOperation({
     summary: "Refresh access token",
     description:
-      "Use refresh token to obtain a new access token and refresh token pair. Pass refresh token in Authorization header.",
+      "Use refresh token from HttpOnly cookie to obtain a new access token. A new refresh token will also be set in the cookie.",
   })
   @ApiResponse({
     status: 200,
-    description: "New tokens generated successfully",
+    description:
+      "New tokens generated successfully. Access token in body, refresh token in HttpOnly cookie.",
     type: AuthResponseDto,
   })
   @ApiResponse({
@@ -157,12 +177,15 @@ export class AuthController {
       },
     },
   })
-  refresh(@Req() req: Request) {
+  async refresh(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     const user = req.user as JwtRefreshPayload;
-    const userId = user.sub;
-    const refreshToken = user.refreshToken;
-
-    return this.authService.refreshTokens(userId, refreshToken);
+    const { access_token, refresh_token } =
+      await this.authService.refreshTokens(user.sub, user.refreshToken);
+    this.authService.setRefreshTokenCookie(res, refresh_token);
+    return { access_token };
   }
 
   @Post("logout")
@@ -170,20 +193,22 @@ export class AuthController {
   @ApiOperation({
     summary: "User logout",
     description:
-      "Invalidate user's refresh token. Access token will remain valid until expiry but cannot be refreshed.",
+      "Invalidate user's refresh token and clear HttpOnly cookie. Access token will remain valid until expiry but cannot be refreshed.",
   })
   @ApiResponse({
     status: 200,
     description:
-      "Logout successful - refresh token invalidated. Empty response body.",
+      "Logout successful - refresh token invalidated and cookie cleared.",
   })
   @ApiResponse({
     status: 401,
     description: "Unauthorized - invalid or missing access token",
   })
-  logout(@Req() req: Request) {
+  async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const userId = (req.user as User).id;
-    return this.authService.logout(userId);
+    await this.authService.logout(userId);
+    this.authService.clearRefreshTokenCookie(res);
+    return { message: "Logged out successfully" };
   }
 
   @Get("profile")
@@ -191,7 +216,7 @@ export class AuthController {
   @ApiOperation({
     summary: "Get user profile",
     description:
-      "Get current authenticated user's profile information including role and status",
+      "Get current authenticated user's profile information including name, email, role and status",
   })
   @ApiResponse({
     status: 200,
@@ -202,7 +227,20 @@ export class AuthController {
     status: 401,
     description: "Unauthorized - invalid or missing access token",
   })
-  getProfile(@Req() req: Request) {
-    return req.user;
+  getProfile(@Req() req: Request): UserProfileDto {
+    const user = req.user as {
+      id: string;
+      name: string;
+      email: string;
+      role: string;
+      status: string;
+    };
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+    };
   }
 }
