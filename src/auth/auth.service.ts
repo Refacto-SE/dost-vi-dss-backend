@@ -9,6 +9,11 @@ import { AuthPayloadDto } from "@/auth/dto/auth.dto";
 import { User } from "@/generated/prisma/client";
 import * as bcrypt from "bcrypt";
 import { ConfigService } from "@nestjs/config";
+import { Response } from "express";
+import {
+  AUTH_CONSTANTS,
+  getCookieOptions,
+} from "@/auth/constants/auth.constants";
 
 @Injectable()
 export class AuthService {
@@ -32,24 +37,25 @@ export class AuthService {
 
   private async getTokens(user: Omit<User, "password_hash">) {
     const payload = {
-      sub: user.id,
-      email: user.email,
-      role: user.role,
+      [AUTH_CONSTANTS.JWT_SUBJECT_KEY]: user.id,
+      [AUTH_CONSTANTS.JWT_EMAIL_KEY]: user.email,
+      name: user.name,
+      [AUTH_CONSTANTS.JWT_ROLE_KEY]: user.role,
     };
 
     const access_token = await this.jwtService.signAsync(payload, {
       secret: this.configService.getOrThrow<string>("JWT_ACCESS_SECRET"),
-      expiresIn: "15m",
+      expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY,
     });
 
     const refresh_token = await this.jwtService.signAsync(payload, {
       secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
-      expiresIn: "7d",
+      expiresIn: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY,
     });
 
     return {
-      access_token: access_token,
-      refresh_token: refresh_token,
+      access_token,
+      refresh_token,
     };
   }
 
@@ -89,5 +95,34 @@ export class AuthService {
 
   async logout(userId: string) {
     await this.usersService.update(userId, { refresh_token: null });
+  }
+
+  /**
+   * Set refresh token as HttpOnly cookie
+   * @param res - Express response object
+   * @param refreshToken - JWT refresh token
+   */
+  setRefreshTokenCookie(res: Response, refreshToken: string): void {
+    const env = this.configService.get<string>("NODE_ENV") || "development";
+    const cookieOptions = getCookieOptions(env);
+
+    res.cookie(AUTH_CONSTANTS.COOKIE_NAME, refreshToken, cookieOptions);
+  }
+
+  /**
+   * Clear refresh token cookie on logout
+   * @param res - Express response object
+   */
+  clearRefreshTokenCookie(res: Response): void {
+    const env = this.configService.get<string>("NODE_ENV") || "development";
+    const cookieOptions = getCookieOptions(env);
+
+    // Clear cookie with same options (required for proper deletion)
+    res.clearCookie(AUTH_CONSTANTS.COOKIE_NAME, {
+      httpOnly: cookieOptions.httpOnly,
+      secure: cookieOptions.secure,
+      sameSite: cookieOptions.sameSite,
+      path: cookieOptions.path,
+    });
   }
 }

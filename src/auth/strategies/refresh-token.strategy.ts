@@ -1,9 +1,10 @@
 import { PassportStrategy } from "@nestjs/passport";
-import { ExtractJwt, Strategy } from "passport-jwt";
+import { Strategy } from "passport-jwt";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Request } from "express";
 import { JwtPayload } from "@/auth/interfaces/jwt-payload.interface";
+import { AUTH_CONSTANTS } from "@/auth/constants/auth.constants";
 
 @Injectable()
 export class RefreshTokenStrategy extends PassportStrategy(
@@ -20,17 +21,26 @@ export class RefreshTokenStrategy extends PassportStrategy(
     }
 
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: (req: Request): string | null => {
+        // Extract refresh token from HttpOnly cookie
+        if (req && req.cookies) {
+          return req.cookies[AUTH_CONSTANTS.COOKIE_NAME] as string | null;
+        }
+        return null;
+      },
       secretOrKey: jwtRefreshSecret,
       passReqToCallback: true,
     });
   }
 
-  validate(req: Request, payload: JwtPayload) {
-    const refreshToken = req
-      .get("authorization")
-      ?.replace("Bearer ", "")
-      .trim();
+  validate(
+    req: Request,
+    payload: JwtPayload,
+  ): { sub: string; email: string; refreshToken: string | undefined } {
+    // Extract refresh token from cookie
+    const refreshToken = req.cookies?.[AUTH_CONSTANTS.COOKIE_NAME] as
+      | string
+      | undefined;
 
     return {
       ...payload,
