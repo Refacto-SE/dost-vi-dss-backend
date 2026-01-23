@@ -2,10 +2,14 @@ import { NestFactory } from "@nestjs/core";
 import { ValidationPipe, VersioningType, Logger } from "@nestjs/common";
 import { AppModule } from "@/app.module";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import cookieParser from "cookie-parser";
 
 async function bootstrap() {
   const logger = new Logger("Bootstrap");
   const app = await NestFactory.create(AppModule);
+
+  // Cookie parser for refresh tokens
+  app.use(cookieParser());
 
   // Validation
   app.useGlobalPipes(
