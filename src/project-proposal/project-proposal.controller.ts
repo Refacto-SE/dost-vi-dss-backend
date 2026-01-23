@@ -13,7 +13,7 @@ import { ProjectProposalService } from "@/project-proposal/project-proposal.serv
 import { CreateProjectProposalDto } from "@/project-proposal/dto/create-project-proposal.dto";
 import { UpdateProjectProposalDto } from "@/project-proposal/dto/update-project-proposal.dto";
 import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
-import { ProjectStatus } from "src/generated/prisma/enums";
+import { ProjectStatus } from "@/generated/prisma/enums";
 // import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 // import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from "@/auth/decorator/roles.decorator";
@@ -24,6 +24,7 @@ import {
   ApiBearerAuth,
   ApiQuery,
 } from "@nestjs/swagger";
+import { FilterProjectProposalDto } from "./dto/filter-project-proposal.dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
@@ -158,6 +159,27 @@ export class ProjectProposalController {
     @Query("proponent_id") proponent_id?: string,
   ) {
     return this.projectProposalService.findAll({ status, proponent_id });
+  }
+
+  /**
+   * GET /project-proposals/search?query=searchTerm
+   * Get a project proposals by search term
+   * Query params: project name, sector, date
+   */
+
+  @Get("search")
+  searchProjects(@Query("search") search?: string) {
+    return this.projectProposalService.searchProjects(search);
+  }
+
+  /**
+   * GET /project-proposals/filter
+   * Get project proposals by filter parameters
+   * Query params: date range, sectors, success rate range
+   */
+  @Get("filter")
+  filterProjects(@Query() filter: FilterProjectProposalDto) {
+    return this.projectProposalService.filterProjects(filter);
   }
 
   /**
