@@ -1,29 +1,18 @@
 import { Module } from "@nestjs/common";
-import { AuthService } from "./auth.service";
-import { AuthController } from "./auth.controller";
-import { LocalStrategy } from "./strategies/local.strategy";
-import { JwtStrategy } from "./strategies/jwt.strategy";
-import { UsersModule } from "../users/users.module";
+import { AuthService } from "@/auth/auth.service";
+import { AuthController } from "@/auth/auth.controller";
+import { LocalStrategy } from "@/auth/strategies/local.strategy";
+import { JwtStrategy } from "@/auth/strategies/jwt.strategy";
+import { UsersModule } from "@/users/users.module";
 import { PassportModule } from "@nestjs/passport";
 import { JwtModule } from "@nestjs/jwt";
-import { ConfigModule, ConfigService } from "@nestjs/config";
+import { ConfigModule } from "@nestjs/config";
+import { RefreshTokenStrategy } from "@/auth/strategies/refresh-token.strategy";
 
 @Module({
-  imports: [
-    UsersModule,
-    PassportModule,
-    ConfigModule,
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>("JWT_SECRET"),
-        signOptions: { expiresIn: "4h" },
-      }),
-      inject: [ConfigService],
-    }),
-  ],
+  imports: [UsersModule, PassportModule, ConfigModule, JwtModule.register({})],
   controllers: [AuthController],
-  providers: [AuthService, LocalStrategy, JwtStrategy],
+  providers: [AuthService, LocalStrategy, JwtStrategy, RefreshTokenStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}

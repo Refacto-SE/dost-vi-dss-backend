@@ -13,21 +13,131 @@ import {
   FileTypeValidator,
 } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { FileHandlingService } from "./file-handling.service";
-import { UploadFileDto } from "./dto/upload-file.dto";
+import { FileHandlingService } from "@/file-handling/file-handling.service";
+import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
+import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
+import { FileType } from "@/generated/prisma/enums";
+import { Roles } from "@/auth/decorator/roles.decorator";
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiParam,
+  ApiConsumes,
+  ApiBody,
+} from "@nestjs/swagger";
 
-@Controller("files")
+@ApiTags("files")
+@ApiBearerAuth("JWT-auth")
+@Controller({ path: "projects/:projectId/files", version: "1" })
+@Roles("EVALUATOR", "ADMIN")
 export class FileHandlingController {
   constructor(private readonly fileHandlingService: FileHandlingService) {}
 
   /**
-   * POST /files/upload
+   * POST /projects/:projectId/files
    * Upload a file (TNA or Project Proposal)
    */
-  @Post("upload")
+  @Post()
   @UseInterceptors(FileInterceptor("file"))
+  @ApiOperation({
+    summary: "Upload project file",
+    description:
+      "Upload TNA or Project Proposal document. Accepts PDF or DOCX files up to 10MB. Only one file per document type per project is allowed.",
+  })
+  @ApiConsumes("multipart/form-data")
+  @ApiParam({
+    name: "projectId",
+    type: String,
+    description: "UUID of the project",
+    example: "550e8400-e29b-41d4-a716-446655440000",
+  })
+  @ApiBody({
+    schema: {
+      type: "object",
+      required: ["file", "uploaded_by_id", "document_type", "file_type"],
+      properties: {
+        file: {
+          type: "string",
+          format: "binary",
+          description: "The file to upload (PDF or DOCX, max 10MB)",
+        },
+        uploaded_by_id: {
+          type: "string",
+          format: "uuid",
+          description: "UUID of the user uploading the file",
+          example: "660e8400-e29b-41d4-a716-446655440001",
+        },
+        document_type: {
+          type: "string",
+          enum: ["PROJECT_PROPOSAL", "TNA"],
+          description: "Type of document being uploaded",
+          example: "PROJECT_PROPOSAL",
+        },
+        file_type: {
+          type: "string",
+          enum: ["PDF", "DOCX"],
+          description: "File format",
+          example: "PDF",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 201,
+    description: "File uploaded successfully",
+    type: FileResponseDto,
+    schema: {
+      example: {
+        id: "880e8400-e29b-41d4-a716-446655440003",
+        project_id: "550e8400-e29b-41d4-a716-446655440000",
+        uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
+        file_type: "PDF",
+        document_type: "PROJECT_PROPOSAL",
+        filename: "project_proposal_2026.pdf",
+        storage_path: "/uploads/1706000000_project_proposal_2026.pdf",
+        uploaded_at: "2026-01-22T14:30:00.000Z",
+        uploaded_by: {
+          id: "660e8400-e29b-41d4-a716-446655440001",
+          name: "Dr. Maria Santos",
+          email: "maria.santos@dost.gov.ph",
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid file type or size exceeds 10MB limit",
+    schema: {
+      example: {
+        statusCode: 400,
+        message: "File size exceeds 10MB limit",
+        error: "Bad Request",
+      },
+    },
+  })
+  @ApiResponse({
+    status: 409,
+    description: "File of this document type already exists for this project",
+    schema: {
+      example: {
+        statusCode: 409,
+        message:
+          "A file with document type PROJECT_PROPOSAL already exists for this project",
+        error: "Conflict",
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: "Unauthorized - missing or invalid JWT token",
+  })
   async uploadFile(
-    @Body() uploadDto: UploadFileDto,
+    @Param("projectId") projectId: string,
+    @Body("uploaded_by_id") uploaded_by_id: string,
+    @Body("document_type") document_type: "PROJECT_PROPOSAL" | "TNA",
+    @Body("file_type") file_type: FileType,
     @UploadedFile(
       new ParseFilePipe({
         validators: [
@@ -45,96 +155,102 @@ export class FileHandlingController {
       throw new BadRequestException("File is required");
     }
 
+    const uploadDto: UploadFileDto = {
+      project_id: projectId,
+      uploaded_by_id,
+      file_type: file_type,
+      document_type,
+      file,
+    };
+
     return this.fileHandlingService.uploadFile(uploadDto, file);
   }
 
   /**
-   * POST /files/replace/:projectId/:documentType
-   * Replace existing file
-   */
-  @Post("replace/:projectId/:documentType")
-  @UseInterceptors(FileInterceptor("file"))
-  async replaceFile(
-    @Param("projectId") projectId: string,
-    @Param("documentType") documentType: "PROJECT_PROPOSAL" | "TNA",
-    @Body() uploadDto: UploadFileDto,
-    @UploadedFile(
-      new ParseFilePipe({
-        validators: [
-          new MaxFileSizeValidator({ maxSize: 10 * 1024 * 1024 }),
-          new FileTypeValidator({
-            fileType:
-              /(pdf|docx|vnd.openxmlformats-officedocument.wordprocessingml.document)$/,
-          }),
-        ],
-      }),
-    )
-    file: Express.Multer.File,
-  ) {
-    return this.fileHandlingService.replaceFile(
-      projectId,
-      documentType,
-      uploadDto,
-      file,
-    );
-  }
-
-  /**
-   * GET /files/project/:projectId
+   * GET /projects/:projectId/files
    * Get all files for a project
    */
-  @Get("project/:projectId")
+  @Get()
+  @ApiOperation({
+    summary: "List project files",
+    description: "Get all files uploaded for the project, newest first",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Files retrieved",
+    type: FileResponseDto,
+    isArray: true,
+  })
+  @ApiResponse({
+    status: 401,
+    description: "Unauthorized - missing or invalid JWT token",
+  })
   getProjectFiles(@Param("projectId") projectId: string) {
     return this.fileHandlingService.getProjectFiles(projectId);
   }
 
   /**
-   * GET /files/:fileId
-   * Get file metadata by ID
+   * GET /projects/:projectId/files/status
+   * Check if both required files are uploaded
    */
-  @Get(":fileId")
-  getFileById(@Param("fileId") fileId: string) {
-    return this.fileHandlingService.getFileById(fileId);
-  }
-
-  /**
-   * GET /files/project/:projectId/:documentType
-   * Get specific document type for a project
-   */
-  @Get("project/:projectId/:documentType")
-  getFileByDocumentType(
-    @Param("projectId") projectId: string,
-    @Param("documentType") documentType: "PROJECT_PROPOSAL" | "TNA",
-  ) {
-    return this.fileHandlingService.getFileByDocumentType(
-      projectId,
-      documentType,
+  @Get("status")
+  @ApiOperation({
+    summary: "Check required files",
+    description: "Indicates if both PROJECT_PROPOSAL and TNA files exist",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Status returned",
+    schema: {
+      example: {
+        hasProposal: true,
+        hasTNA: false,
+        isComplete: false,
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: "Unauthorized - missing or invalid JWT token",
+  })
+  async getFilesStatus(@Param("projectId") projectId: string) {
+    const files = await this.fileHandlingService.getProjectFiles(projectId);
+    const hasProposal = files.some(
+      (f) => f.document_type === "PROJECT_PROPOSAL",
     );
+    const hasTNA = files.some((f) => f.document_type === "TNA");
+
+    return {
+      hasProposal,
+      hasTNA,
+      isComplete: hasProposal && hasTNA,
+    };
   }
 
   /**
-   * GET /files/:fileId/path
-   * Get file storage path (for internal ML Service use)
-   */
-  @Get(":fileId/path")
-  getFilePath(@Param("fileId") fileId: string) {
-    return this.fileHandlingService.getFilePath(fileId);
-  }
-
-  /**
-   * GET /files/evaluation/:projectId
-   * Get both file paths for evaluation (internal use by Evaluation Module)
-   */
-  @Get("evaluation/:projectId")
-  getFilesForEvaluation(@Param("projectId") projectId: string) {
-    return this.fileHandlingService.getFilesForEvaluation(projectId);
-  }
-
-  /**
-   * DELETE /files/:fileId
+   * DELETE /projects/:projectId/files/:fileId
    * Delete a file
    */
   @Delete(":fileId")
+  @ApiOperation({
+    summary: "Delete file",
+    description: "Delete a specific uploaded file by its ID",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "File deleted",
+    schema: {
+      example: {
+        message:
+          "File 880e8400-e29b-41d4-a716-446655440003 successfully deleted",
+      },
+    },
+  })
+  @ApiResponse({ status: 404, description: "File not found" })
+  @ApiResponse({
+    status: 401,
+    description: "Unauthorized - missing or invalid JWT token",
+  })
   deleteFile(@Param("fileId") fileId: string) {
     return this.fileHandlingService.deleteFile(fileId);
   }

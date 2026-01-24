@@ -1,19 +1,30 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
-import { UsersService } from "../users/users.service";
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from "@nestjs/common";
+import { UsersService } from "@/users/users.service";
 import { JwtService } from "@nestjs/jwt";
-import { AuthPayloadDto } from "./dto/auth.dto";
-import { User } from "../users/types/user.type";
+import { AuthPayloadDto } from "@/auth/dto/auth.dto";
+import { User } from "@/generated/prisma/client";
 import * as bcrypt from "bcrypt";
+import { ConfigService } from "@nestjs/config";
+import { Response } from "express";
+import {
+  AUTH_CONSTANTS,
+  getCookieOptions,
+} from "@/auth/constants/auth.constants";
 
 @Injectable()
 export class AuthService {
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
+    private configService: ConfigService,
   ) {}
 
   async validateUser({ email, password }: AuthPayloadDto) {
-    const user = this.usersService.findOneByEmail(email);
+    const user = await this.usersService.findOneByEmail(email);
     if (!user) throw new UnauthorizedException("Invalid credentials");
 
     const isMatch = await bcrypt.compare(password, user.password_hash);
@@ -24,21 +35,94 @@ export class AuthService {
     return result;
   }
 
-  login(user: Omit<User, "password_hash">) {
+  private async getTokens(user: Omit<User, "password_hash">) {
     const payload = {
-      sub: user.id,
-      email: user.email,
-      role: user.role,
+      [AUTH_CONSTANTS.JWT_SUBJECT_KEY]: user.id,
+      [AUTH_CONSTANTS.JWT_EMAIL_KEY]: user.email,
+      name: user.name,
+      [AUTH_CONSTANTS.JWT_ROLE_KEY]: user.role,
     };
 
+    const access_token = await this.jwtService.signAsync(payload, {
+      secret: this.configService.getOrThrow<string>("JWT_ACCESS_SECRET"),
+      expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY,
+    });
+
+    const refresh_token = await this.jwtService.signAsync(payload, {
+      secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
+      expiresIn: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY,
+    });
+
     return {
-      access_token: this.jwtService.sign(payload),
+      access_token,
+      refresh_token,
     };
+  }
+
+  private async updateRefreshToken(userId: string, refreshToken: string) {
+    const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
+    await this.usersService.update(userId, {
+      refresh_token: hashedRefreshToken,
+    });
+  }
+
+  async login(user: Omit<User, "password_hash">) {
+    const tokens = await this.getTokens(user);
+    await this.updateRefreshToken(user.id, tokens.refresh_token);
+    return tokens;
   }
 
   async signup(name: string, email: string, password: string) {
     const newUser = await this.usersService.createUser(name, email, password);
     const { password_hash: _password_hash, ...userWithoutPassword } = newUser;
     return this.login(userWithoutPassword);
+  }
+
+  async refreshTokens(userId: string, refreshToken: string) {
+    const user = await this.usersService.findOneById(userId);
+
+    if (!user || !user.refresh_token)
+      throw new ForbiddenException("Access Denied");
+
+    const isMatch = await bcrypt.compare(refreshToken, user.refresh_token);
+    if (!isMatch) throw new ForbiddenException("Access Denied");
+
+    const { password_hash: _password_hash, ...userWithoutPassword } = user;
+    const tokens = await this.getTokens(userWithoutPassword);
+    await this.updateRefreshToken(userId, tokens.refresh_token);
+    return tokens;
+  }
+
+  async logout(userId: string) {
+    await this.usersService.update(userId, { refresh_token: null });
+  }
+
+  /**
+   * Set refresh token as HttpOnly cookie
+   * @param res - Express response object
+   * @param refreshToken - JWT refresh token
+   */
+  setRefreshTokenCookie(res: Response, refreshToken: string): void {
+    const env = this.configService.get<string>("NODE_ENV") || "development";
+    const cookieOptions = getCookieOptions(env);
+
+    res.cookie(AUTH_CONSTANTS.COOKIE_NAME, refreshToken, cookieOptions);
+  }
+
+  /**
+   * Clear refresh token cookie on logout
+   * @param res - Express response object
+   */
+  clearRefreshTokenCookie(res: Response): void {
+    const env = this.configService.get<string>("NODE_ENV") || "development";
+    const cookieOptions = getCookieOptions(env);
+
+    // Clear cookie with same options (required for proper deletion)
+    res.clearCookie(AUTH_CONSTANTS.COOKIE_NAME, {
+      httpOnly: cookieOptions.httpOnly,
+      secure: cookieOptions.secure,
+      sameSite: cookieOptions.sameSite,
+      path: cookieOptions.path,
+    });
   }
 }

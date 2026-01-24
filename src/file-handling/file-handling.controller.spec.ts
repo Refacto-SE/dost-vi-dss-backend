@@ -1,6 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { FileHandlingController } from "./file-handling.controller";
-import { FileHandlingService } from "./file-handling.service";
+import { FileHandlingController } from "@/file-handling/file-handling.controller";
+import { FileHandlingService } from "@/file-handling/file-handling.service";
 
 describe("FileHandlingController", () => {
   let controller: FileHandlingController;

@@ -1,6 +1,18 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { ProjectProposalService } from "./project-proposal.service";
-import { PrismaService } from "../prisma/prisma.service";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
+import { PrismaService } from "@/prisma/prisma.service";
+import {
+  ProjectRepository,
+  ProjectSectionRepository,
+  ProjectFileRepository,
+} from "@/project-proposal/repositories";
+import { ProjectValidator } from "@/project-proposal/validators";
+import {
+  ProjectCreationService,
+  ProponentManagementService,
+  ProjectUpdateService,
+  ProjectFileValidationService,
+} from "@/project-proposal/services";
 
 describe("ProjectProposalService", () => {
   let service: ProjectProposalService;
@@ -33,7 +45,63 @@ describe("ProjectProposalService", () => {
             project_File: {
               create: jest.fn(),
             },
+            $transaction: jest.fn((callback) =>
+              callback({
+                proponent: {
+                  create: jest
+                    .fn()
+                    .mockResolvedValue({ id: "test-proponent-id" }),
+                },
+                project: {
+                  create: jest.fn().mockResolvedValue({
+                    id: "test-project-id",
+                    proponent: {},
+                  }),
+                },
+              }),
+            ),
           },
+        },
+        {
+          provide: ProjectRepository,
+          useValue: {
+            create: jest.fn(),
+            findMany: jest.fn(),
+            findById: jest.fn(),
+            update: jest.fn(),
+            delete: jest.fn(),
+          },
+        },
+        {
+          provide: ProjectSectionRepository,
+          useValue: { createMany: jest.fn() },
+        },
+        {
+          provide: ProjectFileRepository,
+          useValue: { findByProjectIdAndType: jest.fn() },
+        },
+        {
+          provide: ProjectValidator,
+          useValue: { validateProjectExists: jest.fn() },
+        },
+        {
+          provide: ProjectCreationService,
+          useValue: { createPlaceholderProject: jest.fn() },
+        },
+        {
+          provide: ProponentManagementService,
+          useValue: {
+            createPlaceholderProponent: jest.fn(),
+            findOrCreateProponent: jest.fn(),
+          },
+        },
+        {
+          provide: ProjectUpdateService,
+          useValue: { updateProject: jest.fn() },
+        },
+        {
+          provide: ProjectFileValidationService,
+          useValue: { hasRequiredFiles: jest.fn() },
         },
       ],
     }).compile();

@@ -1,0 +1,105 @@
+import { Test, TestingModule } from "@nestjs/testing";
+import { EvaluationService } from "@/evaluation/evaluation.service";
+import { PrismaService } from "@/prisma/prisma.service";
+import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
+import { FileHandlingService } from "@/file-handling/file-handling.service";
+import { MLClientService } from "@/ml-client/ml-client.service";
+import { EvaluationPrerequisitesValidator } from "@/evaluation/validators";
+import { EvaluationStorageService } from "@/evaluation/services/evaluation-storage.service";
+import { TrainingDataService } from "@/evaluation/services/training-data.service";
+import { ModelVersionRepository } from "@/evaluation/repositories";
+import { EvaluatedProjectQueryService } from "@/evaluation/services/evaluated-project-query.service";
+import { FeedbackService } from "@/evaluation/services/feedback.service";
+import { ProjectStatusService } from "@/evaluation/services/project-status.service";
+
+describe("EvaluationService", () => {
+  let service: EvaluationService;
+
+  beforeEach(async () => {
+    const mockPrismaService = {
+      evaluation: {
+        create: jest.fn(),
+        findUnique: jest.fn(),
+        update: jest.fn(),
+      },
+    };
+
+    const mockProjectProposalService = {
+      findOne: jest.fn(),
+    };
+
+    const mockFileHandlingService = {
+      getFile: jest.fn(),
+    };
+
+    const mockMLClientService = {
+      evaluateProject: jest.fn(),
+    };
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        EvaluationService,
+        {
+          provide: PrismaService,
+          useValue: mockPrismaService,
+        },
+        {
+          provide: ProjectProposalService,
+          useValue: mockProjectProposalService,
+        },
+        {
+          provide: FileHandlingService,
+          useValue: mockFileHandlingService,
+        },
+        {
+          provide: MLClientService,
+          useValue: mockMLClientService,
+        },
+        {
+          provide: EvaluationPrerequisitesValidator,
+          useValue: {
+            validateEvaluatorExists: jest.fn(),
+            validateProjectAndFiles: jest.fn(),
+            validateProjectSectionsExist: jest.fn(),
+          },
+        },
+        {
+          provide: EvaluationStorageService,
+          useValue: { storeEvaluationResults: jest.fn() },
+        },
+        {
+          provide: TrainingDataService,
+          useValue: { recordProjectOutcome: jest.fn() },
+        },
+        {
+          provide: ModelVersionRepository,
+          useValue: { findActiveBySections: jest.fn() },
+        },
+        {
+          provide: EvaluatedProjectQueryService,
+          useValue: {
+            getAllEvaluatedProjects: jest.fn(),
+            getEvaluatedProject: jest.fn(),
+          },
+        },
+        {
+          provide: FeedbackService,
+          useValue: {
+            recordPredictionFeedback: jest.fn(),
+            recordRecommendationFeedback: jest.fn(),
+          },
+        },
+        {
+          provide: ProjectStatusService,
+          useValue: { updateStatus: jest.fn() },
+        },
+      ],
+    }).compile();
+
+    service = module.get<EvaluationService>(EvaluationService);
+  });
+
+  it("should be defined", () => {
+    expect(service).toBeDefined();
+  });
+});

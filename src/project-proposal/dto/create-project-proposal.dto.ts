@@ -1,51 +1,36 @@
-import {
-  IsString,
-  IsNotEmpty,
-  IsUUID,
-  IsEnum,
-  IsOptional,
-  IsNumber,
-  IsPositive,
-  IsInt,
-  Min,
-  Max,
-} from "class-validator";
-import { ProjectStatus } from "src/generated/prisma/enums";
+import { ApiProperty } from "@nestjs/swagger";
+import { IsString, IsOptional } from "class-validator";
 
+/**
+ * DTO for creating a project
+ * Minimal data required - most fields extracted by ML Service from uploaded documents
+ */
 export class CreateProjectProposalDto {
-  @IsUUID()
-  @IsNotEmpty()
-  proponent_id!: string;
-
+  @ApiProperty({
+    description:
+      "Optional project title (will be auto-extracted from uploaded documents if not provided)",
+    example: "Community-Based Aquaculture Development Project",
+    required: false,
+  })
   @IsString()
-  @IsNotEmpty()
-  project_title!: string;
-
-  @IsNumber()
-  @IsPositive()
   @IsOptional()
-  budget?: number;
+  project_title?: string;
 
-  @IsInt()
-  @IsPositive()
-  @IsOptional()
-  duration_months?: number;
-
+  @ApiProperty({
+    description:
+      "Optional sector classification (will be auto-extracted if not provided)",
+    example: "Agriculture",
+    required: false,
+    enum: [
+      "Agriculture",
+      "Technology",
+      "Healthcare",
+      "Manufacturing",
+      "Services",
+      "Education",
+    ],
+  })
   @IsString()
   @IsOptional()
   sector?: string;
-
-  @IsEnum(ProjectStatus)
-  @IsOptional()
-  status?: ProjectStatus;
-
-  @IsString()
-  @IsOptional()
-  prediction_summary?: string;
-
-  @IsNumber()
-  @Min(0)
-  @Max(100)
-  @IsOptional()
-  overall_success_score?: number;
 }

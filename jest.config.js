@@ -11,6 +11,8 @@ module.exports = {
   moduleNameMapper: {
     // Map src/ paths to rootDir
     "^src/(.*)$": "<rootDir>/$1",
+    // Support @ path alias used across the codebase
+    "^@/(.*)$": "<rootDir>/$1",
   },
   // Ignore the generated Prisma folder during test collection
   testPathIgnorePatterns: ["/node_modules/", "/generated/"],

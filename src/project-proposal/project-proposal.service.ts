@@ -1,59 +1,76 @@
+import { Injectable, NotFoundException } from "@nestjs/common";
+import { PrismaService } from "@/prisma/prisma.service";
+import { CreateProjectProposalDto } from "@/project-proposal/dto/create-project-proposal.dto";
+import { UpdateProjectProposalDto } from "@/project-proposal/dto/update-project-proposal.dto";
+import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
+import { ProjectStatus, DocumentType } from "@/generated/prisma/enums";
 import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-} from "@nestjs/common";
-import { PrismaService } from "../prisma/prisma.service";
-import { CreateProjectProposalDto } from "./dto/create-project-proposal.dto";
-import { UpdateProjectProposalDto } from "./dto/update-project-proposal.dto";
-import { ProjectProposalResponseDto } from "./dto/project-proposal-response.dto";
-import { ProjectStatus } from "src/generated/prisma/enums";
+  ProjectRepository,
+  ProjectSectionRepository,
+  ProjectFileRepository,
+} from "@/project-proposal/repositories";
+import { ProjectValidator } from "@/project-proposal/validators";
+import {
+  ProjectCreationService,
+  ProponentManagementService,
+  ProjectUpdateService,
+  ProjectFileValidationService,
+} from "@/project-proposal/services";
 
+/**
+ * Orchestrator for project proposal operations.
+ * Coordinates CRUD operations and delegates to specialized services.
+ */
 @Injectable()
 export class ProjectProposalService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private projectRepo: ProjectRepository,
+    private projectSectionRepo: ProjectSectionRepository,
+    private fileRepo: ProjectFileRepository,
+    private validator: ProjectValidator,
+    private creationService: ProjectCreationService,
+    private proponentService: ProponentManagementService,
+    private updateService: ProjectUpdateService,
+    private fileValidationService: ProjectFileValidationService,
+  ) {}
 
   /**
-   * Create a new project proposal
+   * Create a new project proposal (anonymous - before files uploaded)
+   * Proponent and metadata will be filled after ML extraction
    */
   async create(
-    createDto: CreateProjectProposalDto,
+    _createDto: CreateProjectProposalDto,
   ): Promise<ProjectProposalResponseDto> {
-    try {
-      // Verify proponent exists
-      const proponentExists = await this.prisma.proponent.findUnique({
-        where: { id: createDto.proponent_id },
+    return await this.prisma.$transaction(async (tx) => {
+      // Create placeholder proponent
+      const placeholderProponent = await tx.proponent.create({
+        data: {
+          name: "Pending Extraction",
+          email: "pending@extraction.temp",
+          address: "Pending Extraction",
+          contact_number: "Pending",
+        },
       });
 
-      if (!proponentExists) {
-        throw new BadRequestException(
-          `Proponent with ID ${createDto.proponent_id} not found`,
-        );
-      }
-
-      const project = await this.prisma.project.create({
+      // Create project with placeholder
+      const project = await tx.project.create({
         data: {
-          proponent_id: createDto.proponent_id,
-          project_title: createDto.project_title,
-          status: createDto.status || ProjectStatus.INPROGRESS,
-          prediction_summary: createDto.prediction_summary,
-          overall_success_score: createDto.overall_success_score!,
-          budget: createDto.budget!,
-          duration_months: createDto.duration_months!,
-          sector: createDto.sector,
+          proponent_id: placeholderProponent.id,
+          project_title: "Pending Extraction",
+          status: "INPROGRESS",
+          budget: 0,
+          duration_months: 0,
+          overall_success_score: 0,
         },
         include: {
           proponent: true,
         },
       });
 
-      return new ProjectProposalResponseDto(project);
-    } catch (error) {
-      if (error instanceof BadRequestException) {
-        throw error;
-      }
-      throw new BadRequestException("Failed to create project proposal");
-    }
+      const dto = project as ProjectProposalResponseDto;
+      return dto;
+    });
   }
 
   /**
@@ -63,66 +80,22 @@ export class ProjectProposalService {
     status?: ProjectStatus;
     proponent_id?: string;
   }): Promise<ProjectProposalResponseDto[]> {
-    const projects = await this.prisma.project.findMany({
-      where: {
-        ...(filters?.status && { status: filters.status }),
-        ...(filters?.proponent_id && { proponent_id: filters.proponent_id }),
-      },
-      include: {
-        proponent: true,
-        project_sections: {
-          include: {
-            section: true,
-          },
-        },
-        project_files: {
-          select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
-          },
-        },
-      },
-      orderBy: {
-        created_at: "desc",
-      },
-    });
-
-    return projects.map((project) => new ProjectProposalResponseDto(project));
+    const projects = await this.projectRepo.findMany(filters);
+    return projects.map((project) => project as ProjectProposalResponseDto);
   }
 
   /**
    * Get a single project proposal by ID
    */
   async findOne(id: string): Promise<ProjectProposalResponseDto> {
-    const project = await this.prisma.project.findUnique({
-      where: { id },
-      include: {
-        proponent: true,
-        project_sections: {
-          include: {
-            section: true,
-          },
-        },
-        project_files: {
-          select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
-          },
-        },
-      },
-    });
+    const project = await this.projectRepo.findById(id);
 
     if (!project) {
       throw new NotFoundException(`Project with ID ${id} not found`);
     }
 
-    return new ProjectProposalResponseDto(project);
+    const dto = project as ProjectProposalResponseDto;
+    return dto;
   }
 
   /**
@@ -132,120 +105,17 @@ export class ProjectProposalService {
     id: string,
     updateDto: UpdateProjectProposalDto,
   ): Promise<ProjectProposalResponseDto> {
-    // Check if project exists
-    await this.findOne(id);
-
-    try {
-      const updatedProject = await this.prisma.project.update({
-        where: { id },
-        data: {
-          ...(updateDto.project_title && {
-            project_title: updateDto.project_title,
-          }),
-          ...(updateDto.status && { status: updateDto.status }),
-          ...(updateDto.prediction_summary !== undefined && {
-            prediction_summary: updateDto.prediction_summary,
-          }),
-          ...(updateDto.overall_success_score !== undefined && {
-            overall_success_score: updateDto.overall_success_score,
-          }),
-          ...(updateDto.budget !== undefined && { budget: updateDto.budget }),
-          ...(updateDto.duration_months !== undefined && {
-            duration_months: updateDto.duration_months,
-          }),
-          ...(updateDto.sector && { sector: updateDto.sector }),
-        },
-        include: {
-          proponent: true,
-          project_files: {
-            select: {
-              id: true,
-              filename: true,
-              file_type: true,
-              document_type: true,
-              uploaded_at: true,
-            },
-          },
-        },
-      });
-
-      return new ProjectProposalResponseDto(updatedProject);
-    } catch {
-      throw new BadRequestException("Failed to update project proposal");
-    }
+    await this.validator.validateProjectExists(id);
+    return this.updateService.updateProject(id, updateDto);
   }
 
   /**
    * Delete a project proposal
    */
   async remove(id: string): Promise<{ message: string }> {
-    // Check if project exists
-    await this.findOne(id);
-
-    try {
-      await this.prisma.project.delete({
-        where: { id },
-      });
-
-      return { message: `Project with ID ${id} successfully deleted` };
-    } catch {
-      throw new BadRequestException("Failed to delete project proposal");
-    }
-  }
-
-  /**
-   * Get structured data for a project (used by Evaluation Module)
-   * Returns all the data needed for ML inference
-   */
-  async getStructuredData(projectId: string) {
-    const project = await this.prisma.project.findUnique({
-      where: { id: projectId },
-      include: {
-        proponent: true,
-        project_sections: {
-          include: {
-            section: true,
-          },
-        },
-        project_files: true,
-      },
-    });
-
-    if (!project) {
-      throw new NotFoundException(`Project with ID ${projectId} not found`);
-    }
-
-    // Return structured data format expected by ML service
-    return {
-      projectId: project.id,
-      project_title: project.project_title,
-      status: project.status,
-      created_at: project.created_at,
-      prediction_summary: project.prediction_summary,
-      budget: project.budget,
-      duration_months: project.duration_months,
-      sector: project.sector,
-      proponent: {
-        id: project.proponent.id,
-        name: project.proponent.name,
-        email: project.proponent.email,
-        address: project.proponent.address,
-        contact_number: project.proponent.contact_number,
-      },
-      sections: project.project_sections.map((ps) => ({
-        project_section_id: ps.id,
-        section_id: ps.section.id,
-        section_name: ps.section.name,
-        section_description: ps.section.description,
-      })),
-      files: project.project_files.map((file) => ({
-        id: file.id,
-        filename: file.filename,
-        file_type: file.file_type,
-        storage_path: file.storage_path,
-        uploaded_at: file.uploaded_at,
-      })),
-    };
+    await this.validator.validateProjectExists(id);
+    await this.projectRepo.delete(id);
+    return { message: `Project with ID ${id} successfully deleted` };
   }
 
   /**
@@ -259,22 +129,46 @@ export class ProjectProposalService {
   }
 
   /**
+   * Update project with extracted data from ML Service
+   * Creates/updates proponent and updates project metadata
+   */
+  async updateWithExtractedData(
+    projectId: string,
+    extractedProponent: {
+      name: string;
+      email: string;
+      contact_number: string;
+      address: string;
+    },
+    metadata: {
+      project_title: string;
+      budget: number | null;
+      duration_months: number | null;
+      sector: string | null;
+      overall_success_score: number;
+      prediction_summary: string;
+    },
+  ): Promise<ProjectProposalResponseDto> {
+    const proponent =
+      await this.proponentService.findOrCreateProponent(extractedProponent);
+
+    return this.update(projectId, {
+      proponent_id: proponent.id,
+      project_title: metadata.project_title,
+      budget: metadata.budget!,
+      duration_months: metadata.duration_months!,
+      sector: metadata.sector!,
+      overall_success_score: metadata.overall_success_score,
+      prediction_summary: metadata.prediction_summary,
+    });
+  }
+
+  /**
    * Add sections to a project
    */
   async addSections(projectId: string, sectionIds: string[]): Promise<void> {
-    await this.findOne(projectId);
-
-    // Create project_section entries
-    const projectSections = sectionIds.map((sectionId) => ({
-      project_id: projectId,
-      section_id: sectionId,
-      created_at: new Date().toISOString(),
-    }));
-
-    await this.prisma.project_Section.createMany({
-      data: projectSections,
-      skipDuplicates: true,
-    });
+    await this.validator.validateProjectExists(projectId);
+    await this.projectSectionRepo.createMany(projectId, sectionIds);
   }
 
   /**
@@ -285,36 +179,17 @@ export class ProjectProposalService {
     hasTNA: boolean;
     isComplete: boolean;
   }> {
-    const files = await this.prisma.project_File.findMany({
-      where: { project_id: projectId },
-      select: { document_type: true },
-    });
-
-    const hasProposal = files.some(
-      (f) => f.document_type === "PROJECT_PROPOSAL",
-    );
-    const hasTNA = files.some((f) => f.document_type === "TNA");
-
-    return {
-      hasProposal,
-      hasTNA,
-      isComplete: hasProposal && hasTNA,
-    };
+    return this.fileValidationService.hasRequiredFiles(projectId);
   }
 
   /**
    * Get project files by document type
    */
-  async getProjectFile(
-    projectId: string,
-    documentType: "PROJECT_PROPOSAL" | "TNA",
-  ) {
-    const file = await this.prisma.project_File.findFirst({
-      where: {
-        project_id: projectId,
-        document_type: documentType,
-      },
-    });
+  async getProjectFile(projectId: string, documentType: DocumentType) {
+    const file = await this.fileRepo.findByProjectIdAndType(
+      projectId,
+      documentType,
+    );
 
     if (!file) {
       throw new NotFoundException(
