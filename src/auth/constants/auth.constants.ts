@@ -11,7 +11,7 @@ export const AUTH_CONSTANTS = {
 
   // Cookie configuration
   COOKIE_NAME: "refresh_token",
-  COOKIE_PATH: "/",
+  COOKIE_PATH: "/api/v1/auth",
 
   // JWT payload fields
   JWT_SUBJECT_KEY: "sub",

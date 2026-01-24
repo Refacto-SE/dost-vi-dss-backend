@@ -24,7 +24,10 @@ export class RefreshTokenStrategy extends PassportStrategy(
       jwtFromRequest: (req: Request): string | null => {
         // Extract refresh token from HttpOnly cookie
         if (req && req.cookies) {
-          return req.cookies[AUTH_CONSTANTS.COOKIE_NAME] as string | null;
+          const token = req.cookies[AUTH_CONSTANTS.COOKIE_NAME] as
+            | string
+            | undefined;
+          return token ?? null;
         }
         return null;
       },
