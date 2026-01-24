@@ -3,10 +3,14 @@ import { PassportStrategy } from "@nestjs/passport";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtPayload } from "@/auth/interfaces/jwt-payload.interface";
+import { UsersService } from "@/users/users.service";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  constructor(private configService: ConfigService) {
+  constructor(
+    private configService: ConfigService,
+    private usersService: UsersService,
+  ) {
     const jwtSecret = configService.get<string>("JWT_ACCESS_SECRET");
 
     if (!jwtSecret) {
@@ -21,7 +25,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       secretOrKey: jwtSecret,
     });
   }
-  validate(payload: JwtPayload): JwtPayload {
-    return payload;
+
+  async validate(payload: JwtPayload) {
+    // Fetch full user from database to ensure we have all current details
+    const user = await this.usersService.findOneById(payload.sub);
+
+    if (!user) {
+      return null;
+    }
+
+    // Return user without password hash
+    const { password_hash: _password_hash, ...userWithoutPassword } = user;
+    return userWithoutPassword;
   }
 }
