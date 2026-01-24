@@ -45,13 +45,39 @@ export class RecommendationsService {
         );
       });
 
+    // Group recommendations by severity
+    const grouped: Record<string, typeof recommendations> = {
+      CRITICAL: [],
+      MODERATE: [],
+      MINOR: [],
+    };
+
+    recommendations.forEach((rec) => {
+      if (rec.severity && rec.severity in grouped) {
+        grouped[rec.severity].push(rec);
+      }
+    });
+
     const dto: ProjectRecommendationsDto = {
       project_id: project.id,
       project_title: project.project_title,
       proponent: project.proponent.name,
       evaluation_date: latestEvaluation?.evaluated_at || project.created_at,
       predicted_success_rate: project.overall_success_score || 0,
-      recommendations,
+      recommendations: {
+        CRITICAL: {
+          count: grouped.CRITICAL.length,
+          items: grouped.CRITICAL,
+        },
+        MODERATE: {
+          count: grouped.MODERATE.length,
+          items: grouped.MODERATE,
+        },
+        MINOR: {
+          count: grouped.MINOR.length,
+          items: grouped.MINOR,
+        },
+      },
     };
 
     return dto;

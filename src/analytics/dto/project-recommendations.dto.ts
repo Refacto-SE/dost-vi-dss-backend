@@ -14,5 +14,9 @@ export class ProjectRecommendationsDto {
   proponent!: string;
   evaluation_date!: Date;
   predicted_success_rate!: number;
-  recommendations!: RecommendationDataDto[];
+  recommendations!: {
+    CRITICAL: { count: number; items: RecommendationDataDto[] };
+    MODERATE: { count: number; items: RecommendationDataDto[] };
+    MINOR: { count: number; items: RecommendationDataDto[] };
+  };
 }
