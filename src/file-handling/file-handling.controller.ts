@@ -6,17 +6,13 @@ import {
   Param,
   Body,
   UseInterceptors,
-  UploadedFile,
   BadRequestException,
-  ParseFilePipe,
-  MaxFileSizeValidator,
-  FileTypeValidator,
+  UploadedFiles,
 } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
+import { FileFieldsInterceptor } from "@nestjs/platform-express";
 import { FileHandlingService } from "@/file-handling/file-handling.service";
 import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
 import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
-import { FileType } from "@/generated/prisma/enums";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import {
   ApiTags,
@@ -40,7 +36,12 @@ export class FileHandlingController {
    * Upload a file (TNA or Project Proposal)
    */
   @Post()
-  @UseInterceptors(FileInterceptor("file"))
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: "project_proposal", maxCount: 1 },
+      { name: "tna", maxCount: 1 },
+    ]),
+  )
   @ApiOperation({
     summary: "Upload project file",
     description:
@@ -137,33 +138,48 @@ export class FileHandlingController {
     @Param("projectId") projectId: string,
     @Body("uploaded_by_id") uploaded_by_id: string,
     @Body("document_type") document_type: "PROJECT_PROPOSAL" | "TNA",
-    @Body("file_type") file_type: FileType,
-    @UploadedFile(
-      new ParseFilePipe({
-        validators: [
-          new MaxFileSizeValidator({ maxSize: 10 * 1024 * 1024 }), // 10MB
-          new FileTypeValidator({
-            fileType:
-              /(pdf|docx|vnd.openxmlformats-officedocument.wordprocessingml.document)$/,
-          }),
-        ],
-      }),
-    )
-    file: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      project_proposal: Express.Multer.File[];
+      tna: Express.Multer.File[];
+    },
   ) {
-    if (!file) {
-      throw new BadRequestException("File is required");
+    const proposal = files.project_proposal[0];
+    const tna = files.tna[0];
+
+    if (!proposal || !tna) {
+      throw new BadRequestException("Both TNA and Proposal files are required");
+    }
+
+    const MAX_SIZE = 10 * 1024 * 1024;
+
+    if (proposal.size > MAX_SIZE || tna.size > MAX_SIZE) {
+      throw new BadRequestException("Each file must be less than 10MB");
+    }
+
+    const allowedTypes = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+
+    if (
+      !allowedTypes.includes(proposal.mimetype) ||
+      !allowedTypes.includes(tna.mimetype)
+    ) {
+      throw new BadRequestException("Only PDF and DOCX files are allowed");
     }
 
     const uploadDto: UploadFileDto = {
       project_id: projectId,
       uploaded_by_id,
-      file_type: file_type,
       document_type,
-      file,
+      files: { project_proposal: proposal, tna: tna },
     };
 
-    return this.fileHandlingService.uploadFile(uploadDto, file);
+    return this.fileHandlingService.uploadFile(uploadDto, {
+      project_proposal: proposal,
+      tna: tna,
+    });
   }
 
   /**

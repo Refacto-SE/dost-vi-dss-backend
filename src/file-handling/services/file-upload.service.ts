@@ -5,6 +5,8 @@ import { FileStorageService } from "@/file-handling/services/file-storage.servic
 import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
 import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
 import { PrismaService } from "@/prisma/prisma.service";
+import { FileType } from "@/generated/prisma/enums";
+import { DocumentType } from "@/generated/prisma/enums";
 
 /**
  * Service for file upload operations.
@@ -24,8 +26,9 @@ export class FileUploadService {
    */
   async uploadFile(
     uploadDto: UploadFileDto,
-    file: Express.Multer.File,
-  ): Promise<FileResponseDto> {
+    files: { project_proposal: Express.Multer.File; tna: Express.Multer.File },
+  ): Promise<FileResponseDto[]> {
+    const { project_proposal, tna } = files;
     // Validate prerequisites
     await this.validator.validateProjectExists(uploadDto.project_id);
     await this.validator.validateUserExists(uploadDto.uploaded_by_id);
@@ -34,41 +37,82 @@ export class FileUploadService {
       uploadDto.document_type,
     );
 
-    // Generate storage details
-    const uniqueFilename = this.storage.generateUniqueFilename(
-      uploadDto.project_id,
-      uploadDto.document_type,
-      file.originalname,
-    );
-    const storagePath = this.storage.getStoragePath(uniqueFilename);
+    // Determine file type (DOCS/PDF)
+    const detectFileType = (file: Express.Multer.File): FileType => {
+      if (file.mimetype === "application/pdf") {
+        return FileType.PDF;
+      }
 
-    // Save file to storage
-    try {
-      await this.storage.saveFile(storagePath, file.buffer);
-    } catch {
-      throw new BadRequestException("Failed to save file to storage");
-    }
+      if (
+        file.mimetype ===
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      ) {
+        return FileType.DOCX;
+      }
 
-    // Save metadata to database - if this fails, delete the file
+      throw new BadRequestException("Unsupported file type");
+    };
+
+    // Generate storage details, identify file type, save files to storage and save metadata to database
+    const savedFiles: { path: string }[] = [];
     try {
-      const projectFile = await this.fileRepo.create({
-        project_id: uploadDto.project_id,
-        uploaded_by_id: uploadDto.uploaded_by_id,
-        file_type: uploadDto.file_type,
-        document_type: uploadDto.document_type,
-        filename: file.originalname,
-        storage_path: storagePath,
+      return await this.prisma.$transaction(async (tx) => {
+        const proposalFileName = this.storage.generateUniqueFilename(
+          uploadDto.project_id,
+          DocumentType.PROJECT_PROPOSAL,
+          project_proposal.originalname,
+        );
+
+        const proposalType = detectFileType(project_proposal);
+
+        const proposalPath = this.storage.getStoragePath(proposalFileName);
+
+        await this.storage.saveFile(proposalPath, project_proposal.buffer);
+        savedFiles.push({ path: proposalPath });
+
+        const proposalRecord = await tx.project_File.create({
+          data: {
+            project_id: uploadDto.project_id,
+            uploaded_by_id: uploadDto.uploaded_by_id,
+            file_type: proposalType,
+            document_type: DocumentType.PROJECT_PROPOSAL,
+            filename: project_proposal.originalname,
+            storage_path: proposalPath,
+          },
+        });
+
+        const tnaFilename = this.storage.generateUniqueFilename(
+          uploadDto.project_id,
+          DocumentType.TNA,
+          tna.originalname,
+        );
+
+        const tnaFileType = detectFileType(tna);
+        const tnaPath = this.storage.getStoragePath(tnaFilename);
+
+        await this.storage.saveFile(tnaPath, tna.buffer);
+        savedFiles.push({ path: tnaPath });
+
+        const tnaRecord = await tx.project_File.create({
+          data: {
+            project_id: uploadDto.project_id,
+            uploaded_by_id: uploadDto.uploaded_by_id,
+            file_type: tnaFileType,
+            document_type: DocumentType.TNA,
+            filename: tna.originalname,
+            storage_path: tnaPath,
+          },
+        });
+
+        return [proposalRecord, tnaRecord] as FileResponseDto[];
       });
-
-      const dto = projectFile as FileResponseDto;
-      return dto;
     } catch (error) {
-      // Rollback: delete the file we just saved
-      try {
-        await this.storage.deleteFile(storagePath);
-      } catch {
-        // Log but don't throw - the main error is more important
-        console.error(`Failed to clean up file after DB error: ${storagePath}`);
+      for (const file of savedFiles) {
+        try {
+          await this.storage.deleteFile(file.path);
+        } catch {
+          console.error("Failed to clean up file:", file.path);
+        }
       }
       throw error;
     }
@@ -119,7 +163,7 @@ export class FileUploadService {
           data: {
             project_id: uploadDto.project_id,
             uploaded_by_id: uploadDto.uploaded_by_id,
-            file_type: uploadDto.file_type,
+            file_type: "DOCX", // Fix later
             document_type: uploadDto.document_type,
             filename: file.originalname,
             storage_path: newStoragePath,

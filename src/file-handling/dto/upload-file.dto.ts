@@ -26,10 +26,6 @@ export class UploadFileDto {
     enum: FileType,
     example: "PDF",
   })
-  @IsEnum(FileType)
-  @IsNotEmpty()
-  file_type!: FileType;
-
   @ApiProperty({
     description: "Type of document being uploaded",
     enum: ["PROJECT_PROPOSAL", "TNA"],
@@ -44,5 +40,8 @@ export class UploadFileDto {
     type: "string",
     format: "binary",
   })
-  file!: Express.Multer.File;
+  files!: {
+    project_proposal: Express.Multer.File;
+    tna: Express.Multer.File;
+  };
 }
