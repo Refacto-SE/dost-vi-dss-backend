@@ -33,7 +33,7 @@ export class FileHandlingController {
 
   /**
    * POST /projects/:projectId/files
-   * Upload a file (TNA or Project Proposal)
+   * Upload a file (TNA and Project Proposal)
    */
   @Post()
   @UseInterceptors(
@@ -43,9 +43,9 @@ export class FileHandlingController {
     ]),
   )
   @ApiOperation({
-    summary: "Upload project file",
+    summary: "Upload project files",
     description:
-      "Upload TNA or Project Proposal document. Accepts PDF or DOCX files up to 10MB. Only one file per document type per project is allowed.",
+      "Upload TNA and Project Proposal document. Accepts PDF or DOCX files up to 10MB. Only one file per document type per project is allowed.",
   })
   @ApiConsumes("multipart/form-data")
   @ApiParam({
@@ -57,7 +57,7 @@ export class FileHandlingController {
   @ApiBody({
     schema: {
       type: "object",
-      required: ["file", "uploaded_by_id", "document_type", "file_type"],
+      required: ["file", "uploaded_by_id", "document_type"],
       properties: {
         file: {
           type: "string",
@@ -76,12 +76,6 @@ export class FileHandlingController {
           description: "Type of document being uploaded",
           example: "PROJECT_PROPOSAL",
         },
-        file_type: {
-          type: "string",
-          enum: ["PDF", "DOCX"],
-          description: "File format",
-          example: "PDF",
-        },
       },
     },
   })
@@ -90,21 +84,38 @@ export class FileHandlingController {
     description: "File uploaded successfully",
     type: FileResponseDto,
     schema: {
-      example: {
-        id: "880e8400-e29b-41d4-a716-446655440003",
-        project_id: "550e8400-e29b-41d4-a716-446655440000",
-        uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
-        file_type: "PDF",
-        document_type: "PROJECT_PROPOSAL",
-        filename: "project_proposal_2026.pdf",
-        storage_path: "/uploads/1706000000_project_proposal_2026.pdf",
-        uploaded_at: "2026-01-22T14:30:00.000Z",
-        uploaded_by: {
-          id: "660e8400-e29b-41d4-a716-446655440001",
-          name: "Dr. Maria Santos",
-          email: "maria.santos@dost.gov.ph",
+      example: [
+        {
+          id: "880e8400-e29b-41d4-a716-446655440003",
+          project_id: "550e8400-e29b-41d4-a716-446655440000",
+          uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
+          file_type: "PDF",
+          document_type: "PROJECT_PROPOSAL",
+          filename: "project_proposal_2026.pdf",
+          storage_path: "/uploads/1706000000_project_proposal_2026.pdf",
+          uploaded_at: "2026-01-22T14:30:00.000Z",
+          uploaded_by: {
+            id: "660e8400-e29b-41d4-a716-446655440001",
+            name: "Dr. Maria Santos",
+            email: "maria.santos@dost.gov.ph",
+          },
         },
-      },
+        {
+          id: "990e8400-e29b-41d4-a716-446655440004",
+          project_id: "550e8400-e29b-41d4-a716-446655440000",
+          uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
+          file_type: "PDF",
+          document_type: "TNA",
+          filename: "tna_2026.pdf",
+          storage_path: "/uploads/1706000000_tna_2026.pdf",
+          uploaded_at: "2026-01-22T14:30:00.000Z",
+          uploaded_by: {
+            id: "660e8400-e29b-41d4-a716-446655440001",
+            name: "Dr. Maria Santos",
+            email: "maria.santos@dost.gov.ph",
+          },
+        },
+      ],
     },
   })
   @ApiResponse({
