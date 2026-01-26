@@ -5,7 +5,7 @@ import { FileStorageService } from "@/file-handling/services/file-storage.servic
 import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
 import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
 import { PrismaService } from "@/prisma/prisma.service";
-import { FileType } from "@/generated/prisma/enums";
+import { detectFileType } from "@/file-handling/utils";
 import { DocumentType } from "@/generated/prisma/enums";
 
 /**
@@ -37,21 +37,13 @@ export class FileUploadService {
       uploadDto.document_type,
     );
 
-    // Determine file type (DOCS/PDF)
-    const detectFileType = (file: Express.Multer.File): FileType => {
-      if (file.mimetype === "application/pdf") {
-        return FileType.PDF;
-      }
+    // Validate File Size
+    this.validator.validateFileSize(project_proposal);
+    this.validator.validateFileSize(tna);
 
-      if (
-        file.mimetype ===
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      ) {
-        return FileType.DOCX;
-      }
-
-      throw new BadRequestException("Unsupported file type");
-    };
+    // Validate File Type
+    this.validator.validateFileType(project_proposal);
+    this.validator.validateFileType(tna);
 
     // Generate storage details, identify file type, save files to storage and save metadata to database
     const savedFiles: { path: string }[] = [];

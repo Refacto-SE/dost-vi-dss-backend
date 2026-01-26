@@ -54,6 +54,30 @@ export class FileValidator {
   }
 
   /**
+   * Validate file size
+   */
+  validateFileSize(file: Express.Multer.File) {
+    const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+    if (file.size > MAX_SIZE) {
+      throw new BadRequestException("File size exceeds 10MB");
+    }
+  }
+
+  /**
+   * Validate file type (DOCX/PDF)
+   */
+  validateFileType(file: Express.Multer.File) {
+    const allowedTypes = [
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ];
+
+    if (!allowedTypes.includes(file.mimetype)) {
+      throw new BadRequestException("Only PDF and DOCX files are allowed");
+    }
+  }
+
+  /**
    * Validate that file exists
    */
   async validateFileExists(fileId: string) {

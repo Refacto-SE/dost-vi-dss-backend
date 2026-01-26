@@ -155,29 +155,11 @@ export class FileHandlingController {
       tna: Express.Multer.File[];
     },
   ) {
-    const proposal = files.project_proposal[0];
-    const tna = files.tna[0];
+    const proposal = files.project_proposal?.[0];
+    const tna = files.tna?.[0];
 
     if (!proposal || !tna) {
       throw new BadRequestException("Both TNA and Proposal files are required");
-    }
-
-    const MAX_SIZE = 10 * 1024 * 1024;
-
-    if (proposal.size > MAX_SIZE || tna.size > MAX_SIZE) {
-      throw new BadRequestException("Each file must be less than 10MB");
-    }
-
-    const allowedTypes = [
-      "application/pdf",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
-
-    if (
-      !allowedTypes.includes(proposal.mimetype) ||
-      !allowedTypes.includes(tna.mimetype)
-    ) {
-      throw new BadRequestException("Only PDF and DOCX files are allowed");
     }
 
     const uploadDto: UploadFileDto = {
