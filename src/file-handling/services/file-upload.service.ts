@@ -32,7 +32,7 @@ export class FileUploadService {
     // Validate prerequisites
     await this.validator.validateProjectExists(uploadDto.project_id);
     await this.validator.validateUserExists(uploadDto.uploaded_by_id);
-    await this.validator.validateNoDuplicate(
+    await this.validator.validateDocumentTypeNotExists(
       uploadDto.project_id,
       uploadDto.document_type,
     );
@@ -44,6 +44,9 @@ export class FileUploadService {
     // Validate File Type
     this.validator.validateFileType(project_proposal);
     this.validator.validateFileType(tna);
+
+    // Validate files are not identical
+    this.validator.validateFilesNotIdentical(project_proposal, tna);
 
     // Generate storage details, identify file type, save files to storage and save metadata to database
     const savedFiles: { path: string }[] = [];
