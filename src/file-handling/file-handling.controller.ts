@@ -130,6 +130,29 @@ export class FileHandlingController {
     },
   })
   @ApiResponse({
+    status: 400,
+    description: "File type of the uploaded file is not in DOCS or PDF format",
+    schema: {
+      example: {
+        statusCode: 400,
+        message: "Only PDF and DOCX files are allowed",
+        error: "Bad Request",
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: "Identical files was uploaded for project proposal and tna",
+    schema: {
+      example: {
+        statusCode: 400,
+        message:
+          "The same file cannot be uploaded for both project proposal and TNA",
+        error: "Bad Request",
+      },
+    },
+  })
+  @ApiResponse({
     status: 409,
     description: "File of this document type already exists for this project",
     schema: {
