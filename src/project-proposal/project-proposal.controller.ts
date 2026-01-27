@@ -169,21 +169,21 @@ export class ProjectProposalController {
    */
 
   @ApiQuery({
-    name: "search",
+    name: "query",
     required: false,
     type: String,
     description: "Search by sector",
     example: "Agriculture",
   })
   @ApiQuery({
-    name: "search",
+    name: "query",
     required: false,
     type: String,
     description: "Search by project name",
     example: "Solar",
   })
   @ApiQuery({
-    name: "search",
+    name: "query",
     required: false,
     type: String,
     description: "Search by date",
