@@ -136,22 +136,20 @@ export class ProjectRepository {
    * Search project by name, sector, date
    */
   async searchProjects(searchParams: SearchProjectProposalDto) {
-    const { searchTerm } = searchParams;
-    const parsedDate = Date.parse(searchTerm || "");
+    const query = searchParams.query;
+    const parsedDate = Date.parse(query || "");
     return await this.prisma.project.findMany({
-      where: searchTerm
+      where: query
         ? {
             OR: [
-              { project_title: { contains: searchTerm, mode: "insensitive" } },
-              { sector: { contains: searchTerm, mode: "insensitive" } },
+              { project_title: { contains: query, mode: "insensitive" } },
+              { sector: { contains: query, mode: "insensitive" } },
 
               !isNaN(parsedDate)
                 ? {
                     created_at: {
-                      gte: new Date(new Date(searchTerm).setHours(0, 0, 0, 0)),
-                      lt: new Date(
-                        new Date(searchTerm).setHours(23, 59, 59, 999),
-                      ),
+                      gte: new Date(new Date(query).setHours(0, 0, 0, 0)),
+                      lt: new Date(new Date(query).setHours(23, 59, 59, 999)),
                     },
                   }
                 : {},

@@ -1,3 +1,7 @@
+import { IsOptional, IsString } from "class-validator";
+
 export class SearchProjectProposalDto {
-  searchTerm?: string;
+  @IsOptional()
+  @IsString()
+  query?: string;
 }

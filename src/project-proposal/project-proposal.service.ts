@@ -17,6 +17,7 @@ import {
   ProjectFileValidationService,
 } from "@/project-proposal/services";
 import { FilterProjectProposalDto } from "./dto/filter-project-proposal.dto";
+import { SearchProjectProposalDto } from "./dto/search-project-proposal.dto";
 
 /**
  * Orchestrator for project proposal operations.
@@ -204,11 +205,8 @@ export class ProjectProposalService {
   /**
    * Search project proposals by key term
    */
-  async searchProjects(search?: string) {
-    const projects = await this.projectRepo.searchProjects(
-      search ? { searchTerm: search } : {},
-    );
-    return projects;
+  async searchProjects(search?: SearchProjectProposalDto) {
+    return this.projectRepo.searchProjects(search ?? {});
   }
 
   /**

@@ -25,6 +25,7 @@ import {
   ApiQuery,
 } from "@nestjs/swagger";
 import { FilterProjectProposalDto } from "./dto/filter-project-proposal.dto";
+import { SearchProjectProposalDto } from "./dto/search-project-proposal.dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
@@ -243,7 +244,7 @@ export class ProjectProposalController {
     description: "Unauthorized - missing or invalid JWT token",
   })
   @Get("search")
-  searchProjects(@Query("search") search?: string) {
+  searchProjects(@Query() search?: SearchProjectProposalDto) {
     return this.projectProposalService.searchProjects(search);
   }
 
