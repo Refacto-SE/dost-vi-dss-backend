@@ -1,5 +1,4 @@
-import { IsUUID, IsEnum, IsNotEmpty } from "class-validator";
-import { FileType } from "src/generated/prisma/enums";
+import { IsUUID, IsNotEmpty } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class UploadFileDto {
@@ -20,28 +19,4 @@ export class UploadFileDto {
   @IsUUID()
   @IsNotEmpty()
   uploaded_by_id!: string;
-
-  @ApiProperty({
-    description: "File format type",
-    enum: FileType,
-    example: "PDF",
-  })
-  @ApiProperty({
-    description: "Type of document being uploaded",
-    enum: ["PROJECT_PROPOSAL", "TNA"],
-    example: "PROJECT_PROPOSAL",
-  })
-  @IsEnum(["PROJECT_PROPOSAL", "TNA"])
-  @IsNotEmpty()
-  document_type!: "PROJECT_PROPOSAL" | "TNA";
-
-  @ApiProperty({
-    description: "The file to upload (PDF or DOCX, max 35MB)",
-    type: "string",
-    format: "binary",
-  })
-  files!: {
-    project_proposal: Express.Multer.File;
-    tna: Express.Multer.File;
-  };
 }

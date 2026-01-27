@@ -57,7 +57,7 @@ export class FileHandlingController {
   @ApiBody({
     schema: {
       type: "object",
-      required: ["file", "uploaded_by_id", "document_type"],
+      required: ["file", "uploaded_by_id"],
       properties: {
         file: {
           type: "string",
@@ -69,12 +69,6 @@ export class FileHandlingController {
           format: "uuid",
           description: "UUID of the user uploading the file",
           example: "660e8400-e29b-41d4-a716-446655440001",
-        },
-        document_type: {
-          type: "string",
-          enum: ["PROJECT_PROPOSAL", "TNA"],
-          description: "Type of document being uploaded",
-          example: "PROJECT_PROPOSAL",
         },
       },
     },
@@ -142,7 +136,7 @@ export class FileHandlingController {
   })
   @ApiResponse({
     status: 400,
-    description: "Identical files was uploaded for project proposal and tna",
+    description: "Identical files were uploaded for project proposal and tna",
     schema: {
       example: {
         statusCode: 400,
@@ -171,7 +165,6 @@ export class FileHandlingController {
   async uploadFile(
     @Param("projectId") projectId: string,
     @Body("uploaded_by_id") uploaded_by_id: string,
-    @Body("document_type") document_type: "PROJECT_PROPOSAL" | "TNA",
     @UploadedFiles()
     files: {
       project_proposal: Express.Multer.File[];
@@ -185,14 +178,11 @@ export class FileHandlingController {
       throw new BadRequestException("Both TNA and Proposal files are required");
     }
 
-    const uploadDto: UploadFileDto = {
+    const updatedUploadDto: UploadFileDto = {
       project_id: projectId,
-      uploaded_by_id,
-      document_type,
-      files: { project_proposal: proposal, tna: tna },
+      uploaded_by_id: uploaded_by_id,
     };
-
-    return this.fileHandlingService.uploadFile(uploadDto, {
+    return this.fileHandlingService.uploadFile(updatedUploadDto, {
       project_proposal: proposal,
       tna: tna,
     });

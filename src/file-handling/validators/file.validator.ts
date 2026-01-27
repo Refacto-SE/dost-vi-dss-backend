@@ -5,7 +5,7 @@ import {
 } from "@nestjs/common";
 import { FileRepository } from "@/file-handling/repositories";
 import { DocumentType } from "@/generated/prisma/enums";
-
+import { MAX_SIZE } from "@/file-handling/constants/file-handling.constants";
 /**
  * Validator for file upload prerequisites.
  * Ensures data integrity and business rules.
@@ -57,9 +57,8 @@ export class FileValidator {
    * Validate file size
    */
   validateFileSize(file: Express.Multer.File) {
-    const MAX_SIZE = 35 * 1024 * 1024; // 35MB
     if (file.size > MAX_SIZE) {
-      throw new BadRequestException("File size exceeds 35MB");
+      throw new BadRequestException("File size exceeds 35MB limit");
     }
   }
 

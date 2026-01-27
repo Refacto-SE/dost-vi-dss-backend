@@ -29,13 +29,17 @@ export class FileUploadService {
     files: { project_proposal: Express.Multer.File; tna: Express.Multer.File },
   ): Promise<FileResponseDto[]> {
     const { project_proposal, tna } = files;
+
     // Validate prerequisites
     await this.validator.validateProjectExists(uploadDto.project_id);
     await this.validator.validateUserExists(uploadDto.uploaded_by_id);
-    await this.validator.validateDocumentTypeNotExists(
-      uploadDto.project_id,
-      uploadDto.document_type,
-    );
+    await Promise.all([
+      this.validator.validateDocumentTypeNotExists(
+        uploadDto.project_id,
+        "PROJECT_PROPOSAL",
+      ),
+      this.validator.validateDocumentTypeNotExists(uploadDto.project_id, "TNA"),
+    ]);
 
     // Validate File Size
     this.validator.validateFileSize(project_proposal);
@@ -49,64 +53,85 @@ export class FileUploadService {
     this.validator.validateFilesNotIdentical(project_proposal, tna);
 
     // Generate storage details, identify file type, save files to storage and save metadata to database
-    const savedFiles: { path: string }[] = [];
+    const savedFiles: string[] = [];
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const proposalFileName = this.storage.generateUniqueFilename(
-          uploadDto.project_id,
-          DocumentType.PROJECT_PROPOSAL,
-          project_proposal.originalname,
-        );
+      const proposalFileName = this.storage.generateUniqueFilename(
+        uploadDto.project_id,
+        DocumentType.PROJECT_PROPOSAL,
+        project_proposal.originalname,
+      );
 
-        const proposalType = detectFileType(project_proposal);
+      const proposalType = detectFileType(project_proposal);
 
-        const proposalPath = this.storage.getStoragePath(proposalFileName);
+      const proposalPath = this.storage.getStoragePath(proposalFileName);
 
-        await this.storage.saveFile(proposalPath, project_proposal.buffer);
-        savedFiles.push({ path: proposalPath });
+      await this.storage.saveFile(proposalPath, project_proposal.buffer);
+      savedFiles.push(proposalPath);
 
-        const proposalRecord = await tx.project_File.create({
-          data: {
-            project_id: uploadDto.project_id,
-            uploaded_by_id: uploadDto.uploaded_by_id,
-            file_type: proposalType,
-            document_type: DocumentType.PROJECT_PROPOSAL,
-            filename: project_proposal.originalname,
-            storage_path: proposalPath,
-          },
-        });
+      const tnaFilename = this.storage.generateUniqueFilename(
+        uploadDto.project_id,
+        DocumentType.TNA,
+        tna.originalname,
+      );
 
-        const tnaFilename = this.storage.generateUniqueFilename(
-          uploadDto.project_id,
-          DocumentType.TNA,
-          tna.originalname,
-        );
+      const tnaFileType = detectFileType(tna);
+      const tnaPath = this.storage.getStoragePath(tnaFilename);
 
-        const tnaFileType = detectFileType(tna);
-        const tnaPath = this.storage.getStoragePath(tnaFilename);
+      await this.storage.saveFile(tnaPath, tna.buffer);
+      savedFiles.push(tnaPath);
 
-        await this.storage.saveFile(tnaPath, tna.buffer);
-        savedFiles.push({ path: tnaPath });
+      const [proposalRecord, tnaRecord] = await this.prisma.$transaction(
+        async (tx) => {
+          const proposalRec = await tx.project_File.create({
+            data: {
+              project_id: uploadDto.project_id,
+              uploaded_by_id: uploadDto.uploaded_by_id,
+              file_type: proposalType,
+              document_type: DocumentType.PROJECT_PROPOSAL,
+              filename: project_proposal.originalname,
+              storage_path: proposalPath,
+            },
+            include: {
+              uploaded_by: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                },
+              },
+            },
+          });
 
-        const tnaRecord = await tx.project_File.create({
-          data: {
-            project_id: uploadDto.project_id,
-            uploaded_by_id: uploadDto.uploaded_by_id,
-            file_type: tnaFileType,
-            document_type: DocumentType.TNA,
-            filename: tna.originalname,
-            storage_path: tnaPath,
-          },
-        });
+          const tnaRec = await tx.project_File.create({
+            data: {
+              project_id: uploadDto.project_id,
+              uploaded_by_id: uploadDto.uploaded_by_id,
+              file_type: tnaFileType,
+              document_type: DocumentType.TNA,
+              filename: tna.originalname,
+              storage_path: tnaPath,
+            },
+            include: {
+              uploaded_by: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                },
+              },
+            },
+          });
 
-        return [proposalRecord, tnaRecord] as FileResponseDto[];
-      });
+          return [proposalRec, tnaRec];
+        },
+      );
+      return [proposalRecord, tnaRecord];
     } catch (error) {
       for (const file of savedFiles) {
         try {
-          await this.storage.deleteFile(file.path);
+          await this.storage.deleteFile(file);
         } catch {
-          console.error("Failed to clean up file:", file.path);
+          console.error("Failed to clean up file:", file);
         }
       }
       throw error;
@@ -130,8 +155,8 @@ export class FileUploadService {
 
     // Generate new storage details
     const uniqueFilename = this.storage.generateUniqueFilename(
-      uploadDto.project_id,
-      uploadDto.document_type,
+      projectId,
+      documentType,
       file.originalname,
     );
     const newStoragePath = this.storage.getStoragePath(uniqueFilename);
@@ -156,10 +181,10 @@ export class FileUploadService {
         // Create new DB record
         return await tx.project_File.create({
           data: {
-            project_id: uploadDto.project_id,
+            project_id: projectId,
             uploaded_by_id: uploadDto.uploaded_by_id,
-            file_type: "DOCX", // Fix later
-            document_type: uploadDto.document_type,
+            file_type: detectFileType(file),
+            document_type: documentType,
             filename: file.originalname,
             storage_path: newStoragePath,
           },
