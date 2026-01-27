@@ -36,7 +36,7 @@ export class UploadFileDto {
   document_type!: "PROJECT_PROPOSAL" | "TNA";
 
   @ApiProperty({
-    description: "The file to upload (PDF or DOCX, max 10MB)",
+    description: "The file to upload (PDF or DOCX, max 35MB)",
     type: "string",
     format: "binary",
   })

@@ -45,7 +45,7 @@ export class FileHandlingController {
   @ApiOperation({
     summary: "Upload project files",
     description:
-      "Upload TNA and Project Proposal document. Accepts PDF or DOCX files up to 10MB. Only one file per document type per project is allowed.",
+      "Upload TNA and Project Proposal document. Accepts PDF or DOCX files up to 35MB. Only one file per document type per project is allowed.",
   })
   @ApiConsumes("multipart/form-data")
   @ApiParam({
@@ -62,7 +62,7 @@ export class FileHandlingController {
         file: {
           type: "string",
           format: "binary",
-          description: "The file to upload (PDF or DOCX, max 10MB)",
+          description: "The file to upload (PDF or DOCX, max 35MB)",
         },
         uploaded_by_id: {
           type: "string",
@@ -120,11 +120,11 @@ export class FileHandlingController {
   })
   @ApiResponse({
     status: 400,
-    description: "Invalid file type or size exceeds 10MB limit",
+    description: "Invalid file type or size exceeds 35MB limit",
     schema: {
       example: {
         statusCode: 400,
-        message: "File size exceeds 10MB limit",
+        message: "File size exceeds 35MB limit",
         error: "Bad Request",
       },
     },
