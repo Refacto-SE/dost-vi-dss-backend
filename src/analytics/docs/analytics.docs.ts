@@ -1,0 +1,123 @@
+import { applyDecorators } from "@nestjs/common";
+import { ApiOperation, ApiResponse, ApiParam } from "@nestjs/swagger";
+import { CommonDocs } from "@/common/docs/common.docs";
+
+/**
+ * Swagger documentation for Analytics endpoints
+ */
+export class AnalyticsDocs {
+  /**
+   * Documentation for GET /analytics/evaluated-projects
+   * List evaluated projects
+   */
+  static getEvaluatedProjects() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "List evaluated projects",
+        description:
+          "Get all projects that have been evaluated with pagination and sorting",
+      }),
+      CommonDocs.pagination(),
+      ApiResponse({
+        status: 200,
+        description: "Evaluated projects retrieved successfully",
+        schema: {
+          example: {
+            data: [
+              {
+                project_id: "550e8400-e29b-41d4-a716-446655440000",
+                project_title: "Community-Based Aquaculture Development",
+                proponent: "Barangay Farmers Association",
+                evaluation_date: "2026-01-22T13:45:30.000Z",
+                budget: 850000,
+                duration_months: 24,
+                predicted_success_rate: 78.5,
+                sector: "Agriculture",
+                status: "INPROGRESS",
+                prediction_summary: "Strong fundamentals with manageable risks",
+                last_updated: "2026-01-22T14:00:00.000Z",
+              },
+            ],
+            pagination: {
+              total: 1,
+              page: 1,
+              limit: 10,
+              total_pages: 1,
+            },
+          },
+        },
+      }),
+      CommonDocs.unauthorizedResponse(),
+    );
+  }
+
+  /**
+   * Documentation for GET /analytics/recommendations/:projectId
+   * Get project recommendations
+   */
+  static getRecommendations() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Get project recommendations",
+        description: "Get recommendations for a specific project",
+      }),
+      ApiParam({ name: "projectId", type: String }),
+      ApiResponse({
+        status: 200,
+        description: "Recommendations retrieved successfully",
+        schema: {
+          example: {
+            project_id: "550e8400-e29b-41d4-a716-446655440000",
+            project_title: "Community-Based Aquaculture Development",
+            proponent: "Barangay Farmers Association",
+            evaluation_date: "2026-01-22T13:45:30.000Z",
+            predicted_success_rate: 78.5,
+            recommendations: [
+              {
+                section_name: "Financial Viability",
+                summary: {
+                  title: "Strengthen cash flow monitoring",
+                  body: "Quarterly monitoring to mitigate revenue volatility",
+                },
+                action_items: [
+                  "Monitor monthly cash flow",
+                  "Prepare quarterly financial statements",
+                ],
+                severity: "MODERATE",
+              },
+            ],
+          },
+        },
+      }),
+      CommonDocs.notFoundResponse("Project"),
+      CommonDocs.unauthorizedResponse(),
+    );
+  }
+
+  /**
+   * Documentation for GET /analytics/dashboard
+   * Dashboard stats
+   */
+  static getDashboard() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Dashboard stats",
+        description: "Aggregated metrics for evaluated projects",
+      }),
+      ApiResponse({
+        status: 200,
+        description: "Dashboard stats returned",
+        schema: {
+          example: {
+            total_projects: 120,
+            evaluated_projects: 95,
+            graduated_projects: 30,
+            in_progress_projects: 50,
+            evaluation_rate: 0.79,
+          },
+        },
+      }),
+      CommonDocs.unauthorizedResponse(),
+    );
+  }
+}
