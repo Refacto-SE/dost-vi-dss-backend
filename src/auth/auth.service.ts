@@ -7,6 +7,7 @@ import { UsersService } from "@/users/users.service";
 import { JwtService } from "@nestjs/jwt";
 import { AuthPayloadDto } from "@/auth/dto/auth.dto";
 import { User } from "@/generated/prisma/client";
+import { Role } from "@/generated/prisma/enums";
 import * as bcrypt from "bcrypt";
 import { ConfigService } from "@nestjs/config";
 import { Response } from "express";
@@ -72,8 +73,13 @@ export class AuthService {
     return tokens;
   }
 
-  async signup(name: string, email: string, password: string) {
-    const newUser = await this.usersService.createUser(name, email, password);
+  async signup(name: string, email: string, password: string, role: Role) {
+    const newUser = await this.usersService.createUser(
+      name,
+      email,
+      password,
+      role,
+    );
     const { password_hash: _password_hash, ...userWithoutPassword } = newUser;
     return this.login(userWithoutPassword);
   }
