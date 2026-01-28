@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse, ApiParam } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse, ApiParam, ApiQuery } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 
 /**
@@ -18,6 +18,21 @@ export class AnalyticsDocs {
           "Get all projects that have been evaluated with pagination and sorting",
       }),
       CommonDocs.pagination(),
+      ApiQuery({
+        name: "sort",
+        required: false,
+        type: String,
+        description:
+          "Field to sort by (e.g., 'project_title', 'evaluation_date', 'predicted_success_rate')",
+        example: "predicted_success_rate",
+      }),
+      ApiQuery({
+        name: "order",
+        required: false,
+        enum: ["asc", "desc"],
+        description: "Sort order: ascending or descending",
+        example: "desc",
+      }),
       ApiResponse({
         status: 200,
         description: "Evaluated projects retrieved successfully",
