@@ -126,11 +126,6 @@ export class ProjectProposalDocs {
    */
   static search() {
     return applyDecorators(
-      ApiOperation({
-        summary: "Search projects",
-        description:
-          "Search across project proposals by project name, sector, or submission date",
-      }),
       ApiQuery({
         name: "query",
         required: false,
@@ -169,11 +164,6 @@ export class ProjectProposalDocs {
    */
   static filter() {
     return applyDecorators(
-      ApiOperation({
-        summary: "Filter projects",
-        description:
-          "Filter project proposals by date range, sector, and success rate range. Returns projects matching all provided criteria.",
-      }),
       ApiQuery({
         name: "dateFrom",
         required: false,
@@ -212,51 +202,6 @@ export class ProjectProposalDocs {
       ApiResponse({
         status: 200,
         description: "Projects retrieved successfully",
-        schema: {
-          example: [
-            {
-              id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
-              proponent_id: "45fa7d7d-11ea-4aa1-a231-320ae563e46c",
-              project_title: "Solar-Powered Community Water System",
-              status: "GRADUATED",
-              created_at: "2026-01-15T10:13:16.669Z",
-              prediction_summary:
-                "Project shows strong potential with solid technical foundation and adequate financial backing.",
-              overall_success_score: 78.5,
-              budget: 1200000,
-              duration_months: 24,
-              sector: "Renewable Energy",
-              proponent: {
-                id: "45fa7d7d-11ea-4aa1-a231-320ae563e46c",
-                name: "Green Energy Solutions Ltd.",
-                address: "456 Sustainability Ave, Makati City, Metro Manila",
-                email: "info@greenenergy.ph",
-                contact_number: "+63-917-987-6543",
-              },
-              project_sections: [
-                {
-                  id: "af78417e-82e4-4b9f-b864-44f3e0117c71",
-                  section_id: "550e8400-e29b-41d4-a716-446655440001",
-                  section: {
-                    id: "550e8400-e29b-41d4-a716-446655440001",
-                    name: "Technical Readiness",
-                    description:
-                      "Evaluates technical feasibility, innovation level, and implementation readiness",
-                  },
-                },
-              ],
-              project_files: [
-                {
-                  id: "880e8400-e29b-41d4-a716-446655440003",
-                  filename: "solar_project_proposal.pdf",
-                  file_type: "PDF",
-                  document_type: "PROJECT_PROPOSAL",
-                  uploaded_at: "2026-01-16T14:20:00.000Z",
-                },
-              ],
-            },
-          ],
-        },
       }),
       CommonDocs.unauthorizedResponse(),
     );
