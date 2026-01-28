@@ -1,12 +1,8 @@
 import { Controller, Get } from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from "@nestjs/swagger";
+import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
+import { UsersDocs } from "@/users/docs/users.docs";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -16,13 +12,7 @@ export class UsersController {
 
   @Roles("ADMIN")
   @Get("/admin/all")
-  @ApiOperation({ summary: "List all users (admin only)" })
-  @ApiResponse({ status: 200, description: "Users retrieved" })
-  @ApiResponse({
-    status: 401,
-    description: "Unauthorized - missing or invalid JWT token",
-  })
-  @ApiResponse({ status: 403, description: "Forbidden - requires ADMIN role" })
+  @UsersDocs.getAll()
   getUsers() {
     return this.adminService.getUsers();
   }
