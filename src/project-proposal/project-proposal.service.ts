@@ -16,8 +16,8 @@ import {
   ProjectUpdateService,
   ProjectFileValidationService,
 } from "@/project-proposal/services";
-import { FilterProjectProposalDto } from "./dto/filter-project-proposal.dto";
-import { SearchProjectProposalDto } from "./dto/search-project-proposal.dto";
+import { FilterProjectProposalDto } from "@/project-proposal/dto/filter-project-proposal.dto";
+import { SearchProjectProposalDto } from "@/project-proposal/dto/search-project-proposal.dto";
 
 /**
  * Orchestrator for project proposal operations.
@@ -212,9 +212,7 @@ export class ProjectProposalService {
   /**
    * Filter project proposals
    */
-  async filterProjects(filter: FilterProjectProposalDto) {
-    const projects = await this.projectRepo.filterProjects(filter);
-
-    return projects;
+  async filterProjects(filter?: FilterProjectProposalDto) {
+    return this.projectRepo.filterProjects(filter ?? {});
   }
 }

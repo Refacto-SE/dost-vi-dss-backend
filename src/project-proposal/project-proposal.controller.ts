@@ -14,8 +14,6 @@ import { CreateProjectProposalDto } from "@/project-proposal/dto/create-project-
 import { UpdateProjectProposalDto } from "@/project-proposal/dto/update-project-proposal.dto";
 import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
-// import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
-// import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from "@/auth/decorator/roles.decorator";
 import {
   ApiTags,
@@ -24,13 +22,12 @@ import {
   ApiBearerAuth,
   ApiQuery,
 } from "@nestjs/swagger";
-import { FilterProjectProposalDto } from "./dto/filter-project-proposal.dto";
-import { SearchProjectProposalDto } from "./dto/search-project-proposal.dto";
+import { FilterProjectProposalDto } from "@/project-proposal/dto/filter-project-proposal.dto";
+import { SearchProjectProposalDto } from "@/project-proposal/dto/search-project-proposal.dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
 @Controller({ path: "project-proposals", version: "1" })
-// @UseGuards(JwtAuthGuard) // Uncomment when auth is ready
 @Roles("EVALUATOR", "ADMIN")
 export class ProjectProposalController {
   constructor(
@@ -172,22 +169,9 @@ export class ProjectProposalController {
     name: "query",
     required: false,
     type: String,
-    description: "Search by sector",
-    example: "Agriculture",
-  })
-  @ApiQuery({
-    name: "query",
-    required: false,
-    type: String,
-    description: "Search by project name",
+    description:
+      "Search across project name, sector, or submission date (YYYY-MM-DD)",
     example: "Solar",
-  })
-  @ApiQuery({
-    name: "query",
-    required: false,
-    type: String,
-    description: "Search by date",
-    example: "2026-01-15",
   })
   @ApiResponse({
     status: 200,
@@ -295,125 +279,123 @@ export class ProjectProposalController {
     description: "Projects retrieved successfully",
     schema: {
       example: [
-        [
-          {
-            id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
-            proponent_id: "45fa7d7d-11ea-4aa1-a231-320ae563e46c",
-            project_title: "Solar-Powered Community Water System",
-            status: "GRADUATED",
-            created_at: "2026-01-15T10:13:16.669Z",
-            prediction_summary:
-              "Project shows strong potential with solid technical foundation and adequate financial backing. Recommended for approval with minor adjustments to timeline.",
-            overall_success_score: 78.5,
-            budget: 6763,
-            duration_months: 24,
-            sector: "Renewable Energy",
-            proponent: {
-              id: "45fa7d7d-11ea-4aa1-a231-320ae563e46c",
-              name: "Green Energy Solutions Ltd.",
-              address: "456 Sustainability Ave, Makati City, Metro Manila",
-              email: "info@greenenergy.ph",
-              contact_number: "+63-917-987-6543",
-            },
-            project_sections: [
-              {
-                id: "af78417e-82e4-4b9f-b864-44f3e0117c71",
-                project_id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
-                section_id: "550e8400-e29b-41d4-a716-446655440001",
-                created_at: "2026-01-15T10:13:16.670Z",
-                section: {
-                  id: "550e8400-e29b-41d4-a716-446655440001",
-                  name: "Technical Readiness",
-                  description:
-                    "Evaluates technical feasibility, innovation level, and implementation readiness of the proposed project",
-                },
-              },
-              {
-                id: "1f2bb414-597e-4faa-ae73-a04705622fcf",
-                project_id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
-                section_id: "550e8400-e29b-41d4-a716-446655440002",
-                created_at: "2026-01-15T10:13:16.671Z",
-                section: {
-                  id: "550e8400-e29b-41d4-a716-446655440002",
-                  name: "Financial Capacity",
-                  description:
-                    "Assesses budget adequacy, financial sustainability, and resource allocation efficiency",
-                },
-              },
-              {
-                id: "9ae16738-1312-49bb-8e3e-15264b2d4159",
-                project_id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
-                section_id: "550e8400-e29b-41d4-a716-446655440003",
-                created_at: "2026-01-15T10:13:16.671Z",
-                section: {
-                  id: "550e8400-e29b-41d4-a716-446655440003",
-                  name: "Organizational Readiness",
-                  description:
-                    "Reviews organizational structure, team expertise, and management capabilities",
-                },
-              },
-            ],
-            project_files: [],
+        {
+          id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
+          proponent_id: "45fa7d7d-11ea-4aa1-a231-320ae563e46c",
+          project_title: "Solar-Powered Community Water System",
+          status: "GRADUATED",
+          created_at: "2026-01-15T10:13:16.669Z",
+          prediction_summary:
+            "Project shows strong potential with solid technical foundation and adequate financial backing. Recommended for approval with minor adjustments to timeline.",
+          overall_success_score: 78.5,
+          budget: 6763,
+          duration_months: 24,
+          sector: "Renewable Energy",
+          proponent: {
+            id: "45fa7d7d-11ea-4aa1-a231-320ae563e46c",
+            name: "Green Energy Solutions Ltd.",
+            address: "456 Sustainability Ave, Makati City, Metro Manila",
+            email: "info@greenenergy.ph",
+            contact_number: "+63-917-987-6543",
           },
-          {
-            id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
-            proponent_id: "7f6468ba-80b7-47cc-bd7b-a1ad92e98ab8",
-            project_title: "AI-Powered Agricultural Monitoring System",
-            status: "INPROGRESS",
-            created_at: "2026-01-15T10:13:16.651Z",
-            prediction_summary: null,
-            overall_success_score: 0,
-            budget: 750000,
-            duration_months: 18,
-            sector: "Agriculture",
-            proponent: {
-              id: "7f6468ba-80b7-47cc-bd7b-a1ad92e98ab8",
-              name: "Tech Innovations Inc.",
-              address: "123 Innovation Drive, Quezon City, Metro Manila",
-              email: "contact@techinnovations.com",
-              contact_number: "+63-917-123-4567",
+          project_sections: [
+            {
+              id: "af78417e-82e4-4b9f-b864-44f3e0117c71",
+              project_id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
+              section_id: "550e8400-e29b-41d4-a716-446655440001",
+              created_at: "2026-01-15T10:13:16.670Z",
+              section: {
+                id: "550e8400-e29b-41d4-a716-446655440001",
+                name: "Technical Readiness",
+                description:
+                  "Evaluates technical feasibility, innovation level, and implementation readiness of the proposed project",
+              },
             },
-            project_sections: [
-              {
-                id: "28378bf9-aeff-448c-8f86-492cc609204a",
-                project_id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
-                section_id: "550e8400-e29b-41d4-a716-446655440001",
-                created_at: "2026-01-15T10:13:16.655Z",
-                section: {
-                  id: "550e8400-e29b-41d4-a716-446655440001",
-                  name: "Technical Readiness",
-                  description:
-                    "Evaluates technical feasibility, innovation level, and implementation readiness of the proposed project",
-                },
+            {
+              id: "1f2bb414-597e-4faa-ae73-a04705622fcf",
+              project_id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
+              section_id: "550e8400-e29b-41d4-a716-446655440002",
+              created_at: "2026-01-15T10:13:16.671Z",
+              section: {
+                id: "550e8400-e29b-41d4-a716-446655440002",
+                name: "Financial Capacity",
+                description:
+                  "Assesses budget adequacy, financial sustainability, and resource allocation efficiency",
               },
-              {
-                id: "1eacdf89-8e37-4b84-ab63-1547a5e3eb63",
-                project_id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
-                section_id: "550e8400-e29b-41d4-a716-446655440002",
-                created_at: "2026-01-15T10:13:16.655Z",
-                section: {
-                  id: "550e8400-e29b-41d4-a716-446655440002",
-                  name: "Financial Capacity",
-                  description:
-                    "Assesses budget adequacy, financial sustainability, and resource allocation efficiency",
-                },
+            },
+            {
+              id: "9ae16738-1312-49bb-8e3e-15264b2d4159",
+              project_id: "4cb5278a-9a4c-4fa4-af19-e990d63283bc",
+              section_id: "550e8400-e29b-41d4-a716-446655440003",
+              created_at: "2026-01-15T10:13:16.671Z",
+              section: {
+                id: "550e8400-e29b-41d4-a716-446655440003",
+                name: "Organizational Readiness",
+                description:
+                  "Reviews organizational structure, team expertise, and management capabilities",
               },
-              {
-                id: "11e7269b-6cc4-4465-9f1e-97a8da86384c",
-                project_id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
-                section_id: "550e8400-e29b-41d4-a716-446655440003",
-                created_at: "2026-01-15T10:13:16.655Z",
-                section: {
-                  id: "550e8400-e29b-41d4-a716-446655440003",
-                  name: "Organizational Readiness",
-                  description:
-                    "Reviews organizational structure, team expertise, and management capabilities",
-                },
-              },
-            ],
-            project_files: [],
+            },
+          ],
+          project_files: [],
+        },
+        {
+          id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
+          proponent_id: "7f6468ba-80b7-47cc-bd7b-a1ad92e98ab8",
+          project_title: "AI-Powered Agricultural Monitoring System",
+          status: "INPROGRESS",
+          created_at: "2026-01-15T10:13:16.651Z",
+          prediction_summary: null,
+          overall_success_score: 0,
+          budget: 750000,
+          duration_months: 18,
+          sector: "Agriculture",
+          proponent: {
+            id: "7f6468ba-80b7-47cc-bd7b-a1ad92e98ab8",
+            name: "Tech Innovations Inc.",
+            address: "123 Innovation Drive, Quezon City, Metro Manila",
+            email: "contact@techinnovations.com",
+            contact_number: "+63-917-123-4567",
           },
-        ],
+          project_sections: [
+            {
+              id: "28378bf9-aeff-448c-8f86-492cc609204a",
+              project_id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
+              section_id: "550e8400-e29b-41d4-a716-446655440001",
+              created_at: "2026-01-15T10:13:16.655Z",
+              section: {
+                id: "550e8400-e29b-41d4-a716-446655440001",
+                name: "Technical Readiness",
+                description:
+                  "Evaluates technical feasibility, innovation level, and implementation readiness of the proposed project",
+              },
+            },
+            {
+              id: "1eacdf89-8e37-4b84-ab63-1547a5e3eb63",
+              project_id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
+              section_id: "550e8400-e29b-41d4-a716-446655440002",
+              created_at: "2026-01-15T10:13:16.655Z",
+              section: {
+                id: "550e8400-e29b-41d4-a716-446655440002",
+                name: "Financial Capacity",
+                description:
+                  "Assesses budget adequacy, financial sustainability, and resource allocation efficiency",
+              },
+            },
+            {
+              id: "11e7269b-6cc4-4465-9f1e-97a8da86384c",
+              project_id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
+              section_id: "550e8400-e29b-41d4-a716-446655440003",
+              created_at: "2026-01-15T10:13:16.655Z",
+              section: {
+                id: "550e8400-e29b-41d4-a716-446655440003",
+                name: "Organizational Readiness",
+                description:
+                  "Reviews organizational structure, team expertise, and management capabilities",
+              },
+            },
+          ],
+          project_files: [],
+        },
       ],
     },
   })
