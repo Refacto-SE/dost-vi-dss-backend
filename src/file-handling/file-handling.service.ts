@@ -31,8 +31,8 @@ export class FileHandlingService {
    */
   async uploadFile(
     uploadDto: UploadFileDto,
-    file: Express.Multer.File,
-  ): Promise<FileResponseDto> {
+    file: { project_proposal: Express.Multer.File; tna: Express.Multer.File },
+  ): Promise<FileResponseDto[]> {
     return this.uploadService.uploadFile(uploadDto, file);
   }
 

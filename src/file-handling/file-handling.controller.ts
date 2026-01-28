@@ -6,17 +6,13 @@ import {
   Param,
   Body,
   UseInterceptors,
-  UploadedFile,
   BadRequestException,
-  ParseFilePipe,
-  MaxFileSizeValidator,
-  FileTypeValidator,
+  UploadedFiles,
 } from "@nestjs/common";
-import { FileInterceptor } from "@nestjs/platform-express";
+import { FileFieldsInterceptor } from "@nestjs/platform-express";
 import { FileHandlingService } from "@/file-handling/file-handling.service";
 import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
 import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
-import { FileType } from "@/generated/prisma/enums";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import {
   ApiTags,
@@ -37,14 +33,19 @@ export class FileHandlingController {
 
   /**
    * POST /projects/:projectId/files
-   * Upload a file (TNA or Project Proposal)
+   * Upload a file (TNA and Project Proposal)
    */
   @Post()
-  @UseInterceptors(FileInterceptor("file"))
+  @UseInterceptors(
+    FileFieldsInterceptor([
+      { name: "project_proposal", maxCount: 1 },
+      { name: "tna", maxCount: 1 },
+    ]),
+  )
   @ApiOperation({
-    summary: "Upload project file",
+    summary: "Upload project files",
     description:
-      "Upload TNA or Project Proposal document. Accepts PDF or DOCX files up to 10MB. Only one file per document type per project is allowed.",
+      "Upload TNA and Project Proposal document. Accepts PDF or DOCX files up to 35MB. Only one file per document type per project is allowed.",
   })
   @ApiConsumes("multipart/form-data")
   @ApiParam({
@@ -56,30 +57,18 @@ export class FileHandlingController {
   @ApiBody({
     schema: {
       type: "object",
-      required: ["file", "uploaded_by_id", "document_type", "file_type"],
+      required: ["file", "uploaded_by_id"],
       properties: {
         file: {
           type: "string",
           format: "binary",
-          description: "The file to upload (PDF or DOCX, max 10MB)",
+          description: "The file to upload (PDF or DOCX, max 35MB)",
         },
         uploaded_by_id: {
           type: "string",
           format: "uuid",
           description: "UUID of the user uploading the file",
           example: "660e8400-e29b-41d4-a716-446655440001",
-        },
-        document_type: {
-          type: "string",
-          enum: ["PROJECT_PROPOSAL", "TNA"],
-          description: "Type of document being uploaded",
-          example: "PROJECT_PROPOSAL",
-        },
-        file_type: {
-          type: "string",
-          enum: ["PDF", "DOCX"],
-          description: "File format",
-          example: "PDF",
         },
       },
     },
@@ -89,30 +78,70 @@ export class FileHandlingController {
     description: "File uploaded successfully",
     type: FileResponseDto,
     schema: {
-      example: {
-        id: "880e8400-e29b-41d4-a716-446655440003",
-        project_id: "550e8400-e29b-41d4-a716-446655440000",
-        uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
-        file_type: "PDF",
-        document_type: "PROJECT_PROPOSAL",
-        filename: "project_proposal_2026.pdf",
-        storage_path: "/uploads/1706000000_project_proposal_2026.pdf",
-        uploaded_at: "2026-01-22T14:30:00.000Z",
-        uploaded_by: {
-          id: "660e8400-e29b-41d4-a716-446655440001",
-          name: "Dr. Maria Santos",
-          email: "maria.santos@dost.gov.ph",
+      example: [
+        {
+          id: "880e8400-e29b-41d4-a716-446655440003",
+          project_id: "550e8400-e29b-41d4-a716-446655440000",
+          uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
+          file_type: "PDF",
+          document_type: "PROJECT_PROPOSAL",
+          filename: "project_proposal_2026.pdf",
+          storage_path: "/uploads/1706000000_project_proposal_2026.pdf",
+          uploaded_at: "2026-01-22T14:30:00.000Z",
+          uploaded_by: {
+            id: "660e8400-e29b-41d4-a716-446655440001",
+            name: "Dr. Maria Santos",
+            email: "maria.santos@dost.gov.ph",
+          },
         },
+        {
+          id: "990e8400-e29b-41d4-a716-446655440004",
+          project_id: "550e8400-e29b-41d4-a716-446655440000",
+          uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
+          file_type: "PDF",
+          document_type: "TNA",
+          filename: "tna_2026.pdf",
+          storage_path: "/uploads/1706000000_tna_2026.pdf",
+          uploaded_at: "2026-01-22T14:30:00.000Z",
+          uploaded_by: {
+            id: "660e8400-e29b-41d4-a716-446655440001",
+            name: "Dr. Maria Santos",
+            email: "maria.santos@dost.gov.ph",
+          },
+        },
+      ],
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: "Invalid file type or size exceeds 35MB limit",
+    schema: {
+      example: {
+        statusCode: 400,
+        message: "File size exceeds 35MB limit",
+        error: "Bad Request",
       },
     },
   })
   @ApiResponse({
     status: 400,
-    description: "Invalid file type or size exceeds 10MB limit",
+    description: "File type of the uploaded file is not in DOCS or PDF format",
     schema: {
       example: {
         statusCode: 400,
-        message: "File size exceeds 10MB limit",
+        message: "Only PDF and DOCX files are allowed",
+        error: "Bad Request",
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: "Identical files were uploaded for project proposal and tna",
+    schema: {
+      example: {
+        statusCode: 400,
+        message:
+          "The same file cannot be uploaded for both project proposal and TNA",
         error: "Bad Request",
       },
     },
@@ -136,34 +165,27 @@ export class FileHandlingController {
   async uploadFile(
     @Param("projectId") projectId: string,
     @Body("uploaded_by_id") uploaded_by_id: string,
-    @Body("document_type") document_type: "PROJECT_PROPOSAL" | "TNA",
-    @Body("file_type") file_type: FileType,
-    @UploadedFile(
-      new ParseFilePipe({
-        validators: [
-          new MaxFileSizeValidator({ maxSize: 10 * 1024 * 1024 }), // 10MB
-          new FileTypeValidator({
-            fileType:
-              /(pdf|docx|vnd.openxmlformats-officedocument.wordprocessingml.document)$/,
-          }),
-        ],
-      }),
-    )
-    file: Express.Multer.File,
+    @UploadedFiles()
+    files: {
+      project_proposal: Express.Multer.File[];
+      tna: Express.Multer.File[];
+    },
   ) {
-    if (!file) {
-      throw new BadRequestException("File is required");
+    const proposal = files.project_proposal?.[0];
+    const tna = files.tna?.[0];
+
+    if (!proposal || !tna) {
+      throw new BadRequestException("Both TNA and Proposal files are required");
     }
 
-    const uploadDto: UploadFileDto = {
+    const updatedUploadDto: UploadFileDto = {
       project_id: projectId,
-      uploaded_by_id,
-      file_type: file_type,
-      document_type,
-      file,
+      uploaded_by_id: uploaded_by_id,
     };
-
-    return this.fileHandlingService.uploadFile(uploadDto, file);
+    return this.fileHandlingService.uploadFile(updatedUploadDto, {
+      project_proposal: proposal,
+      tna: tna,
+    });
   }
 
   /**

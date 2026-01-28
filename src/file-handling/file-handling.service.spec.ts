@@ -44,7 +44,7 @@ describe("FileHandlingService", () => {
           useValue: {
             validateProjectExists: jest.fn(),
             validateUserExists: jest.fn(),
-            validateNoDuplicate: jest.fn(),
+            validateDocumentTypeNotExists: jest.fn(),
             validateFileExists: jest.fn(),
           },
         },
