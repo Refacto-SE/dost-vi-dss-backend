@@ -1,5 +1,6 @@
-import { IsEmail, IsString, MinLength } from "class-validator";
+import { IsEmail, IsEnum, IsString, MinLength } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
+import { Role } from "@/generated/prisma/enums";
 
 export class SignupPayloadDto {
   @ApiProperty({
@@ -27,4 +28,12 @@ export class SignupPayloadDto {
   @IsString()
   @MinLength(8)
   password!: string;
+
+  @ApiProperty({
+    description: "User role - defines access level and permissions",
+    enum: Role,
+    example: "EVALUATOR",
+  })
+  @IsEnum(Role, { message: "Role must be either ADMIN or EVALUATOR" })
+  role!: Role;
 }

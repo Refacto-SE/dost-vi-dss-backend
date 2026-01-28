@@ -8,7 +8,7 @@ import { NotFoundException } from "@nestjs/common";
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createUser(name: string, email: string, password: string) {
+  async createUser(name: string, email: string, password: string, role: Role) {
     const existingUser = await this.findOneByEmail(email);
     if (existingUser) {
       throw new ConflictException("Email already in use");
@@ -21,7 +21,7 @@ export class UsersService {
         name,
         email,
         password_hash: hashedPassword,
-        role: Role.EVALUATOR, //placeholder
+        role,
         status: UserStatus.ACTIVE,
       },
     });

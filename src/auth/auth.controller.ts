@@ -92,17 +92,27 @@ export class AuthController {
   @ApiOperation({
     summary: "User registration",
     description:
-      "Register a new user account. Password must be at least 8 characters. New users are created with EVALUATOR role by default.",
+      "Register a new user account. Password must be at least 8 characters. Role must be specified as either ADMIN or EVALUATOR.",
   })
   @ApiBody({
     type: SignupPayloadDto,
     examples: {
-      example1: {
+      admin: {
+        summary: "New Admin",
+        value: {
+          name: "Dr. Maria Santos",
+          email: "maria.santos@dost.gov.ph",
+          password: "SecureP@ss123",
+          role: "ADMIN",
+        },
+      },
+      evaluator: {
         summary: "New Evaluator",
         value: {
           name: "Dr. Juan Dela Cruz",
           email: "juan.delacruz@dost.gov.ph",
           password: "SecureP@ss123",
+          role: "EVALUATOR",
         },
       },
     },
@@ -142,11 +152,12 @@ export class AuthController {
     @Body() signupPayloadDto: SignupPayloadDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { name, email, password } = signupPayloadDto;
+    const { name, email, password, role } = signupPayloadDto;
     const { access_token, refresh_token } = await this.authService.signup(
       name,
       email,
       password,
+      role,
     );
     this.authService.setRefreshTokenCookie(res, refresh_token);
     return { access_token };
