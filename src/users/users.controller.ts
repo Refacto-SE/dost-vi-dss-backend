@@ -3,6 +3,7 @@ import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { UsersDocs } from "@/users/docs/users.docs";
+import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -13,6 +14,7 @@ export class UsersController {
   @Roles("ADMIN")
   @Get("/admin/all")
   @UsersDocs.getAll()
+  @ResponseMessage("Users list retrieved successfully")
   getUsers() {
     return this.adminService.getUsers();
   }

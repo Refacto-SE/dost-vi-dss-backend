@@ -5,6 +5,7 @@ import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { Public } from "@/auth/decorator/public.decorator";
 import { EvaluationDocs } from "@/evaluation/docs/evaluation.docs";
+import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 
 @ApiTags("evaluation")
 @ApiBearerAuth("JWT-auth")
@@ -19,6 +20,7 @@ export class EvaluationController {
    */
   @Post("evaluate")
   @EvaluationDocs.evaluate()
+  @ResponseMessage("Project evaluation completed successfully")
   evaluateProject(
     @Param("projectId") projectId: string,
     @Body("evaluator_id") evaluator_id: string,
@@ -35,6 +37,7 @@ export class EvaluationController {
    */
   @Get("evaluation")
   @EvaluationDocs.getLatest()
+  @ResponseMessage("Evaluation results retrieved successfully")
   getEvaluation(@Param("projectId") projectId: string) {
     return this.evaluationService.getEvaluatedProject(projectId);
   }
@@ -45,6 +48,7 @@ export class EvaluationController {
    */
   @Get("evaluations")
   @EvaluationDocs.getHistory()
+  @ResponseMessage("Evaluation history retrieved successfully")
   getEvaluationHistory(@Param("projectId") _projectId: string) {
     // TODO: Implement evaluation history
     return { message: "Evaluation history endpoint" };
@@ -56,6 +60,7 @@ export class EvaluationController {
    */
   @Post("evaluation/feedback")
   @EvaluationDocs.submitFeedback()
+  @ResponseMessage("Feedback submitted successfully")
   addEvaluationFeedback(
     @Param("projectId") projectId: string,
     @Body()

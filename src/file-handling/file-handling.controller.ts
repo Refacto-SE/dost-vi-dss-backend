@@ -15,6 +15,7 @@ import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { FileHandlingDocs } from "@/file-handling/docs/file-handling.docs";
+import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 
 @ApiTags("files")
 @ApiBearerAuth("JWT-auth")
@@ -35,6 +36,7 @@ export class FileHandlingController {
     ]),
   )
   @FileHandlingDocs.upload()
+  @ResponseMessage("Files uploaded successfully")
   async uploadFile(
     @Param("projectId") projectId: string,
     @Body("uploaded_by_id") uploaded_by_id: string,
@@ -67,6 +69,7 @@ export class FileHandlingController {
    */
   @Get()
   @FileHandlingDocs.list()
+  @ResponseMessage("Project files retrieved successfully")
   getProjectFiles(@Param("projectId") projectId: string) {
     return this.fileHandlingService.getProjectFiles(projectId);
   }
@@ -77,6 +80,7 @@ export class FileHandlingController {
    */
   @Get("status")
   @FileHandlingDocs.status()
+  @ResponseMessage("File upload status retrieved successfully")
   async getFilesStatus(@Param("projectId") projectId: string) {
     const files = await this.fileHandlingService.getProjectFiles(projectId);
     const hasProposal = files.some(
