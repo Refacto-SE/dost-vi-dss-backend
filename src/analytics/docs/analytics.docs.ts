@@ -69,7 +69,8 @@ export class AnalyticsDocs {
     return applyDecorators(
       ApiOperation({
         summary: "Get project recommendations",
-        description: "Get recommendations for a specific project",
+        description:
+          "Get recommendations for a specific project grouped by severity",
       }),
       ApiParam({ name: "projectId", type: String }),
       CommonDocs.standardResponse(
@@ -77,27 +78,53 @@ export class AnalyticsDocs {
         200,
         "Project recommendations retrieved successfully",
         "/api/v1/analytics/recommendations/:projectId",
-        "Detailed recommendations for the project",
+        "Detailed recommendations for the project grouped into Critical, Moderate, and Minor",
         {
           project_id: "550e8400-e29b-41d4-a716-446655440000",
           project_title: "Community-Based Aquaculture Development",
           proponent: "Barangay Farmers Association",
           evaluation_date: "2026-01-22T13:45:30.000Z",
           predicted_success_rate: 78.5,
-          recommendations: [
-            {
-              section_name: "Financial Viability",
-              summary: {
-                title: "Strengthen cash flow monitoring",
-                body: "Quarterly monitoring to mitigate revenue volatility",
-              },
-              action_items: [
-                "Monitor monthly cash flow",
-                "Prepare quarterly financial statements",
+          recommendations: {
+            CRITICAL: {
+              count: 1,
+              items: [
+                {
+                  section_name: "Technical Feasibility",
+                  summary: {
+                    title: "Upgrade water quality monitoring",
+                    body: "Install automated sensors to prevent stock loss",
+                  },
+                  action_items: [
+                    "Install dissolved oxygen sensors",
+                    "Train staff on data monitoring",
+                  ],
+                  severity: "CRITICAL",
+                },
               ],
-              severity: "MODERATE",
             },
-          ],
+            MODERATE: {
+              count: 1,
+              items: [
+                {
+                  section_name: "Financial Viability",
+                  summary: {
+                    title: "Strengthen cash flow monitoring",
+                    body: "Quarterly monitoring to mitigate revenue volatility",
+                  },
+                  action_items: [
+                    "Monitor monthly cash flow",
+                    "Prepare quarterly financial statements",
+                  ],
+                  severity: "MODERATE",
+                },
+              ],
+            },
+            MINOR: {
+              count: 0,
+              items: [],
+            },
+          },
         },
       ),
       CommonDocs.notFoundResponse(
