@@ -39,28 +39,23 @@ export class AuthDocs {
           },
         },
       }),
-      ApiResponse({
-        status: 201,
-        description:
-          "Login successful. Returns access token in body, refresh token in HttpOnly cookie.",
-        schema: {
-          example: {
-            access_token:
-              "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.abcdef123456",
-          },
+      CommonDocs.standardResponse(
+        AuthResponseDto,
+        200,
+        "User authenticated successfully",
+        "/api/v1/auth/login",
+        "Login successful. Returns access token in body, refresh token in HttpOnly cookie.",
+        {
+          access_token:
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.abcdef123456",
         },
-      }),
-      ApiResponse({
-        status: 401,
-        description: "Invalid credentials - email or password is incorrect",
-        schema: {
-          example: {
-            statusCode: 401,
-            message: "Invalid credentials",
-            error: "Unauthorized",
-          },
-        },
-      }),
+      ),
+      CommonDocs.errorResponse(
+        401,
+        "Invalid credentials",
+        "/api/v1/auth/login",
+        "Invalid credentials - email or password is incorrect",
+      ),
     );
   }
 
@@ -98,14 +93,25 @@ export class AuthDocs {
           },
         },
       }),
-      ApiResponse({
-        status: 201,
-        description:
-          "User successfully registered. Returns access token in body, refresh token in HttpOnly cookie. Fetch profile via /auth/profile.",
-        type: AuthResponseDto,
-      }),
-      CommonDocs.conflictResponse("Email already exists in the system"),
-      CommonDocs.badRequestResponse("Invalid input - validation failed"),
+      CommonDocs.standardResponse(
+        AuthResponseDto,
+        201,
+        "User registered successfully",
+        "/api/v1/auth/signup",
+        "User successfully registered. Returns access token in body, refresh token in HttpOnly cookie. Fetch profile via /auth/profile.",
+        {
+          access_token:
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6Im1hcmlhLnNhbnRvc0Bkb3N0Lmdvdi5waCIsImlhdCI6MTcwNjAwMDAwMCwiZXhwIjoxNzA2MDAwOTAwfQ.abcdef123456",
+        },
+      ),
+      CommonDocs.conflictResponse(
+        "Email already exists in the system",
+        "/api/v1/auth/signup",
+      ),
+      CommonDocs.badRequestResponse(
+        "Invalid input - validation failed",
+        "/api/v1/auth/signup",
+      ),
     );
   }
 
@@ -120,23 +126,22 @@ export class AuthDocs {
         description:
           "Use refresh token from HttpOnly cookie to obtain a new access token. A new refresh token will also be set in the cookie.",
       }),
-      ApiResponse({
-        status: 200,
-        description:
-          "New tokens generated successfully. Access token in body, refresh token in HttpOnly cookie.",
-        type: AuthResponseDto,
-      }),
-      ApiResponse({
-        status: 401,
-        description: "Invalid or expired refresh token",
-        schema: {
-          example: {
-            statusCode: 401,
-            message: "Invalid refresh token",
-            error: "Unauthorized",
-          },
+      CommonDocs.standardResponse(
+        AuthResponseDto,
+        200,
+        "Access token refreshed successfully",
+        "/api/v1/auth/refresh",
+        "New tokens generated successfully. Access token in body, refresh token in HttpOnly cookie.",
+        {
+          access_token:
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.newtoken123",
         },
-      }),
+      ),
+      CommonDocs.errorResponse(
+        401,
+        "Invalid or expired refresh token",
+        "/api/v1/auth/refresh",
+      ),
     );
   }
 
@@ -155,8 +160,36 @@ export class AuthDocs {
         status: 200,
         description:
           "Logout successful - refresh token invalidated and cookie cleared.",
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: {
+              type: "string",
+              example: "User logged out successfully",
+            },
+            timestamp: {
+              type: "string",
+              format: "date-time",
+              example: "2026-01-30T10:00:00.000Z",
+            },
+            path: { type: "string", example: "/api/v1/auth/logout" },
+            correlationId: {
+              type: "string",
+              format: "uuid",
+              example: "550e8400-e29b-41d4-a716-446655440000",
+            },
+            data: {
+              type: "object",
+              properties: {
+                message: { type: "string", example: "Logged out successfully" },
+              },
+            },
+          },
+        },
       }),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.unauthorizedResponse("/api/v1/auth/logout"),
     );
   }
 
@@ -171,12 +204,21 @@ export class AuthDocs {
         description:
           "Get current authenticated user's profile information including name, email, role and status",
       }),
-      ApiResponse({
-        status: 200,
-        description: "User profile retrieved successfully",
-        type: UserProfileDto,
-      }),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.standardResponse(
+        UserProfileDto,
+        200,
+        "User profile retrieved successfully",
+        "/api/v1/auth/profile",
+        "User profile retrieved successfully",
+        {
+          id: "660e8400-e29b-41d4-a716-446655440001",
+          name: "Admin User",
+          email: "test.admin@mail.com",
+          role: "ADMIN",
+          status: "ACTIVE",
+        },
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/auth/profile"),
     );
   }
 }

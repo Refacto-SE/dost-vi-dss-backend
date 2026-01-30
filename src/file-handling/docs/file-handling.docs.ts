@@ -50,45 +50,23 @@ export class FileHandlingDocs {
           },
         },
       }),
-      ApiResponse({
-        status: 201,
-        description: "File uploaded successfully",
-        type: FileResponseDto,
-        schema: {
-          example: [
-            {
-              id: "880e8400-e29b-41d4-a716-446655440003",
-              project_id: "550e8400-e29b-41d4-a716-446655440000",
-              uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
-              file_type: "PDF",
-              document_type: "PROJECT_PROPOSAL",
-              filename: "project_proposal_2026.pdf",
-              storage_path: "/uploads/1706000000_project_proposal_2026.pdf",
-              uploaded_at: "2026-01-22T14:30:00.000Z",
-              uploaded_by: {
-                id: "660e8400-e29b-41d4-a716-446655440001",
-                name: "Dr. Maria Santos",
-                email: "maria.santos@dost.gov.ph",
-              },
-            },
-            {
-              id: "990e8400-e29b-41d4-a716-446655440004",
-              project_id: "550e8400-e29b-41d4-a716-446655440000",
-              uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
-              file_type: "PDF",
-              document_type: "TNA",
-              filename: "tna_2026.pdf",
-              storage_path: "/uploads/1706000000_tna_2026.pdf",
-              uploaded_at: "2026-01-22T14:30:00.000Z",
-              uploaded_by: {
-                id: "660e8400-e29b-41d4-a716-446655440001",
-                name: "Dr. Maria Santos",
-                email: "maria.santos@dost.gov.ph",
-              },
-            },
-          ],
+      CommonDocs.standardResponse(
+        FileResponseDto,
+        201,
+        "File uploaded successfully",
+        "/api/v1/projects/:projectId/files",
+        "Returns uploaded file information",
+        {
+          id: "880e8400-e29b-41d4-a716-446655440003",
+          project_id: "550e8400-e29b-41d4-a716-446655440000",
+          uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
+          file_type: "PDF",
+          document_type: "PROJECT_PROPOSAL",
+          filename: "project_proposal_2026.pdf",
+          storage_path: "/uploads/1706000000_project_proposal_2026.pdf",
+          uploaded_at: "2026-01-22T14:30:00.000Z",
         },
-      }),
+      ),
       ApiResponse({
         status: 400,
         description: "Invalid file type or size exceeds 35MB limit",
@@ -125,10 +103,15 @@ export class FileHandlingDocs {
           },
         },
       }),
+      CommonDocs.badRequestResponse(
+        "Invalid file type or size exceeds 35MB",
+        "/api/v1/projects/:projectId/files",
+      ),
       CommonDocs.conflictResponse(
         "File of this document type already exists for this project",
+        "/api/v1/projects/:projectId/files",
       ),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:projectId/files"),
     );
   }
 
@@ -142,13 +125,13 @@ export class FileHandlingDocs {
         summary: "List project files",
         description: "Get all files uploaded for the project, newest first",
       }),
-      ApiResponse({
-        status: 200,
-        description: "Files retrieved",
-        type: FileResponseDto,
-        isArray: true,
-      }),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.paginatedResponse(
+        FileResponseDto,
+        "Project files retrieved successfully",
+        "/api/v1/projects/:projectId/files",
+        "List of uploaded files",
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:projectId/files"),
     );
   }
 
@@ -166,14 +149,34 @@ export class FileHandlingDocs {
         status: 200,
         description: "Status returned",
         schema: {
-          example: {
-            hasProposal: true,
-            hasTNA: false,
-            isComplete: false,
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: {
+              type: "string",
+              example: "File status retrieved successfully",
+            },
+            timestamp: { type: "string", format: "date-time" },
+            path: {
+              type: "string",
+              example: "/api/v1/projects/:projectId/files/status",
+            },
+            correlationId: { type: "string", format: "uuid" },
+            data: {
+              type: "object",
+              properties: {
+                hasProposal: { type: "boolean", example: true },
+                hasTNA: { type: "boolean", example: false },
+                isComplete: { type: "boolean", example: false },
+              },
+            },
           },
         },
       }),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.unauthorizedResponse(
+        "/api/v1/projects/:projectId/files/status",
+      ),
     );
   }
 
@@ -197,8 +200,13 @@ export class FileHandlingDocs {
           },
         },
       }),
-      CommonDocs.notFoundResponse("File"),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.notFoundResponse(
+        "File",
+        "/api/v1/projects/:projectId/files/:fileId",
+      ),
+      CommonDocs.unauthorizedResponse(
+        "/api/v1/projects/:projectId/files/:fileId",
+      ),
     );
   }
 }
