@@ -5,12 +5,17 @@ export interface PaginationParams {
   order?: "asc" | "desc";
 }
 
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  itemCount: number;
+  pageCount: number;
+  totalCount: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
+}
+
 export class PaginatedResponseDto<T> {
   data!: T[];
-  pagination!: {
-    total: number;
-    page: number;
-    limit: number;
-    total_pages: number;
-  };
+  meta!: PaginationMeta;
 }

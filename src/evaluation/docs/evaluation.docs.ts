@@ -38,27 +38,22 @@ export class EvaluationDocs {
           },
         },
       }),
-      ApiResponse({
-        status: 201,
-        description:
-          "Evaluation completed successfully. Returns detailed scores, explanations, and recommendations for each section.",
-        type: EvaluationResponseDto,
-      }),
-      ApiResponse({
-        status: 400,
-        description:
-          "Missing required files (PROJECT_PROPOSAL or TNA) or ML service error",
-        schema: {
-          example: {
-            statusCode: 400,
-            message:
-              "Project must have both PROJECT_PROPOSAL and TNA files uploaded",
-            error: "Bad Request",
-          },
-        },
-      }),
-      CommonDocs.notFoundResponse("Project or evaluator"),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.standardResponse(
+        EvaluationResponseDto,
+        201,
+        "Evaluation completed successfully",
+        "/api/v1/projects/:projectId/evaluate",
+        "Returns detailed scores, explanations, and recommendations for each section",
+      ),
+      CommonDocs.badRequestResponse(
+        "Missing required files (PROJECT_PROPOSAL or TNA) or ML service error",
+        "/api/v1/projects/:projectId/evaluate",
+      ),
+      CommonDocs.notFoundResponse(
+        "Project or evaluator",
+        "/api/v1/projects/:projectId/evaluate",
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:projectId/evaluate"),
     );
   }
 
@@ -79,13 +74,18 @@ export class EvaluationDocs {
         description: "UUID of the project",
         example: "550e8400-e29b-41d4-a716-446655440000",
       }),
-      ApiResponse({
-        status: 200,
-        description: "Evaluation retrieved successfully",
-        type: EvaluationResponseDto,
-      }),
-      CommonDocs.notFoundResponse("Evaluation"),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.standardResponse(
+        EvaluationResponseDto,
+        200,
+        "Latest evaluation retrieved successfully",
+        "/api/v1/projects/:projectId/evaluation",
+        "Most recent evaluation result for the project",
+      ),
+      CommonDocs.notFoundResponse(
+        "Evaluation",
+        "/api/v1/projects/:projectId/evaluation",
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:projectId/evaluation"),
     );
   }
 
@@ -103,9 +103,33 @@ export class EvaluationDocs {
       ApiResponse({
         status: 200,
         description: "Placeholder response",
-        schema: { example: { message: "Evaluation history endpoint" } },
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: { type: "string", example: "Evaluation history endpoint" },
+            timestamp: { type: "string", format: "date-time" },
+            path: {
+              type: "string",
+              example: "/api/v1/projects/:projectId/evaluations",
+            },
+            correlationId: { type: "string", format: "uuid" },
+            data: {
+              type: "object",
+              properties: {
+                message: {
+                  type: "string",
+                  example: "Evaluation history endpoint",
+                },
+              },
+            },
+          },
+        },
       }),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.unauthorizedResponse(
+        "/api/v1/projects/:projectId/evaluations",
+      ),
     );
   }
 
@@ -165,9 +189,36 @@ export class EvaluationDocs {
       ApiResponse({
         status: 200,
         description: "Feedback recorded",
-        schema: { example: { message: "Feedback recorded successfully" } },
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: {
+              type: "string",
+              example: "Feedback recorded successfully",
+            },
+            timestamp: { type: "string", format: "date-time" },
+            path: {
+              type: "string",
+              example: "/api/v1/projects/:projectId/evaluation/feedback",
+            },
+            correlationId: { type: "string", format: "uuid" },
+            data: {
+              type: "object",
+              properties: {
+                message: {
+                  type: "string",
+                  example: "Feedback recorded successfully",
+                },
+              },
+            },
+          },
+        },
       }),
-      CommonDocs.unauthorizedResponse(),
+      CommonDocs.unauthorizedResponse(
+        "/api/v1/projects/:projectId/evaluation/feedback",
+      ),
     );
   }
 
@@ -180,7 +231,24 @@ export class EvaluationDocs {
       ApiResponse({
         status: 200,
         description: "ML service health returned",
-        schema: { example: { status: "ok", url: "http://localhost:8000" } },
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: { type: "string", example: "ML service is healthy" },
+            timestamp: { type: "string", format: "date-time" },
+            path: { type: "string", example: "/api/v1/health/ml-service" },
+            correlationId: { type: "string", format: "uuid" },
+            data: {
+              type: "object",
+              properties: {
+                status: { type: "string", example: "ok" },
+                url: { type: "string", example: "http://localhost:8000" },
+              },
+            },
+          },
+        },
       }),
     );
   }
@@ -195,8 +263,43 @@ export class EvaluationDocs {
         summary: "Health check",
         description: "Check API and database health status",
       }),
-      ApiResponse({ status: 200, description: "System is healthy" }),
-      ApiResponse({ status: 500, description: "Database connection failed" }),
+      ApiResponse({
+        status: 200,
+        description: "System is healthy",
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: { type: "string", example: "System is healthy" },
+            timestamp: { type: "string", format: "date-time" },
+            path: { type: "string", example: "/api/v1/health" },
+            correlationId: { type: "string", format: "uuid" },
+            data: {
+              type: "object",
+              properties: {
+                database: { type: "string", example: "connected" },
+                status: { type: "string", example: "ok" },
+              },
+            },
+          },
+        },
+      }),
+      ApiResponse({
+        status: 500,
+        description: "Database connection failed",
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: false },
+            statusCode: { type: "number", example: 500 },
+            message: { type: "string", example: "Database connection failed" },
+            timestamp: { type: "string", format: "date-time" },
+            path: { type: "string", example: "/api/v1/health" },
+            correlationId: { type: "string", format: "uuid" },
+          },
+        },
+      }),
     );
   }
 }

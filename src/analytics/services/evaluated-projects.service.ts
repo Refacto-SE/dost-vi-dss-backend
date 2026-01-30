@@ -5,6 +5,7 @@ import { EvaluatedProjectSummaryDto } from "@/analytics/dto/evaluated-project-su
 import {
   PaginatedResponseDto,
   PaginationParams,
+  PaginationMeta,
 } from "@/analytics/dto/pagination.dto";
 
 /**
@@ -27,7 +28,7 @@ export class EvaluatedProjectsService {
     const sortField = params.sort || "created_at";
     const sortOrder = params.order || "desc";
 
-    const [projects, total] = await Promise.all([
+    const [projects, totalCount] = await Promise.all([
       this.repo.findEvaluatedProjects({
         skip,
         take: limit,
@@ -41,14 +42,22 @@ export class EvaluatedProjectsService {
       AnalyticsMapper.toEvaluatedProjectSummary(project),
     );
 
+    const pageCount = Math.ceil(totalCount / limit);
+    const itemCount = data.length;
+
+    const meta: PaginationMeta = {
+      page,
+      limit,
+      itemCount,
+      pageCount,
+      totalCount,
+      hasPreviousPage: page > 1,
+      hasNextPage: page < pageCount,
+    };
+
     const response: PaginatedResponseDto<EvaluatedProjectSummaryDto> = {
       data,
-      pagination: {
-        total,
-        page,
-        limit,
-        total_pages: Math.ceil(total / limit),
-      },
+      meta,
     };
 
     return response;

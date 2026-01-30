@@ -18,6 +18,7 @@ import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { FilterProjectProposalDto } from "@/project-proposal/dto/filter-project-proposal.dto";
 import { SearchProjectProposalDto } from "@/project-proposal/dto/search-project-proposal.dto";
 import { ProjectProposalDocs } from "@/project-proposal/docs/project-proposal.docs";
+import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
@@ -34,6 +35,7 @@ export class ProjectProposalController {
    */
   @Post()
   @ProjectProposalDocs.create()
+  @ResponseMessage("Project proposal created successfully")
   create(@Body() createDto: CreateProjectProposalDto) {
     return this.projectProposalService.create(createDto);
   }
@@ -45,6 +47,7 @@ export class ProjectProposalController {
    */
   @Get()
   @ProjectProposalDocs.findAll()
+  @ResponseMessage("Project proposals retrieved successfully")
   findAll(
     @Query("status") status?: ProjectStatus,
     @Query("proponent_id") proponent_id?: string,
@@ -58,8 +61,9 @@ export class ProjectProposalController {
    * Query params: project name, sector, date
    */
 
-  @ProjectProposalDocs.search()
   @Get("search")
+  @ProjectProposalDocs.search()
+  @ResponseMessage("Search results retrieved successfully")
   searchProjects(@Query() search?: SearchProjectProposalDto) {
     return this.projectProposalService.searchProjects(search);
   }
@@ -70,8 +74,9 @@ export class ProjectProposalController {
    * Query params: date range, sectors, success rate range
    */
 
-  @ProjectProposalDocs.filter()
   @Get("filter")
+  @ProjectProposalDocs.filter()
+  @ResponseMessage("Filtered projects retrieved successfully")
   filterProjects(@Query() filter: FilterProjectProposalDto) {
     return this.projectProposalService.filterProjects(filter);
   }
@@ -82,6 +87,7 @@ export class ProjectProposalController {
    */
   @Get(":id")
   @ProjectProposalDocs.findOne()
+  @ResponseMessage("Project proposal retrieved successfully")
   findOne(@Param("id") id: string) {
     return this.projectProposalService.findOne(id);
   }
@@ -92,6 +98,7 @@ export class ProjectProposalController {
    */
   @Patch(":id")
   @ProjectProposalDocs.update()
+  @ResponseMessage("Project proposal updated successfully")
   update(@Param("id") id: string, @Body() updateDto: UpdateProjectProposalDto) {
     return this.projectProposalService.update(id, updateDto);
   }
@@ -102,6 +109,7 @@ export class ProjectProposalController {
    */
   @Patch(":id/status")
   @ProjectProposalDocs.updateStatus()
+  @ResponseMessage("Project status updated successfully")
   updateStatus(@Param("id") id: string, @Body("status") status: ProjectStatus) {
     return this.projectProposalService.updateStatus(id, status);
   }
@@ -112,6 +120,7 @@ export class ProjectProposalController {
    */
   @Post(":id/sections")
   @ProjectProposalDocs.addSections()
+  @ResponseMessage("Sections added to project successfully")
   addSections(
     @Param("id") id: string,
     @Body("section_ids") section_ids: string[],

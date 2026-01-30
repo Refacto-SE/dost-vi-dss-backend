@@ -10,6 +10,7 @@ import { AnalyticsService } from "@/analytics/analytics.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { AnalyticsDocs } from "@/analytics/docs/analytics.docs";
+import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 
 @ApiTags("analytics")
 @ApiBearerAuth("JWT-auth")
@@ -24,6 +25,7 @@ export class AnalyticsController {
    */
   @Get("evaluated-projects")
   @AnalyticsDocs.getEvaluatedProjects()
+  @ResponseMessage("Evaluated projects list retrieved successfully")
   async getEvaluatedProjects(
     @Query("page", new ParseIntPipe({ optional: true })) page?: number,
     @Query("limit", new ParseIntPipe({ optional: true })) limit?: number,
@@ -44,6 +46,7 @@ export class AnalyticsController {
    */
   @Get("recommendations/:projectId")
   @AnalyticsDocs.getRecommendations()
+  @ResponseMessage("Project recommendations retrieved successfully")
   async getProjectRecommendations(@Param("projectId") projectId: string) {
     try {
       return await this.analyticsService.getProjectRecommendations(projectId);
@@ -61,6 +64,7 @@ export class AnalyticsController {
    */
   @Get("dashboard")
   @AnalyticsDocs.getDashboard()
+  @ResponseMessage("Dashboard statistics retrieved successfully")
   getDashboardStats() {
     return this.analyticsService.getDashboardStats();
   }

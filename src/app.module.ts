@@ -5,15 +5,18 @@ import { ConfigModule } from "@nestjs/config";
 import { AuthModule } from "@/auth/auth.module";
 import { UsersModule } from "@/users/users.module";
 import { logger } from "@/middleware/logger.middleware";
+import { CorrelationIdMiddleware } from "@/middleware/correlation-id.middleware";
 import { ProjectProposalModule } from "@/project-proposal/project-proposal.module";
 import { FileHandlingModule } from "@/file-handling/file-handling.module";
 import { AnalyticsModule } from "@/analytics/analytics.module";
 import { MLClientModule } from "@/ml-client/ml-client.module";
 import { EvaluationModule } from "@/evaluation/evaluation.module";
-import { APP_GUARD } from "@nestjs/core";
+import { APP_GUARD, APP_INTERCEPTOR, APP_FILTER } from "@nestjs/core";
 import { JwtAuthGuard } from "@/auth/guards/jwt.guard";
 import { RolesGuard } from "@/auth/guards/roles.guard";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
+import { TransformResponseInterceptor } from "@/common/interceptors/transform-response.interceptor";
+import { HttpExceptionFilter } from "@/common/filters/http-exception.filter";
 
 @Module({
   imports: [
@@ -62,11 +65,22 @@ import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
     },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: TransformResponseInterceptor,
+    },
+    {
+      provide: APP_FILTER,
+      useClass: HttpExceptionFilter,
+    },
   ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    // Apply request logging to all routes
+    // Apply correlation ID middleware first (for all routes)
+    consumer.apply(CorrelationIdMiddleware).forRoutes("*");
+
+    // Apply request logging middleware
     consumer.apply(logger).forRoutes("*");
   }
 }

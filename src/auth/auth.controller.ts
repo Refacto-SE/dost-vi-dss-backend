@@ -18,6 +18,7 @@ import { User } from "@/generated/prisma/client";
 import { Public } from "@/auth/decorator/public.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { AuthDocs } from "@/auth/docs/auth.docs";
+import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 
 @ApiTags("auth")
 @Controller({ path: "auth", version: "1" })
@@ -28,6 +29,7 @@ export class AuthController {
   @Post("login")
   @UseGuards(LocalGuard)
   @AuthDocs.login()
+  @ResponseMessage("User authenticated successfully")
   async login(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const { access_token, refresh_token } = await this.authService.login(
       req.user as User,
@@ -39,6 +41,7 @@ export class AuthController {
   @Public()
   @Post("signup")
   @AuthDocs.signup()
+  @ResponseMessage("User registered successfully")
   async signup(
     @Body() signupPayloadDto: SignupPayloadDto,
     @Res({ passthrough: true }) res: Response,
@@ -58,6 +61,7 @@ export class AuthController {
   @Post("refresh")
   @UseGuards(JwtRefreshGuard)
   @AuthDocs.refresh()
+  @ResponseMessage("Access token refreshed successfully")
   async refresh(
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
@@ -72,6 +76,7 @@ export class AuthController {
   @Post("logout")
   @ApiBearerAuth("JWT-auth")
   @AuthDocs.logout()
+  @ResponseMessage("User logged out successfully")
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const userId = (req.user as User).id;
     await this.authService.logout(userId);
@@ -82,20 +87,8 @@ export class AuthController {
   @Get("profile")
   @ApiBearerAuth("JWT-auth")
   @AuthDocs.getProfile()
+  @ResponseMessage("User profile retrieved successfully")
   getProfile(@Req() req: Request): UserProfileDto {
-    const user = req.user as {
-      id: string;
-      name: string;
-      email: string;
-      role: string;
-      status: string;
-    };
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-    };
+    return req.user as UserProfileDto;
   }
 }
