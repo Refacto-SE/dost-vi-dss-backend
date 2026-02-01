@@ -22,4 +22,12 @@ export class AnalyticsController {
   getDashboardAnalytics() {
     return this.analyticsService.getDashboardAnalytics();
   }
+  /**
+   * GET /analytics/reports
+   * Get reports analytics
+   */
+  @Get("reports")
+  getReportsAnalytics() {
+    return this.analyticsService.getReportsAnalytics();
+  }
 }

@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { SUCCESS_THRESHOLD } from "@/analytics/constants";
+import { ReportsAnalyticsDTO } from "@/analytics/dto/reports-page-analytics.dto";
 
 /**
  * Repository for analytics queries.
@@ -137,5 +138,55 @@ export class AnalyticsRepository {
     });
 
     return factors;
+  }
+
+  async getReportsAnalytics(): Promise<ReportsAnalyticsDTO> {
+    const average = (arr: number[]) =>
+      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+
+    const [total_projects, success_rates] = await Promise.all([
+      this.prisma.project.count(),
+      this.prisma.project.findMany({
+        select: {
+          overall_success_score: true,
+        },
+      }),
+    ]);
+
+    const average_success_rate = average(
+      success_rates.map((sr) => sr.overall_success_score),
+    );
+
+    const projects = await this.prisma.project.findMany({
+      where: { sector: { not: null } },
+      select: {
+        sector: true,
+        budget: true,
+        overall_success_score: true,
+      },
+    });
+
+    const grouped: Record<
+      string,
+      { budgets: number[]; success_rates: number[] }
+    > = {};
+
+    projects.forEach((p) => {
+      const sector = p.sector!;
+      if (!grouped[sector]) {
+        grouped[sector] = { budgets: [], success_rates: [] };
+      }
+      grouped[sector].budgets.push(p.budget);
+      grouped[sector].success_rates.push(p.overall_success_score);
+    });
+
+    const sectors = Object.entries(grouped).map(([sector, data]) => ({
+      sector,
+      total_projects: data.budgets.length,
+      average_budget: average(data.budgets),
+      average_success_rate: average(data.success_rates),
+    }));
+
+    return { total_projects, average_success_rate, sectors };
   }
 }

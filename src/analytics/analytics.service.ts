@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { DashboardService } from "@/analytics/services";
 import { DashboardAnalyticsDto } from "@/analytics/dto/dashboard-stats.dto";
+import { ReportsService } from "@/analytics/services";
 
 /**
  * Orchestrator for analytics operations.
@@ -32,5 +33,9 @@ export class AnalyticsService {
       top_success_factors: topSuccessFactors,
       recent_evaluations: recentEvaluations,
     };
+  }
+
+  async getReportsAnalytics() {
+    return this.reportsService.getReportsAnalytics();
   }
 }
