@@ -3,9 +3,6 @@ import { FileHandlingService } from "@/file-handling/file-handling.service";
 import { FileHandlingController } from "@/file-handling/file-handling.controller";
 import { PrismaModule } from "@/prisma/prisma.module";
 
-// Import repositories
-import { FileRepository } from "@/file-handling/repositories";
-
 // Import validators
 import { FileValidator } from "@/file-handling/validators";
 
@@ -21,9 +18,6 @@ import {
   imports: [PrismaModule],
   controllers: [FileHandlingController],
   providers: [
-    // Repository
-    FileRepository,
-
     // Validator
     FileValidator,
 

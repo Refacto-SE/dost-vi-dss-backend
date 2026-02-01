@@ -1,6 +1,4 @@
 import { Injectable } from "@nestjs/common";
-import { FileRepository } from "@/file-handling/repositories";
-import { FileValidator } from "@/file-handling/validators";
 import { FileStorageService } from "@/file-handling/services/file-storage.service";
 
 /**
@@ -9,29 +7,18 @@ import { FileStorageService } from "@/file-handling/services/file-storage.servic
  */
 @Injectable()
 export class FileDeletionService {
-  constructor(
-    private fileRepo: FileRepository,
-    private validator: FileValidator,
-    private storage: FileStorageService,
-  ) {}
+  constructor(private storage: FileStorageService) {}
 
   /**
    * Delete a file
    */
-  async deleteFile(fileId: string): Promise<{ message: string }> {
-    const file = await this.validator.validateFileExists(fileId);
-
+  async deleteFile(storagePath: string): Promise<{ message: string }> {
     try {
-      // Delete from storage
-      await this.storage.deleteFile(file.storage_path);
+      await this.storage.deleteFile(storagePath);
     } catch {
-      // File might not exist on disk, log but continue
-      console.warn(`Failed to delete file from storage: ${file.storage_path}`);
+      console.warn(`Failed to delete file from storage: ${storagePath}`);
     }
 
-    // Delete from database
-    await this.fileRepo.delete(fileId);
-
-    return { message: `File ${fileId} successfully deleted` };
+    return { message: `File ${storagePath} successfully deleted` };
   }
 }

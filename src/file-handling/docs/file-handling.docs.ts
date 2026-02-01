@@ -2,7 +2,6 @@ import { applyDecorators } from "@nestjs/common";
 import {
   ApiOperation,
   ApiResponse,
-  ApiParam,
   ApiConsumes,
   ApiBody,
 } from "@nestjs/swagger";
@@ -25,27 +24,20 @@ export class FileHandlingDocs {
           "Upload TNA and Project Proposal document. Accepts PDF or DOCX files up to 35MB. Only one file per document type per project is allowed.",
       }),
       ApiConsumes("multipart/form-data"),
-      ApiParam({
-        name: "projectId",
-        type: String,
-        description: "UUID of the project",
-        example: "550e8400-e29b-41d4-a716-446655440000",
-      }),
       ApiBody({
         schema: {
           type: "object",
-          required: ["file", "uploaded_by_id"],
+          required: ["project_proposal", "tna"],
           properties: {
-            file: {
+            project_proposal: {
               type: "string",
               format: "binary",
               description: "The file to upload (PDF or DOCX, max 35MB)",
             },
-            uploaded_by_id: {
+            tna: {
               type: "string",
-              format: "uuid",
-              description: "UUID of the user uploading the file",
-              example: "660e8400-e29b-41d4-a716-446655440001",
+              format: "binary",
+              description: "TNA file (PDF or DOCX, max 35MB)",
             },
           },
         },
@@ -54,12 +46,10 @@ export class FileHandlingDocs {
         FileResponseDto,
         201,
         "File uploaded successfully",
-        "/api/v1/projects/:projectId/files",
+        "/api/v1files/upload",
         "Returns uploaded file information",
         {
           id: "880e8400-e29b-41d4-a716-446655440003",
-          project_id: "550e8400-e29b-41d4-a716-446655440000",
-          uploaded_by_id: "660e8400-e29b-41d4-a716-446655440001",
           file_type: "PDF",
           document_type: "PROJECT_PROPOSAL",
           filename: "project_proposal_2026.pdf",
@@ -105,108 +95,13 @@ export class FileHandlingDocs {
       }),
       CommonDocs.badRequestResponse(
         "Invalid file type or size exceeds 35MB",
-        "/api/v1/projects/:projectId/files",
+        "/api/v1/files/upload",
       ),
       CommonDocs.conflictResponse(
         "File of this document type already exists for this project",
-        "/api/v1/projects/:projectId/files",
+        "/api/v1/files/upload",
       ),
-      CommonDocs.unauthorizedResponse("/api/v1/projects/:projectId/files"),
-    );
-  }
-
-  /**
-   * Documentation for GET /projects/:projectId/files
-   * List project files
-   */
-  static list() {
-    return applyDecorators(
-      ApiOperation({
-        summary: "List project files",
-        description: "Get all files uploaded for the project, newest first",
-      }),
-      CommonDocs.paginatedResponse(
-        FileResponseDto,
-        "Project files retrieved successfully",
-        "/api/v1/projects/:projectId/files",
-        "List of uploaded files",
-      ),
-      CommonDocs.unauthorizedResponse("/api/v1/projects/:projectId/files"),
-    );
-  }
-
-  /**
-   * Documentation for GET /projects/:projectId/files/status
-   * Check required files status
-   */
-  static status() {
-    return applyDecorators(
-      ApiOperation({
-        summary: "Check required files",
-        description: "Indicates if both PROJECT_PROPOSAL and TNA files exist",
-      }),
-      ApiResponse({
-        status: 200,
-        description: "Status returned",
-        schema: {
-          type: "object",
-          properties: {
-            success: { type: "boolean", example: true },
-            statusCode: { type: "number", example: 200 },
-            message: {
-              type: "string",
-              example: "File status retrieved successfully",
-            },
-            timestamp: { type: "string", format: "date-time" },
-            path: {
-              type: "string",
-              example: "/api/v1/projects/:projectId/files/status",
-            },
-            correlationId: { type: "string", format: "uuid" },
-            data: {
-              type: "object",
-              properties: {
-                hasProposal: { type: "boolean", example: true },
-                hasTNA: { type: "boolean", example: false },
-                isComplete: { type: "boolean", example: false },
-              },
-            },
-          },
-        },
-      }),
-      CommonDocs.unauthorizedResponse(
-        "/api/v1/projects/:projectId/files/status",
-      ),
-    );
-  }
-
-  /**
-   * Documentation for DELETE /projects/:projectId/files/:fileId
-   * Delete file
-   */
-  static delete() {
-    return applyDecorators(
-      ApiOperation({
-        summary: "Delete file",
-        description: "Delete a specific uploaded file by its ID",
-      }),
-      ApiResponse({
-        status: 200,
-        description: "File deleted",
-        schema: {
-          example: {
-            message:
-              "File 880e8400-e29b-41d4-a716-446655440003 successfully deleted",
-          },
-        },
-      }),
-      CommonDocs.notFoundResponse(
-        "File",
-        "/api/v1/projects/:projectId/files/:fileId",
-      ),
-      CommonDocs.unauthorizedResponse(
-        "/api/v1/projects/:projectId/files/:fileId",
-      ),
+      CommonDocs.unauthorizedResponse("/api/v1/files/upload"),
     );
   }
 }

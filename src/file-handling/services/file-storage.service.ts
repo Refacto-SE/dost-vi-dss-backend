@@ -28,13 +28,12 @@ export class FileStorageService {
    * Generate unique filename for storage
    */
   generateUniqueFilename(
-    projectId: string,
     documentType: string,
     originalFilename: string,
   ): string {
     const timestamp = Date.now();
     const sanitizedFilename = originalFilename.replace(/[^a-zA-Z0-9.-]/g, "_");
-    return `${projectId}_${documentType}_${timestamp}_${sanitizedFilename}`;
+    return `${documentType}_${timestamp}_${sanitizedFilename}`;
   }
 
   /**
