@@ -28,6 +28,8 @@ export class AnalyticsController {
    * Get reports analytics
    */
   @Get("reports")
+  @AnalyticsDocs.getReportsAnalytics()
+  @ResponseMessage("Reports analytics retrieved successfully")
   getReportsAnalytics() {
     return this.analyticsService.getReportsAnalytics();
   }
@@ -37,6 +39,8 @@ export class AnalyticsController {
    * Get analytics for a specific sector
    */
   @Get("reports/:sector")
+  @AnalyticsDocs.getSectorAnalytics()
+  @ResponseMessage("Sector analytics retrieved successfully")
   getSectorAnalytics(@Param("sector") sector: string) {
     if (!sector) {
       throw new BadRequestException("Sector parameter is required");
