@@ -7,4 +7,8 @@ export class ReportsService {
   async getReportsAnalytics() {
     return await this.repo.getReportsAnalytics();
   }
+
+  async getSectorAnalytics(sector: string) {
+    return await this.repo.getSectorAnalytics(sector);
+  }
 }

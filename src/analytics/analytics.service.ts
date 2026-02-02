@@ -38,4 +38,8 @@ export class AnalyticsService {
   async getReportsAnalytics() {
     return this.reportsService.getReportsAnalytics();
   }
+
+  async getSectorAnalytics(sector: string) {
+    return this.reportsService.getSectorAnalytics(sector);
+  }
 }

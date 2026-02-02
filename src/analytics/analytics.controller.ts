@@ -1,4 +1,5 @@
-import { Controller, Get } from "@nestjs/common";
+import { Controller, Get   BadRequestException,
+} from "@nestjs/common";
 import { AnalyticsService } from "@/analytics/analytics.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
@@ -29,5 +30,18 @@ export class AnalyticsController {
   @Get("reports")
   getReportsAnalytics() {
     return this.analyticsService.getReportsAnalytics();
+  }
+
+  /**
+   * GET /analytics/reports/:sector
+   * Get analytics for a specific sector
+   */
+  @Get("reports/:sector")
+  getSectorAnalytics(@Param("sector") sector: string) {
+    if (!sector) {
+      throw new BadRequestException("Sector parameter is required");
+    }
+
+    return this.analyticsService.getSectorAnalytics(sector);
   }
 }

@@ -1,7 +1,10 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { SUCCESS_THRESHOLD } from "@/analytics/constants";
-import { ReportsAnalyticsDTO } from "@/analytics/dto/reports-page-analytics.dto";
+import {
+  ReportsAnalyticsDTO,
+  SectorAnalyticsDTO,
+} from "@/analytics/dto/reports-page-analytics.dto";
 
 /**
  * Repository for analytics queries.
@@ -144,10 +147,18 @@ export class AnalyticsRepository {
     const average = (arr: number[]) =>
       arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 
-    const [total_projects, success_rates] = await Promise.all([
+    const [total_projects, success_rates, projects] = await Promise.all([
       this.prisma.project.count(),
       this.prisma.project.findMany({
         select: {
+          overall_success_score: true,
+        },
+      }),
+      this.prisma.project.findMany({
+        where: { sector: { not: null } },
+        select: {
+          sector: true,
+          budget: true,
           overall_success_score: true,
         },
       }),
@@ -156,15 +167,6 @@ export class AnalyticsRepository {
     const average_success_rate = average(
       success_rates.map((sr) => sr.overall_success_score),
     );
-
-    const projects = await this.prisma.project.findMany({
-      where: { sector: { not: null } },
-      select: {
-        sector: true,
-        budget: true,
-        overall_success_score: true,
-      },
-    });
 
     const grouped: Record<
       string,
@@ -188,5 +190,34 @@ export class AnalyticsRepository {
     }));
 
     return { total_projects, average_success_rate, sectors };
+  }
+
+  async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDTO> {
+    const average = (arr: number[]) =>
+      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+
+    const projects = await this.prisma.project.findMany({
+      where: { sector },
+    });
+
+    if (projects.length === 0) {
+      return {
+        sector,
+        projects: [],
+        total_projects: 0,
+        average_budget: 0,
+        average_success_rate: 0,
+      };
+    }
+
+    return {
+      sector,
+      projects,
+      total_projects: projects.length,
+      average_budget: average(projects.map((p) => p.budget)),
+      average_success_rate: average(
+        projects.map((p) => p.overall_success_score),
+      ),
+    };
   }
 }
