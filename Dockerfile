@@ -44,15 +44,28 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 
+# Copy seed script for sections
+COPY --from=builder /app/prisma/seed-sections.ts ./prisma/seed-sections.ts
+
 # Copy built application
 COPY --from=builder /app/dist ./dist
 
 # Copy the RAW generated folder (not compiled)
 COPY --from=builder /app/src/generated ./dist/generated
 
+# Copy entrypoint script
+COPY docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh
+
+# Create uploads directory for file storage
+RUN mkdir -p /app/uploads && chmod 755 /app/uploads
+
 ENV NODE_ENV=production
 ENV PORT=4000
 
 EXPOSE 4000
 
-CMD ["node", "dist/main.js"]
+# Define volume for persistent file uploads
+VOLUME ["/app/uploads"]
+
+CMD ["./docker-entrypoint.sh"]
