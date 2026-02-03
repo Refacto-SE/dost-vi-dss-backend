@@ -8,7 +8,6 @@ import {
   ProjectRepository,
   ProponentRepository,
   ProjectSectionRepository,
-  ProjectFileRepository,
 } from "@/project-proposal/repositories";
 
 // Import validators
@@ -19,7 +18,6 @@ import {
   ProjectCreationService,
   ProponentManagementService,
   ProjectUpdateService,
-  ProjectFileValidationService,
 } from "@/project-proposal/services";
 
 @Module({
@@ -30,7 +28,6 @@ import {
     ProjectRepository,
     ProponentRepository,
     ProjectSectionRepository,
-    ProjectFileRepository,
 
     // Validators
     ProjectValidator,
@@ -39,7 +36,6 @@ import {
     ProjectCreationService,
     ProponentManagementService,
     ProjectUpdateService,
-    ProjectFileValidationService,
 
     // Main service
     ProjectProposalService,

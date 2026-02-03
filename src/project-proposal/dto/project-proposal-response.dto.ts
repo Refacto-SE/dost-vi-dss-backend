@@ -34,30 +34,12 @@ export class ProjectProposalResponseDto {
   created_at!: Date;
 
   @ApiProperty({
-    description: "ML-generated summary of success prediction",
-    example: "High success probability with strong fundamentals",
-    nullable: true,
-    required: false,
-  })
-  prediction_summary?: string | null;
-
-  @ApiProperty({
-    description: "Overall success score from ML evaluation (0-100)",
-    example: 78.5,
-    minimum: 0,
-    maximum: 100,
-    nullable: true,
-    required: false,
-  })
-  overall_success_score?: number | null;
-
-  @ApiProperty({
     description: "Total project budget in PHP",
-    example: 850000,
+    example: "850000",
     nullable: true,
     required: false,
   })
-  budget?: number | null;
+  budget?: string | null;
 
   @ApiProperty({
     description: "Project duration in months",
