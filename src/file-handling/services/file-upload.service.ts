@@ -63,7 +63,7 @@ export class FileUploadService {
       savedFiles.push(tnaPath);
 
       const proposalRecord: FileResponseDto = {
-        document_type: "PROJECT_PROPOSAL",
+        document_type: DocumentType.PROJECT_PROPOSAL,
         filename: project_proposal.originalname,
         storage_path: proposalPath,
         uploaded_at: new Date(),
@@ -71,7 +71,7 @@ export class FileUploadService {
       };
 
       const tnaRecord: FileResponseDto = {
-        document_type: "TNA",
+        document_type: DocumentType.TNA,
         filename: tna.originalname,
         storage_path: tnaPath,
         uploaded_at: new Date(),

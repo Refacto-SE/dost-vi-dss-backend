@@ -12,6 +12,7 @@ import {
   FileUploadService,
   FileRetrievalService,
   FileDeletionService,
+  FileCleanupService,
 } from "@/file-handling/services";
 
 @Module({
@@ -26,6 +27,7 @@ import {
     FileUploadService,
     FileRetrievalService,
     FileDeletionService,
+    FileCleanupService,
 
     // Main service
     FileHandlingService,
