@@ -34,4 +34,20 @@ export class AnalyticsRepository {
 
     return { total, evaluated, graduated, inProgress };
   }
+
+  async getMonthlySuccessRate(): Promise<
+    {
+      created_at: Date;
+      overall_success_score: number;
+    }[]
+  > {
+    const projects = await this.prisma.project.findMany({
+      select: {
+        created_at: true,
+        overall_success_score: true,
+      },
+    });
+
+    return projects;
+  }
 }

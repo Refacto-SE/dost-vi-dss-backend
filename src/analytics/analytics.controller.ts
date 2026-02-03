@@ -22,4 +22,9 @@ export class AnalyticsController {
   getDashboardStats() {
     return this.analyticsService.getDashboardStats();
   }
+
+  @Get("monthly")
+  getMonthlySuccessRates() {
+    return this.analyticsService.getMonthlySuccessRates();
+  }
 }

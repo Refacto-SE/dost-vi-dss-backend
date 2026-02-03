@@ -1,5 +1,10 @@
 import { ApiProperty } from "@nestjs/swagger";
 
+export class MonthlySuccessRateDto {
+  month!: string;
+  average_success_rate!: number;
+}
+
 export class DashboardStatsDto {
   @ApiProperty({
     description: "Total number of projects in the system",

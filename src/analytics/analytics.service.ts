@@ -16,4 +16,8 @@ export class AnalyticsService {
   async getDashboardStats(): Promise<DashboardStatsDto> {
     return this.dashboardService.getDashboardStats();
   }
+
+  async getMonthlySuccessRates() {
+    return await this.dashboardService.getMonthlySuccessRates();
+  }
 }
