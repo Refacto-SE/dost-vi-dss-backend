@@ -27,6 +27,9 @@ COPY src ./src
 # Build TypeScript (compiles src/ to dist/)
 RUN npm run build
 
+# Compile seed script separately for production use
+RUN npx tsc prisma/seed-sections.ts --outDir dist/prisma --skipLibCheck --esModuleInterop --resolveJsonModule --module commonjs
+
 # Production stage
 FROM node:22-alpine
 
@@ -44,8 +47,8 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 
-# Copy seed script for sections
-COPY --from=builder /app/prisma/seed-sections.ts ./prisma/seed-sections.ts
+# Copy compiled seed script for production
+COPY --from=builder /app/dist/prisma ./dist/prisma
 
 # Copy built application
 COPY --from=builder /app/dist ./dist

@@ -18,6 +18,7 @@
     "db:deploy": "prisma migrate deploy && npm run db:seed:sections",
     "db:seed": "ts-node prisma/seed.ts",
     "db:seed:sections": "ts-node prisma/seed-sections.ts",
+    "db:seed:prod": "node dist/prisma/seed-sections.js",
     "db:seed:full": "ts-node prisma/seed.ts",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",

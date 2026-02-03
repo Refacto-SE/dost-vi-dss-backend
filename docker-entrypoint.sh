@@ -7,9 +7,13 @@ echo "🚀 Starting application deployment..."
 echo "📦 Running database migrations..."
 npx prisma migrate deploy
 
-# Seed sections (static data)
+# Seed sections (static data) - use compiled version in production
 echo "🌱 Seeding sections..."
-npm run db:seed:sections
+if [ -f "dist/prisma/seed-sections.js" ]; then
+  node dist/prisma/seed-sections.js
+else
+  echo "⚠️  Seed script not found, skipping seeding..."
+fi
 
 # Start the application
 echo "✅ Starting NestJS application..."
