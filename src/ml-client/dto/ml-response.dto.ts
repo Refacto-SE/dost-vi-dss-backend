@@ -1,55 +1,183 @@
-/**
- * Response from ML Service after evaluation
- * ML Service extracts ALL data from PDFs (proponent + metadata + evaluation)
- */
+import {
+  IsString,
+  IsNumber,
+  IsArray,
+  ValidateNested,
+  IsEmail,
+  Min,
+  Max,
+  IsIn,
+} from "class-validator";
+import { Type } from "class-transformer";
 
-export interface ExtractedProponent {
-  name: string;
-  email: string;
-  contact_number: string;
-  address: string;
+export class ProponentDto {
+  @IsString()
+  name!: string;
+
+  @IsString()
+  address!: string;
+
+  @IsEmail()
+  email!: string;
+
+  @IsString()
+  contact_number!: string;
 }
 
-export interface ExtractedMetadata {
-  project_title: string;
-  budget: number | null;
-  duration_months: number | null;
-  sector: string | null;
+export class ProjectDto {
+  @IsString()
+  project_title!: string;
+
+  @IsString()
+  budget!: string;
+
+  @IsString()
+  duration!: string;
+
+  @IsString()
+  sector!: string;
 }
 
-export interface SectionEvaluation {
-  section_id: string;
-  section_name: string;
-  success_score: number;
+export class ActionItemDto {
+  @IsString()
+  description!: string;
 
-  explanation: {
-    summary: string;
-    reasoning: string;
-    factors: string[];
-  };
-
-  recommendation: {
-    summary: string;
-    action_items: string[];
-    severity?: "CRITICAL" | "MODERATE" | "MINOR";
-  };
+  @IsNumber()
+  @Min(1)
+  display_order!: number;
 }
 
-export interface ProcessedData {
-  project_proposal_text: string;
-  tna_text: string;
+export class RecommendationDto {
+  @IsString()
+  @IsIn(["Financial", "Technical", "Team", "Market", "Operations"])
+  category!: string;
+
+  @IsString()
+  @IsIn(["High Impact", "Medium Impact", "Low Impact"])
+  impact_level!: string;
+
+  @IsString()
+  title!: string;
+
+  @IsString()
+  description!: string;
+
+  @IsNumber()
+  @Min(1)
+  display_order!: number;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ActionItemDto)
+  action_items!: ActionItemDto[];
 }
 
-export interface MLResponseDto {
-  // Extracted proponent info from PDFs
-  extracted_proponent: ExtractedProponent;
+export class ModelMetadataDto {
+  @IsString()
+  model_name!: string;
 
-  // Extracted project metadata from PDFs
-  extracted_metadata: ExtractedMetadata;
+  @IsString()
+  version_tag!: string;
 
-  // Evaluation results
-  overall_success_score: number;
-  prediction_summary: string;
-  section_evaluations: SectionEvaluation[];
-  processed_data: ProcessedData;
+  @IsString()
+  storage_path!: string;
+}
+
+export class EvaluationExplanationDto {
+  @IsString()
+  reasoning!: string;
+
+  @IsString()
+  key_insights!: string;
+}
+
+export class SectionEvaluationDto {
+  @IsString()
+  @IsIn([
+    "Technical Viability",
+    "Financial Viability",
+    "Market Potential",
+    "Management Capability",
+    "Socio-Economic Impact",
+    "Environmental and Health Impact & Gender Sensitivity",
+  ])
+  section_name!: string;
+
+  @IsString()
+  section_id!: string;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  success_score!: number;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  confidence_score!: number;
+
+  @ValidateNested()
+  @Type(() => EvaluationExplanationDto)
+  explanation!: EvaluationExplanationDto;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => RecommendationDto)
+  recommendations!: RecommendationDto[];
+
+  @ValidateNested()
+  @Type(() => ModelMetadataDto)
+  model_version!: ModelMetadataDto;
+}
+
+export class MetaEvaluationDto {
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  overall_success_rate!: number;
+
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  overall_confidence!: number;
+
+  @IsString()
+  status_label!: string;
+
+  @IsString()
+  recommendationSummary!: string;
+}
+
+export class AnalysisSummaryDto {
+  @IsString()
+  strengths!: string;
+
+  @IsString()
+  areas_for_attention!: string;
+
+  @IsString()
+  market_assessment!: string;
+}
+
+export class MLResponseDto {
+  @ValidateNested()
+  @Type(() => ProponentDto)
+  proponent!: ProponentDto;
+
+  @ValidateNested()
+  @Type(() => ProjectDto)
+  project!: ProjectDto;
+
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => SectionEvaluationDto)
+  sections!: SectionEvaluationDto[];
+
+  @ValidateNested()
+  @Type(() => MetaEvaluationDto)
+  meta_evaluation!: MetaEvaluationDto;
+
+  @ValidateNested()
+  @Type(() => AnalysisSummaryDto)
+  analysis_summary!: AnalysisSummaryDto;
 }
