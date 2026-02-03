@@ -5,6 +5,14 @@ export class MonthlySuccessRateDto {
   average_success_rate!: number;
 }
 
+export class RecentEvaluations {
+  project_title!: string;
+  proponent!: string;
+  created_at!: string;
+  success_rate!: number;
+  evaluation_status!: string;
+}
+
 export class DashboardStatsDto {
   @ApiProperty({
     description: "Total number of projects in the system",

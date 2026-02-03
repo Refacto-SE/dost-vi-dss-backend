@@ -50,4 +50,21 @@ export class AnalyticsRepository {
 
     return projects;
   }
+
+  async getRecentEvaluations() {
+    const projects = await this.prisma.project.findMany({
+      select: {
+        project_title: true,
+        created_at: true,
+        overall_success_score: true,
+        proponent: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+
+    return projects;
+  }
 }

@@ -27,4 +27,9 @@ export class AnalyticsController {
   getMonthlySuccessRates() {
     return this.analyticsService.getMonthlySuccessRates();
   }
+
+  @Get("recent")
+  getRecentEvaluations() {
+    return this.analyticsService.getRecentEvaluations();
+  }
 }

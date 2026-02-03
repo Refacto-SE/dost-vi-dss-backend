@@ -20,4 +20,8 @@ export class AnalyticsService {
   async getMonthlySuccessRates() {
     return await this.dashboardService.getMonthlySuccessRates();
   }
+
+  async getRecentEvaluations() {
+    return await this.dashboardService.getRecentEvaluations();
+  }
 }
