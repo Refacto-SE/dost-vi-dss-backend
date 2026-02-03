@@ -9,79 +9,41 @@ import { ResponseMessage } from "@/common/decorators/response-message.decorator"
 
 @ApiTags("evaluation")
 @ApiBearerAuth("JWT-auth")
-@Controller({ path: "projects/:projectId", version: "1" })
+@Controller({ path: "", version: "1" })
 @Roles("EVALUATOR", "ADMIN")
 export class EvaluationController {
   constructor(private readonly evaluationService: EvaluationService) {}
 
   /**
-   * POST /projects/:projectId/evaluate
-   * Start evaluation for a project (triggered after file uploads)
+   * POST /evaluate
+   * Start evaluation for a project (triggered after file uploads).
+   * Returns simple status message indicating evaluation completion.
    */
   @Post("evaluate")
   @EvaluationDocs.evaluate()
   @ResponseMessage("Project evaluation completed successfully")
-  evaluateProject(
-    @Param("projectId") projectId: string,
+  async evaluateProject(
     @Body("evaluator_id") evaluator_id: string,
+    @Body("proposal_storage_path") proposal_storage_path: string,
+    @Body("tna_storage_path") tna_storage_path: string,
   ) {
-    return this.evaluationService.evaluateProject({
-      project_id: projectId,
+    return await this.evaluationService.evaluateProject({
       evaluator_id,
+      proposal_storage_path,
+      tna_storage_path,
     });
   }
 
   /**
-   * GET /projects/:projectId/evaluation
-   * Get latest evaluation for a project
+   * GET /evaluation/:projectId
+   * Get complete evaluation results for a project.
+   * Retrieves all stored evaluation data from database.
    */
-  @Get("evaluation")
+  @Get("evaluation/:projectId")
   @EvaluationDocs.getLatest()
   @ResponseMessage("Evaluation results retrieved successfully")
-  getEvaluation(@Param("projectId") projectId: string) {
+  async getEvaluation(@Param("projectId") projectId: string) {
     return this.evaluationService.getEvaluatedProject(projectId);
-  }
-
-  /**
-   * GET /projects/:projectId/evaluations
-   * Get all evaluations for a project (history)
-   */
-  @Get("evaluations")
-  @EvaluationDocs.getHistory()
-  @ResponseMessage("Evaluation history retrieved successfully")
-  getEvaluationHistory(@Param("projectId") _projectId: string) {
-    // TODO: Implement evaluation history
-    return { message: "Evaluation history endpoint" };
-  }
-
-  /**
-   * POST /projects/:projectId/evaluation/feedback
-   * Submit feedback on evaluation (prediction + recommendation)
-   */
-  @Post("evaluation/feedback")
-  @EvaluationDocs.submitFeedback()
-  @ResponseMessage("Feedback submitted successfully")
-  addEvaluationFeedback(
-    @Param("projectId") projectId: string,
-    @Body()
-    feedback: {
-      feedback_type: "prediction" | "recommendation";
-      is_accurate?: boolean;
-      is_helpful?: boolean;
-      comment?: string;
-    },
-  ) {
-    if (feedback.feedback_type === "prediction") {
-      return this.evaluationService.addPredictionFeedback(projectId, {
-        is_accurate: feedback.is_accurate || false,
-        comment: feedback.comment,
-      });
-    } else {
-      return this.evaluationService.addRecommendationFeedback(projectId, {
-        is_helpful: feedback.is_helpful || false,
-        comment: feedback.comment,
-      });
-    }
   }
 }
 
