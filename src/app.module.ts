@@ -17,6 +17,7 @@ import { RolesGuard } from "@/auth/guards/roles.guard";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { TransformResponseInterceptor } from "@/common/interceptors/transform-response.interceptor";
 import { HttpExceptionFilter } from "@/common/filters/http-exception.filter";
+import { ScheduleModule } from "@nestjs/schedule";
 
 @Module({
   imports: [
@@ -25,6 +26,9 @@ import { HttpExceptionFilter } from "@/common/filters/http-exception.filter";
       isGlobal: true,
       expandVariables: true,
     }),
+
+    ScheduleModule.forRoot(),
+
     // Rate Limiting Configuration
     ThrottlerModule.forRoot([
       {
@@ -77,10 +81,7 @@ import { HttpExceptionFilter } from "@/common/filters/http-exception.filter";
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    // Apply correlation ID middleware first (for all routes)
     consumer.apply(CorrelationIdMiddleware).forRoutes("*");
-
-    // Apply request logging middleware
     consumer.apply(logger).forRoutes("*");
   }
 }
