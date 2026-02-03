@@ -27,10 +27,9 @@ export async function seedProjects(
       proponent_id: proponents.techInnovations.id,
       project_title: "AI-Powered Agricultural Monitoring System",
       status: "INPROGRESS",
-      budget: 750000,
-      duration_months: 18,
+      budget: "750000",
+      duration: "18",
       sector: "Agriculture",
-      overall_success_score: 0,
     },
   });
 
@@ -63,12 +62,9 @@ export async function seedProjects(
       proponent_id: proponents.greenEnergy.id,
       project_title: "Solar-Powered Community Water System",
       status: "INPROGRESS",
-      budget: 1200000,
-      duration_months: 24,
+      budget: "1200000",
+      duration: "24",
       sector: "Renewable Energy",
-      overall_success_score: 78.5,
-      prediction_summary:
-        "Project shows strong potential with solid technical foundation and adequate financial backing. Recommended for approval with minor adjustments to timeline.",
     },
   });
 
