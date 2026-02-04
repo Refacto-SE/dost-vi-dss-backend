@@ -18,7 +18,7 @@ export async function cleanupSeedData(tx: TransactionClient): Promise<void> {
         include: {
           evaluations: {
             include: {
-              explanations: true,
+              explanation: true,
               recommendations: true,
             },
           },

@@ -4,22 +4,22 @@ Quick navigation to organized instruction guides.
 
 ## 📖 Documentation
 
-| Guide                                           | Purpose                                                         |
-| ----------------------------------------------- | --------------------------------------------------------------- |
-| [ARCHITECTURE.md](instructions/ARCHITECTURE.md) | System design, tech stack, service entry points, request flow   |
-| [MODULES.md](instructions/MODULES.md)           | Per-module breakdown (auth, project-proposal, evaluation, etc.) |
-| [DATABASE.md](instructions/DATABASE.md)         | Prisma schema, migrations, common patterns                      |
-| [CONVENTIONS.md](instructions/CONVENTIONS.md)   | Code style, DTO placement, error handling, logging              |
-| [API-ROUTES.md](instructions/API-ROUTES.md)     | Complete endpoint list with request/response examples           |
-| [COMMON-TASKS.md](instructions/COMMON-TASKS.md) | How-to guides (create feature, add field, test, etc.)           |
-| [ENVIRONMENT.md](instructions/ENVIRONMENT.md)   | Env vars, secrets, config, performance tuning                   |
+| Guide                                           | Purpose                                                |
+| ----------------------------------------------- | ------------------------------------------------------ |
+| [ARCHITECTURE.md](instructions/ARCHITECTURE.md) | Tech stack, request flow, module structure             |
+| [MODULES.md](instructions/MODULES.md)           | Per-module breakdown (auth, project, evaluation, etc.) |
+| [DATABASE.md](instructions/DATABASE.md)         | Schema, enums, migrations, common patterns             |
+| [CONVENTIONS.md](instructions/CONVENTIONS.md)   | Code style, DTOs, error handling, logging              |
+| [API.md](instructions/API.md)                   | All endpoints with complete flow examples              |
+| [COMMON-TASKS.md](instructions/COMMON-TASKS.md) | How-to guides (create feature, add field, etc.)        |
+| [ENVIRONMENT.md](instructions/ENVIRONMENT.md)   | Env vars, config, file storage                         |
 
 ## ⚡ Quick Facts
 
 - **Framework:** NestJS v11 + TypeScript
 - **Database:** PostgreSQL via Prisma + PG adapter
 - **Auth:** Passport local + JWT (users in-memory)
-- **File Storage:** Local `/uploads` folder
+- **File Storage:** Local `/uploads` folder (temporary)
 - **ML Service:** External endpoint (mock fallback in dev)
 - **Global Setup:** ConfigModule + ValidationPipe (whitelist mode) in `main.ts`
 
@@ -75,4 +75,4 @@ npm run db:generate        # Regenerate Prisma client
 - ML service failures return mocks in dev, throw in production
 - Generated Prisma client must never be edited manually
 - Always regenerate after schema changes: `npm run db:migrate`
-- File storage is local `/uploads` today; plan to add cloud storage (S3/GCS/etc.) once chosen. Keep storage behind a service/abstraction so the swap is easy.
+- File storage is temporary in `/uploads` (no database storage); files auto-deleted after evaluation

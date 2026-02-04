@@ -22,9 +22,7 @@ export class MLHttpService {
    * Send POST request to ML Service
    */
   async postEvaluationRequest(request: MLRequestDto): Promise<MLResponseDto> {
-    this.logger.log(
-      `Sending evaluation request to ML Service for project ${request.project_id}`,
-    );
+    this.logger.log(`Sending evaluation request to ML Service`);
 
     const response = await fetch(`${this.mlServiceUrl}/api/evaluate`, {
       method: "POST",
@@ -42,9 +40,7 @@ export class MLHttpService {
 
     const result = (await response.json()) as MLResponseDto;
 
-    this.logger.log(
-      `Received evaluation response for project ${request.project_id}`,
-    );
+    this.logger.log(`Received evaluation response from ML Service`);
     return result;
   }
 

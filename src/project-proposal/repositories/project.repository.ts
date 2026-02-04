@@ -1,8 +1,12 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
-import { SearchProjectProposalDto } from "@/project-proposal/dto/search-project-proposal.dto";
-import { FilterProjectProposalDto } from "@/project-proposal/dto/filter-project-proposal.dto";
+import {
+  SearchProjectProposalDto,
+  ProjectDto,
+  UpdateProjectProposalDto,
+  ProjectProposalResponseDto,
+} from "@/project-proposal/dto";
 import { Prisma } from "@/generated/prisma/client";
 
 /**
@@ -16,15 +20,9 @@ export class ProjectRepository {
   /**
    * Create a new project
    */
-  async create(data: {
-    proponent_id: string;
-    project_title: string;
-    status: ProjectStatus;
-    budget: number;
-    duration_months: number;
-    overall_success_score: number;
-  }) {
-    return this.prisma.project.create({
+  async create(data: ProjectDto, tx?: Prisma.TransactionClient) {
+    const client = tx || this.prisma;
+    return client.project.create({
       data,
       include: {
         proponent: true,
@@ -48,13 +46,33 @@ export class ProjectRepository {
             section: true,
           },
         },
-        project_files: {
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+    });
+  }
+
+  /**
+   * Find all projects in minimal format (for dropdowns/lists)
+   * Returns only: id, project_title, proponent_name, created_at
+   */
+  async findManyMinimal(filters?: {
+    status?: ProjectStatus;
+    proponent_id?: string;
+  }) {
+    return this.prisma.project.findMany({
+      where: {
+        ...(filters?.status && { status: filters.status }),
+        ...(filters?.proponent_id && { proponent_id: filters.proponent_id }),
+      },
+      select: {
+        id: true,
+        project_title: true,
+        created_at: true,
+        proponent: {
           select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
+            name: true,
           },
         },
       },
@@ -77,15 +95,6 @@ export class ProjectRepository {
             section: true,
           },
         },
-        project_files: {
-          select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
-          },
-        },
       },
     });
   }
@@ -95,31 +104,13 @@ export class ProjectRepository {
    */
   async update(
     id: string,
-    data: {
-      proponent_id?: string;
-      project_title?: string;
-      status?: ProjectStatus;
-      prediction_summary?: string | null;
-      overall_success_score?: number;
-      budget?: number;
-      duration_months?: number;
-      sector?: string | null;
-    },
-  ) {
+    data: UpdateProjectProposalDto,
+  ): Promise<ProjectProposalResponseDto> {
     return this.prisma.project.update({
       where: { id },
       data,
       include: {
         proponent: true,
-        project_files: {
-          select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
-          },
-        },
       },
     });
   }
@@ -147,15 +138,6 @@ export class ProjectRepository {
           project_sections: {
             include: {
               section: true,
-            },
-          },
-          project_files: {
-            select: {
-              id: true,
-              filename: true,
-              file_type: true,
-              document_type: true,
-              uploaded_at: true,
             },
           },
         },
@@ -206,79 +188,6 @@ export class ProjectRepository {
         project_sections: {
           include: {
             section: true,
-          },
-        },
-        project_files: {
-          select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
-          },
-        },
-      },
-    });
-  }
-  /**
-   * Filter projects by date range, sector, and success rate
-   */
-  async filterProjects(filterParams: FilterProjectProposalDto) {
-    const dateFrom = filterParams.dateFrom
-      ? new Date(new Date(filterParams.dateFrom).setHours(0, 0, 0, 0))
-      : undefined;
-
-    const dateTo = filterParams.dateTo
-      ? new Date(new Date(filterParams.dateTo).setHours(23, 59, 59, 999))
-      : undefined;
-
-    const minSuccess = filterParams.minSuccessRate ?? 0;
-    const maxSuccess = filterParams.maxSuccessRate ?? 100;
-
-    return this.prisma.project.findMany({
-      where: {
-        AND: [
-          dateFrom || dateTo
-            ? {
-                created_at: {
-                  ...(dateFrom ? { gte: dateFrom } : {}),
-                  ...(dateTo ? { lte: dateTo } : {}),
-                },
-              }
-            : {},
-
-          filterParams.sector
-            ? { sector: { equals: filterParams.sector, mode: "insensitive" } }
-            : {},
-
-          filterParams.minSuccessRate !== undefined ||
-          filterParams.maxSuccessRate !== undefined
-            ? {
-                overall_success_score: {
-                  gte: minSuccess,
-                  lte: maxSuccess,
-                },
-              }
-            : {},
-        ],
-      },
-
-      orderBy: { created_at: "desc" },
-
-      include: {
-        proponent: true,
-        project_sections: {
-          include: {
-            section: true,
-          },
-        },
-        project_files: {
-          select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
           },
         },
       },

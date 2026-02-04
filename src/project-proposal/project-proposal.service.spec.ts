@@ -4,14 +4,12 @@ import { PrismaService } from "@/prisma/prisma.service";
 import {
   ProjectRepository,
   ProjectSectionRepository,
-  ProjectFileRepository,
 } from "@/project-proposal/repositories";
 import { ProjectValidator } from "@/project-proposal/validators";
 import {
   ProjectCreationService,
   ProponentManagementService,
   ProjectUpdateService,
-  ProjectFileValidationService,
 } from "@/project-proposal/services";
 
 describe("ProjectProposalService", () => {
@@ -77,10 +75,6 @@ describe("ProjectProposalService", () => {
           useValue: { createMany: jest.fn() },
         },
         {
-          provide: ProjectFileRepository,
-          useValue: { findByProjectIdAndType: jest.fn() },
-        },
-        {
           provide: ProjectValidator,
           useValue: { validateProjectExists: jest.fn() },
         },
@@ -98,10 +92,6 @@ describe("ProjectProposalService", () => {
         {
           provide: ProjectUpdateService,
           useValue: { updateProject: jest.fn() },
-        },
-        {
-          provide: ProjectFileValidationService,
-          useValue: { hasRequiredFiles: jest.fn() },
         },
       ],
     }).compile();

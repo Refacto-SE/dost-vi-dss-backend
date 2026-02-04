@@ -10,12 +10,15 @@ import { ProjectProposalModule } from "@/project-proposal/project-proposal.modul
 import { FileHandlingModule } from "@/file-handling/file-handling.module";
 import { MLClientModule } from "@/ml-client/ml-client.module";
 
-// Import repositories
+// Import project-proposal repositories (used by services)
+import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
+import { ProponentRepository } from "@/project-proposal/repositories/proponent.repository";
+
+// Import evaluation repositories (only the ones actually used)
 import {
-  EvaluationRepository,
-  ExplanationRepository,
-  RecommendationRepository,
-  ModelVersionRepository,
+  MetaEvaluationRepository,
+  ProjectSectionRepository,
+  EvaluationAggregateRepository,
   TrainingDataRepository,
 } from "@/evaluation/repositories";
 
@@ -25,10 +28,10 @@ import { EvaluationPrerequisitesValidator } from "@/evaluation/validators";
 // Import services
 import {
   EvaluationStorageService,
-  TrainingDataService,
   EvaluatedProjectQueryService,
   FeedbackService,
   ProjectStatusService,
+  TrainingDataService,
 } from "@/evaluation/services";
 
 @Module({
@@ -41,22 +44,25 @@ import {
   ],
   controllers: [EvaluationController, HealthController],
   providers: [
-    // Repositories
-    EvaluationRepository,
-    ExplanationRepository,
-    RecommendationRepository,
-    ModelVersionRepository,
-    TrainingDataRepository,
+    // Project-Proposal Repositories
+    ProjectRepository,
+    ProponentRepository,
+
+    // Evaluation Repositories
+    MetaEvaluationRepository, // Used by query service
+    ProjectSectionRepository, // Used by query service
+    EvaluationAggregateRepository, // Used by storage service
+    TrainingDataRepository, // Used by training data service
 
     // Validators
     EvaluationPrerequisitesValidator,
 
     // Services
     EvaluationStorageService,
-    TrainingDataService,
     EvaluatedProjectQueryService,
     FeedbackService,
     ProjectStatusService,
+    TrainingDataService,
 
     // Main service
     EvaluationService,
