@@ -13,6 +13,10 @@ export class RecentEvaluations {
   evaluation_status!: string;
 }
 
+export class MonthlyUpdates {
+  success_rate_change!: number | null;
+  projects_added!: number;
+}
 export class DashboardStatsDto {
   @ApiProperty({
     description: "Total number of projects in the system",

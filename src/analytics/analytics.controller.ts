@@ -32,4 +32,9 @@ export class AnalyticsController {
   getRecentEvaluations() {
     return this.analyticsService.getRecentEvaluations();
   }
+
+  @Get("updates")
+  getMonthlyUpdates() {
+    return this.analyticsService.getMonthlyUpdates();
+  }
 }

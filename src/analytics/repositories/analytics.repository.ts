@@ -67,4 +67,15 @@ export class AnalyticsRepository {
 
     return projects;
   }
+
+  async getMonthlyUpdates() {
+    const updates = await this.prisma.project.findMany({
+      select: {
+        overall_success_score: true,
+        created_at: true,
+      },
+    });
+
+    return updates;
+  }
 }

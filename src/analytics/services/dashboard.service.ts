@@ -3,6 +3,7 @@ import { AnalyticsRepository } from "@/analytics/repositories";
 import {
   DashboardStatsDto,
   MonthlySuccessRateDto,
+  MonthlyUpdates,
   RecentEvaluations,
 } from "@/analytics/dto/dashboard-stats.dto";
 
@@ -89,5 +90,52 @@ export class DashboardService {
     );
 
     return recentEvaluations;
+  }
+
+  async getMonthlyUpdates(): Promise<MonthlyUpdates> {
+    const average = (arr: number[]) =>
+      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+
+    const updates = await this.repo.getMonthlyUpdates();
+
+    const now = new Date();
+    const currentMonth = now.getMonth();
+    const currentYear = now.getFullYear();
+
+    const previousMonthDate = new Date(currentYear, currentMonth - 1, 1);
+    const previousMonth = previousMonthDate.getMonth();
+    const previousYear = previousMonthDate.getFullYear();
+
+    const currentMonthScores: number[] = [];
+    const previousMonthScores: number[] = [];
+
+    updates.forEach((update) => {
+      const d = new Date(update.created_at);
+
+      if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
+        currentMonthScores.push(update.overall_success_score);
+      }
+
+      if (d.getMonth() === previousMonth && d.getFullYear() === previousYear) {
+        previousMonthScores.push(update.overall_success_score);
+      }
+    });
+
+    if (previousMonthScores.length === 0 || currentMonthScores.length === 0) {
+      return {
+        success_rate_change: null,
+        projects_added: currentMonthScores.length,
+      };
+    }
+
+    const currentAvg = average(currentMonthScores);
+    const previousAvg = average(previousMonthScores);
+
+    const percentChange = ((currentAvg - previousAvg) / previousAvg) * 100;
+
+    return {
+      success_rate_change: percentChange,
+      projects_added: currentMonthScores.length,
+    };
   }
 }

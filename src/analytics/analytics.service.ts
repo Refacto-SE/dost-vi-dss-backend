@@ -24,4 +24,8 @@ export class AnalyticsService {
   async getRecentEvaluations() {
     return await this.dashboardService.getRecentEvaluations();
   }
+
+  async getMonthlyUpdates() {
+    return await this.dashboardService.getMonthlyUpdates();
+  }
 }
