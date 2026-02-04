@@ -16,7 +16,7 @@ export async function seedSections(tx: TransactionClient): Promise<{
     update: {},
     create: {
       id: "550e8400-e29b-41d4-a716-446655440001",
-      name: "Technical Readiness",
+      name: "Technical Viability",
       description:
         "Evaluates technical feasibility, innovation level, and implementation readiness of the proposed project",
       display_order: 1,
@@ -28,7 +28,7 @@ export async function seedSections(tx: TransactionClient): Promise<{
     update: {},
     create: {
       id: "550e8400-e29b-41d4-a716-446655440002",
-      name: "Financial Capacity",
+      name: "Financial Viability",
       description:
         "Assesses budget adequacy, financial sustainability, and resource allocation efficiency",
       display_order: 2,
@@ -40,9 +40,9 @@ export async function seedSections(tx: TransactionClient): Promise<{
     update: {},
     create: {
       id: "550e8400-e29b-41d4-a716-446655440003",
-      name: "Organizational Readiness",
+      name: "Market Potential",
       description:
-        "Reviews organizational structure, team expertise, and management capabilities",
+        "Analyzes market opportunity, competitive landscape, and commercialization potential",
       display_order: 3,
     },
   });

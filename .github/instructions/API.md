@@ -36,22 +36,25 @@ POST /files/upload
 Content-Type: multipart/form-data
 
 Fields:
-  project_proposal: File (PDF/DOCX, ≤10MB)
-  tna: File (PDF/DOCX, ≤10MB)
+  project_proposal: File (PDF/DOCX, ≤35MB)
+  tna: File (PDF/DOCX, ≤35MB)
 
 Response:
 [
   {
     document_type: "PROJECT_PROPOSAL",
-    storage_path: "/uploads/timestamp_proposal.pdf",
+    file_token: "PROJECT_PROPOSAL_1738512000000_proposal.pdf",
     ...
   },
   {
     document_type: "TNA",
-    storage_path: "/uploads/timestamp_tna.pdf",
+    file_token: "TNA_1738512000000_tna.pdf",
     ...
   }
 ]
+
+Note: file_token is an opaque server-generated identifier used for subsequent operations.
+Server validates tokens to prevent path traversal attacks.
 ```
 
 ### 2. Trigger Evaluation
@@ -60,8 +63,8 @@ Response:
 POST /evaluate
 Body: {
   evaluator_id: "uuid",
-  proposal_storage_path: "/uploads/...",
-  tna_storage_path: "/uploads/..."
+  proposal_file_token: "PROJECT_PROPOSAL_1738512000000_proposal.pdf",
+  tna_file_token: "TNA_1738512000000_tna.pdf"
 }
 
 Response: {
@@ -71,14 +74,21 @@ Response: {
 
 Backend:
 - Validates evaluator
-- Reads files from storage
+- Validates file tokens and resolves to safe paths within uploads directory
+- Reads files from validated storage locations
 - Calls ML service with base64 content
 - Stores complete results in transaction:
   * Proponent, Project
   * MetaEvaluation, AnalysisSummary, AISummary
   * Per section: Evaluation, Explanation, Recommendation, ActionItems
-- Deletes temporary files
+- Deletes temporary files using validated tokens
 - Returns projectId
+
+Security:
+- File tokens are validated server-side to ensure they:
+  1. Don't contain path separators (/, \, ..)
+  2. Resolve to paths within the uploads directory only
+  3. Cannot be used for path traversal attacks
 ```
 
 ### 3. Get Results

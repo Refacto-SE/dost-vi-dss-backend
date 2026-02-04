@@ -7,9 +7,9 @@ export class CreateEvaluationDto {
 
   @IsString()
   @IsNotEmpty()
-  proposal_storage_path!: string;
+  proposal_file_token!: string;
 
   @IsString()
   @IsNotEmpty()
-  tna_storage_path!: string;
+  tna_file_token!: string;
 }

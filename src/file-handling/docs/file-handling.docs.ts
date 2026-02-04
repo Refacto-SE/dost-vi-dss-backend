@@ -6,7 +6,6 @@ import {
   ApiBody,
 } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
-import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
 
 /**
  * Swagger documentation for File Handling endpoints
@@ -21,7 +20,7 @@ export class FileHandlingDocs {
       ApiOperation({
         summary: "Upload project files",
         description:
-          "Upload TNA and Project Proposal documents. Accepts PDF or DOCX files up to 10MB each. Both files are required. Returns array with both uploaded file metadata.",
+          "Upload TNA and Project Proposal documents. Accepts PDF or DOCX files up to 35MB each. Both files are required. Returns array with both uploaded file metadata.",
       }),
       ApiConsumes("multipart/form-data"),
       ApiBody({
@@ -32,46 +31,75 @@ export class FileHandlingDocs {
             project_proposal: {
               type: "string",
               format: "binary",
-              description: "Project proposal file (PDF or DOCX, max 10MB)",
+              description: "Project proposal file (PDF or DOCX, max 35MB)",
             },
             tna: {
               type: "string",
               format: "binary",
-              description: "TNA file (PDF or DOCX, max 10MB)",
+              description: "TNA file (PDF or DOCX, max 35MB)",
             },
           },
         },
       }),
-      CommonDocs.paginatedResponse(
-        FileResponseDto,
-        "Files uploaded successfully",
-        "/api/v1/files/upload",
-        "Returns array with both uploaded files information",
-        [
-          {
-            document_type: "PROJECT_PROPOSAL",
-            filename: "proposal.pdf",
-            storage_path: "/uploads/1738512000000_proposal.pdf",
-            uploaded_at: "2026-02-02T10:00:00.000Z",
-            file_type: "PDF",
+      ApiResponse({
+        status: 201,
+        description: "Files uploaded successfully",
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 201 },
+            data: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  document_type: {
+                    type: "string",
+                    example: "PROJECT_PROPOSAL",
+                  },
+                  filename: { type: "string", example: "proposal.pdf" },
+                  file_token: {
+                    type: "string",
+                    example: "PROJECT_PROPOSAL_1738512000000_proposal.pdf",
+                  },
+                  uploaded_at: {
+                    type: "string",
+                    example: "2026-02-02T10:00:00.000Z",
+                  },
+                  file_type: { type: "string", example: "PDF" },
+                },
+              },
+              example: [
+                {
+                  document_type: "PROJECT_PROPOSAL",
+                  filename: "proposal.pdf",
+                  file_token: "PROJECT_PROPOSAL_1738512000000_proposal.pdf",
+                  uploaded_at: "2026-02-02T10:00:00.000Z",
+                  file_type: "PDF",
+                },
+                {
+                  document_type: "TNA",
+                  filename: "tna.pdf",
+                  file_token: "TNA_1738512000000_tna.pdf",
+                  uploaded_at: "2026-02-02T10:00:00.000Z",
+                  file_type: "PDF",
+                },
+              ],
+            },
+            timestamp: { type: "string", example: "2026-02-03T10:00:00.000Z" },
+            path: { type: "string", example: "/api/v1/files/upload" },
           },
-          {
-            document_type: "TNA",
-            filename: "tna.pdf",
-            storage_path: "/uploads/1738512000000_tna.pdf",
-            uploaded_at: "2026-02-02T10:00:00.000Z",
-            file_type: "PDF",
-          },
-        ],
-      ),
+        },
+      }),
       ApiResponse({
         status: 400,
-        description: "Invalid file type or size exceeds 10MB limit",
+        description: "Invalid file type or size exceeds 35MB limit",
         schema: {
           example: {
             success: false,
             statusCode: 400,
-            message: "File size exceeds 10MB limit",
+            message: "File size exceeds 35MB limit",
             timestamp: "2026-02-03T10:00:00.000Z",
             path: "/api/v1/files/upload",
             correlationId: "550e8400-e29b-41d4-a716-446655440000",
@@ -110,7 +138,7 @@ export class FileHandlingDocs {
         },
       }),
       CommonDocs.badRequestResponse(
-        "Invalid file type or size exceeds 10MB",
+        "Invalid file type or size exceeds 35MB",
         "/api/v1/files/upload",
       ),
       CommonDocs.unauthorizedResponse("/api/v1/files/upload"),

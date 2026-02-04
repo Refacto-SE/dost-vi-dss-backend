@@ -16,16 +16,12 @@ export class EvaluationDocs {
       ApiOperation({
         summary: "Trigger ML evaluation",
         description:
-          "Start ML-powered evaluation workflow. Requires storage paths for PROJECT_PROPOSAL and TNA files from previous upload. ML service extracts proponent/project data, analyzes content, and generates success scores, explanations, and recommendations for each section. Creates complete evaluation record in database.",
+          "Start ML-powered evaluation workflow. Requires file tokens for PROJECT_PROPOSAL and TNA files from previous upload. ML service extracts proponent/project data, analyzes content, and generates success scores, explanations, and recommendations for each section. Creates complete evaluation record in database. File tokens are validated server-side to prevent path traversal.",
       }),
       ApiBody({
         schema: {
           type: "object",
-          required: [
-            "evaluator_id",
-            "proposal_storage_path",
-            "tna_storage_path",
-          ],
+          required: ["evaluator_id", "proposal_file_token", "tna_file_token"],
           properties: {
             evaluator_id: {
               type: "string",
@@ -33,15 +29,17 @@ export class EvaluationDocs {
               description: "UUID of the user performing the evaluation",
               example: "660e8400-e29b-41d4-a716-446655440001",
             },
-            proposal_storage_path: {
+            proposal_file_token: {
               type: "string",
-              description: "Storage path of the uploaded project proposal file",
-              example: "/uploads/1738512000000_proposal.pdf",
+              description:
+                "Opaque file token of the uploaded project proposal (from /files/upload)",
+              example: "PROJECT_PROPOSAL_1738512000000_proposal.pdf",
             },
-            tna_storage_path: {
+            tna_file_token: {
               type: "string",
-              description: "Storage path of the uploaded TNA file",
-              example: "/uploads/1738512000000_tna.pdf",
+              description:
+                "Opaque file token of the uploaded TNA file (from /files/upload)",
+              example: "TNA_1738512000000_tna.pdf",
             },
           },
         },
@@ -50,8 +48,9 @@ export class EvaluationDocs {
             summary: "Complete evaluation request",
             value: {
               evaluator_id: "660e8400-e29b-41d4-a716-446655440001",
-              proposal_storage_path: "/uploads/1738512000000_proposal.pdf",
-              tna_storage_path: "/uploads/1738512000000_tna.pdf",
+              proposal_file_token:
+                "PROJECT_PROPOSAL_1738512000000_proposal.pdf",
+              tna_file_token: "TNA_1738512000000_tna.pdf",
             },
           },
         },

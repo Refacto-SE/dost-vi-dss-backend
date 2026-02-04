@@ -1,7 +1,7 @@
 import { PartialType } from "@nestjs/mapped-types";
 import { CreateProjectProposalDto } from "@/project-proposal/dto";
 import { IsString, IsOptional, IsEnum } from "class-validator";
-import { ProjectStatus } from "src/generated/prisma/enums";
+import { ProjectStatus } from "@/generated/prisma/enums";
 
 export class UpdateProjectProposalDto extends PartialType(
   CreateProjectProposalDto,

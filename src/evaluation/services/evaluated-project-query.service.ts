@@ -11,6 +11,50 @@ import {
 import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
 
 /**
+ * Type definitions for evaluation query results
+ */
+interface EvaluationData {
+  id: string;
+  success_score: number;
+  confidence_score: number;
+  explanation: {
+    id: string;
+    reasoning: string;
+    key_insights: string;
+  } | null;
+  recommendations: {
+    id: string;
+    category: string;
+    impact_level: string;
+    title: string;
+    description: string;
+    display_order: number;
+    action_items: Array<{
+      description: string;
+      display_order: number;
+    }>;
+  } | null;
+  model_version: {
+    model_name: string;
+    version_tag: string;
+    storage_path: string;
+  };
+  evaluator: {
+    id: string;
+    name: string;
+    email: string;
+  };
+  evaluated_at: Date;
+}
+
+interface ProjectSectionWithEvaluation {
+  evaluations: EvaluationData[];
+  section: {
+    name: string;
+  };
+}
+
+/**
  * Service for querying evaluated projects.
  * Uses repositories to retrieve evaluation data instead of direct Prisma calls.
  */
@@ -57,8 +101,8 @@ export class EvaluatedProjectQueryService {
     // Build section results
     const sectionResults = this.buildSectionResults(projectSections);
 
-    // Get the latest evaluation for evaluator info
-    const latestEval = projectSections[0]?.evaluations[0];
+    // Get evaluator info from any section (all sections have the same evaluator for a project)
+    const evaluation = projectSections[0]?.evaluations[0];
 
     const dto: EvaluationResponseDto = {
       project_id: project.id,
@@ -68,9 +112,9 @@ export class EvaluatedProjectQueryService {
       sector: project.sector,
       evaluated_at: metaEvaluation.evaluated_at,
       evaluator: {
-        id: latestEval?.evaluator.id || "",
-        name: latestEval?.evaluator.name || "",
-        email: latestEval?.evaluator.email || "",
+        id: evaluation?.evaluator.id || "",
+        name: evaluation?.evaluator.name || "",
+        email: evaluation?.evaluator.email || "",
       },
       proponent: {
         id: project.proponent.id,
@@ -103,43 +147,13 @@ export class EvaluatedProjectQueryService {
   /**
    * Build section results from project sections with evaluations.
    * Maps database structure to response DTO format with full details.
+   * Note: Each project section has exactly one evaluation (no re-evaluations).
    */
-  private buildSectionResults(
-    projectSections: Array<{
-      evaluations: Array<{
-        id: string;
-        success_score: number;
-        confidence_score: number;
-        explanation: {
-          id: string;
-          reasoning: string;
-          key_insights: string;
-        } | null;
-        recommendations: {
-          id: string;
-          category: string;
-          impact_level: string;
-          title: string;
-          description: string;
-          display_order: number;
-          action_items: Array<{
-            description: string;
-            display_order: number;
-          }>;
-        } | null;
-        model_version: {
-          model_name: string;
-          version_tag: string;
-          storage_path: string;
-        };
-      }>;
-      section: { name: string };
-    }>,
-  ) {
+  private buildSectionResults(projectSections: ProjectSectionWithEvaluation[]) {
     return projectSections
       .filter((ps) => ps.evaluations.length > 0)
       .map((ps) => {
-        const evalData = ps.evaluations[0]; // Most recent evaluation
+        const evalData = ps.evaluations[0]; // Single evaluation per section
         const explanation = evalData.explanation;
         const recommendation = evalData.recommendations;
         const modelVersion = evalData.model_version;

@@ -11,14 +11,17 @@ export class FileDeletionService {
 
   /**
    * Delete a file
+   * @param fileToken - Opaque file token (filename only, no paths)
    */
-  async deleteFile(storagePath: string): Promise<{ message: string }> {
+  async deleteFile(fileToken: string): Promise<{ message: string }> {
     try {
-      await this.storage.deleteFile(storagePath);
-    } catch {
-      console.warn(`Failed to delete file from storage: ${storagePath}`);
+      // Validate token and resolve to safe path within uploads directory
+      const safePath = this.storage.validateAndResolvePath(fileToken);
+      await this.storage.deleteFile(safePath);
+    } catch (error) {
+      console.warn(`Failed to delete file: ${fileToken}`, error);
     }
 
-    return { message: `File ${storagePath} successfully deleted` };
+    return { message: `File ${fileToken} successfully deleted` };
   }
 }

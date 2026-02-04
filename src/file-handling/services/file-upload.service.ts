@@ -65,7 +65,7 @@ export class FileUploadService {
       const proposalRecord: FileResponseDto = {
         document_type: DocumentType.PROJECT_PROPOSAL,
         filename: project_proposal.originalname,
-        storage_path: proposalPath,
+        file_token: proposalFileName, // Return only the filename token, not absolute path
         uploaded_at: new Date(),
         file_type: proposalType,
       };
@@ -73,7 +73,7 @@ export class FileUploadService {
       const tnaRecord: FileResponseDto = {
         document_type: DocumentType.TNA,
         filename: tna.originalname,
-        storage_path: tnaPath,
+        file_token: tnaFilename, // Return only the filename token, not absolute path
         uploaded_at: new Date(),
         file_type: tnaFileType,
       };

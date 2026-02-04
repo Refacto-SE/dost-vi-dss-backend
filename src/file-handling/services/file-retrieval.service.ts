@@ -11,13 +11,16 @@ export class FileRetrievalService {
 
   /**
    * Get file content as Buffer (for ML Service)
+   * @param fileToken - Opaque file token (filename only, no paths)
    */
-  async getFileContent(storagePath: string): Promise<Buffer> {
+  async getFileContent(fileToken: string): Promise<Buffer> {
     try {
-      return await this.storage.readFile(storagePath);
+      // Validate token and resolve to safe path within uploads directory
+      const safePath = this.storage.validateAndResolvePath(fileToken);
+      return await this.storage.readFile(safePath);
     } catch {
       throw new NotFoundException(
-        `File content not found at path: ${storagePath}`,
+        `File not found or invalid token: ${fileToken}`,
       );
     }
   }

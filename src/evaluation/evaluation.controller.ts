@@ -24,13 +24,13 @@ export class EvaluationController {
   @ResponseMessage("Project evaluation completed successfully")
   async evaluateProject(
     @Body("evaluator_id") evaluator_id: string,
-    @Body("proposal_storage_path") proposal_storage_path: string,
-    @Body("tna_storage_path") tna_storage_path: string,
+    @Body("proposal_file_token") proposal_file_token: string,
+    @Body("tna_file_token") tna_file_token: string,
   ) {
     return await this.evaluationService.evaluateProject({
       evaluator_id,
-      proposal_storage_path,
-      tna_storage_path,
+      proposal_file_token,
+      tna_file_token,
     });
   }
 

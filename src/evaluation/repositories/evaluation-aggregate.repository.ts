@@ -136,12 +136,13 @@ export class EvaluationAggregateRepository {
           },
         });
 
-        // Create all action items from all recommendations
+        // Create all action items from all recommendations with correct global ordering
+        let globalOrder = 1;
         const allActionItems = sectionData.recommendations.flatMap((rec) =>
-          rec.action_items.map((item, index) => ({
+          rec.action_items.map((item) => ({
             recommendation_id: recommendation.id,
             description: item.description,
-            display_order: item.display_order + index,
+            display_order: globalOrder++,
           })),
         );
 

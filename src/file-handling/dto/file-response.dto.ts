@@ -16,10 +16,10 @@ export class FileResponseDto {
   filename!: string;
 
   @ApiProperty({
-    description: "Internal storage path",
-    example: "/uploads/1738512000000_proposal.pdf",
+    description: "Opaque file token for subsequent operations",
+    example: "PROJECT_PROPOSAL_1738512000000_proposal.pdf",
   })
-  storage_path!: string;
+  file_token!: string;
 
   @ApiProperty({
     description: "Timestamp when file was uploaded",

@@ -44,6 +44,38 @@ export class FileStorageService {
   }
 
   /**
+   * Validate and resolve a file token to a safe storage path.
+   * Prevents path traversal attacks by:
+   * 1. Accepting only tokens (filenames) without directory separators
+   * 2. Resolving the full path and ensuring it stays within uploadDir
+   * 3. Rejecting any attempts to escape the uploads directory
+   */
+  validateAndResolvePath(fileToken: string): string {
+    // Reject tokens containing path separators
+    if (
+      fileToken.includes("/") ||
+      fileToken.includes("\\") ||
+      fileToken.includes("..")
+    ) {
+      throw new Error("Invalid file token: path separators not allowed");
+    }
+
+    // Resolve to absolute path
+    const resolvedPath = path.resolve(this.uploadDir, fileToken);
+    const normalizedUploadDir = path.resolve(this.uploadDir);
+
+    // Ensure resolved path is within uploads directory
+    if (
+      !resolvedPath.startsWith(normalizedUploadDir + path.sep) &&
+      resolvedPath !== normalizedUploadDir
+    ) {
+      throw new Error("Invalid file token: path escapes uploads directory");
+    }
+
+    return resolvedPath;
+  }
+
+  /**
    * Save file to disk
    */
   async saveFile(storagePath: string, buffer: Buffer): Promise<void> {

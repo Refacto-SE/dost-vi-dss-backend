@@ -42,19 +42,18 @@ export class EvaluationService {
   async evaluateProject(
     createDto: CreateEvaluationDto,
   ): Promise<{ message: string; projectId: string }> {
-    const { evaluator_id, proposal_storage_path, tna_storage_path } = createDto;
+    const { evaluator_id, proposal_file_token, tna_file_token } = createDto;
 
     this.logger.log(`Starting evaluation by evaluator: ${evaluator_id}`);
 
     // Step 1: Validate evaluator exists
     await this.validator.validateEvaluatorExists(evaluator_id);
 
-    // Step 2: Retrieve file contents from storage paths
+    // Step 2: Retrieve file contents using secure tokens
     this.logger.log(`Retrieving file contents from storage`);
-    const proposalContent = await this.fileService.getFileContent(
-      proposal_storage_path,
-    );
-    const tnaContent = await this.fileService.getFileContent(tna_storage_path);
+    const proposalContent =
+      await this.fileService.getFileContent(proposal_file_token);
+    const tnaContent = await this.fileService.getFileContent(tna_file_token);
 
     // Step 3: Create ML request and call service
     this.logger.log(`Sending request to ML service`);
@@ -77,8 +76,8 @@ export class EvaluationService {
     // Step 5: Clean up temporary files after successful evaluation
     try {
       this.logger.log(`Cleaning up temporary files`);
-      await this.fileService.deleteFile(proposal_storage_path);
-      await this.fileService.deleteFile(tna_storage_path);
+      await this.fileService.deleteFile(proposal_file_token);
+      await this.fileService.deleteFile(tna_file_token);
       this.logger.log(`Temporary files cleaned up successfully`);
     } catch (error) {
       // Log cleanup failure but don't fail the whole operation

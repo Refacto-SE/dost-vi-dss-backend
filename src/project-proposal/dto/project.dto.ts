@@ -1,5 +1,5 @@
 import { ProjectStatus } from "@/generated/prisma/enums";
-import { IsString, IsUUID } from "class-validator";
+import { IsString, IsUUID, IsEnum } from "class-validator";
 
 export class ProjectDto {
   @IsUUID("4")
@@ -8,7 +8,7 @@ export class ProjectDto {
   @IsString()
   project_title!: string;
 
-  @IsString()
+  @IsEnum(ProjectStatus)
   status!: ProjectStatus;
 
   @IsString()
