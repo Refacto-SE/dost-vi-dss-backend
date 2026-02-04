@@ -92,4 +92,26 @@ export class HealthController {
       };
     }
   }
+
+  /**
+   * GET /health/sections
+   * Dev endpoint: List all sections in the database
+   */
+  @Get("sections")
+  @Public()
+  @ResponseMessage("Sections retrieved successfully")
+  async getSections() {
+    const sections = await this.prisma.section.findMany({
+      select: {
+        id: true,
+        name: true,
+        display_order: true,
+        description: true,
+      },
+      orderBy: {
+        display_order: "asc",
+      },
+    });
+    return sections;
+  }
 }
