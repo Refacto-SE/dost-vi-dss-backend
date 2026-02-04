@@ -27,9 +27,6 @@ COPY src ./src
 # Build TypeScript (compiles src/ to dist/)
 RUN npm run build
 
-# Compile seed script separately for production use
-RUN npx tsc prisma/seed-sections.ts --outDir dist/prisma --skipLibCheck --esModuleInterop --resolveJsonModule --module commonjs
-
 # Production stage
 FROM node:22-alpine
 
@@ -47,18 +44,11 @@ RUN npm ci --omit=dev --ignore-scripts
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 
-# Copy compiled seed script for production
-COPY --from=builder /app/dist/prisma ./dist/prisma
-
 # Copy built application
 COPY --from=builder /app/dist ./dist
 
 # Copy the RAW generated folder (not compiled)
 COPY --from=builder /app/src/generated ./dist/generated
-
-# Copy entrypoint script
-COPY docker-entrypoint.sh ./
-RUN chmod +x docker-entrypoint.sh
 
 # Create uploads directory for file storage
 RUN mkdir -p /app/uploads && chmod 755 /app/uploads
@@ -71,4 +61,5 @@ EXPOSE 4000
 # Define volume for persistent file uploads
 VOLUME ["/app/uploads"]
 
-CMD ["./docker-entrypoint.sh"]
+# Default command - docker-compose will override this with migration + start
+CMD ["node", "dist/main.js"]
