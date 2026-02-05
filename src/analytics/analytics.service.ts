@@ -9,7 +9,10 @@ import { ReportsService } from "@/analytics/services";
  */
 @Injectable()
 export class AnalyticsService {
-  constructor(private dashboardService: DashboardService) {}
+  constructor(
+    private dashboardService: DashboardService,
+    private reportsService: ReportsService,
+  ) {}
 
   /**
    * Get dashboard analytics

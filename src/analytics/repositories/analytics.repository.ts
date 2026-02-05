@@ -143,53 +143,69 @@ export class AnalyticsRepository {
     return factors;
   }
 
-  async getReportsAnalytics(): Promise<ReportsAnalyticsDTO> {
-    const average = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-
+  async getReportsAnalytics(): Promise<{
+    total_projects: number;
+    success_rates: { overall_success_rate: number }[];
+    projects: {
+      budget: string;
+      sector: string;
+      meta_evaluation: {
+        overall_success_rate: number;
+      } | null;
+    }[];
+  }> {
     const [total_projects, success_rates, projects] = await Promise.all([
       this.prisma.project.count(),
-      this.prisma.project.findMany({
+      this.prisma.metaEvaluation.findMany({
         select: {
-          overall_success_score: true,
+          overall_success_rate: true,
         },
       }),
       this.prisma.project.findMany({
-        where: { sector: { not: null } },
         select: {
           sector: true,
           budget: true,
-          overall_success_score: true,
+          meta_evaluation: {
+            select: {
+              overall_success_rate: true,
+            },
+          },
         },
       }),
     ]);
 
-    const average_success_rate = average(
-      success_rates.map((sr) => sr.overall_success_score),
-    );
+    return { total_projects, success_rates, projects };
 
-    const grouped: Record<
-      string,
-      { budgets: number[]; success_rates: number[] }
-    > = {};
+    // const average_success_rate = average(
+    //   success_rates.map((sr) => sr.overall_success_rate),
+    // );
 
-    projects.forEach((p) => {
-      const sector = p.sector!;
-      if (!grouped[sector]) {
-        grouped[sector] = { budgets: [], success_rates: [] };
-      }
-      grouped[sector].budgets.push(p.budget);
-      grouped[sector].success_rates.push(p.overall_success_score);
-    });
+    // const grouped: Record<
+    //   string,
+    //   { budgets: number[]; success_rates: number[] }
+    // > = {};
 
-    const sectors = Object.entries(grouped).map(([sector, data]) => ({
-      sector,
-      total_projects: data.budgets.length,
-      average_budget: average(data.budgets),
-      average_success_rate: average(data.success_rates),
-    }));
+    // projects.forEach((p) => {
+    //   const sector = p.sector;
+    //   if (!grouped[sector]) {
+    //     grouped[sector] = { budgets: [], success_rates: [] };
+    //   }
+    //   grouped[sector].budgets.push(Number(p.budget));
+    //   if (p.meta_evaluation?.overall_success_rate != null) {
+    //     grouped[sector].success_rates.push(
+    //       p.meta_evaluation.overall_success_rate,
+    //     );
+    //   }
+    // });
 
-    return { total_projects, average_success_rate, sectors };
+    // const sectors = Object.entries(grouped).map(([sector, data]) => ({
+    //   sector,
+    //   total_projects: data.budgets.length,
+    //   average_budget: average(data.budgets),
+    //   average_success_rate: average(data.success_rates),
+    // }));
+
+    // return { total_projects, average_success_rate, sectors };
   }
 
   async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDTO> {
@@ -198,6 +214,9 @@ export class AnalyticsRepository {
 
     const projects = await this.prisma.project.findMany({
       where: { sector },
+      include: {
+        meta_evaluation: true,
+      },
     });
 
     if (projects.length === 0) {
@@ -214,9 +233,11 @@ export class AnalyticsRepository {
       sector,
       projects,
       total_projects: projects.length,
-      average_budget: average(projects.map((p) => p.budget)),
+      average_budget: average(projects.map((p) => Number(p.budget))),
       average_success_rate: average(
-        projects.map((p) => p.overall_success_score),
+        projects
+          .filter((p) => p.meta_evaluation !== null)
+          .map((p) => p.meta_evaluation!.overall_success_rate),
       ),
     };
   }
