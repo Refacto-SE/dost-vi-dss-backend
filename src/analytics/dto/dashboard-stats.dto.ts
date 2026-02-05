@@ -9,7 +9,7 @@ export class RecentEvaluations {
   project_title!: string;
   proponent!: string;
   created_at!: string;
-  success_rate!: number;
+  success_rate!: number | undefined;
   evaluation_status!: string;
 }
 

@@ -53,7 +53,11 @@ export class DashboardService {
         grouped[month] = { success_rates: [] };
       }
 
-      grouped[month].success_rates.push(p.overall_success_score);
+      if (p.meta_evaluation?.overall_success_rate != null) {
+        grouped[month].success_rates.push(
+          p.meta_evaluation.overall_success_rate,
+        );
+      }
     });
 
     const monthlySuccessRate = Object.entries(grouped).map(([month, data]) => ({
@@ -71,7 +75,8 @@ export class DashboardService {
       (a, b) => b.created_at.getTime() - a.created_at.getTime(),
     );
 
-    const determineStatus = (successRate: number): string => {
+    const determineStatus = (successRate?: number): string => {
+      if (successRate == null) return "Not Evaluated";
       if (successRate >= 75) return "Successful";
       if (successRate <= 74) return "At Risk";
       return "Pending";
@@ -84,8 +89,10 @@ export class DashboardService {
         project_title: p.project_title,
         proponent: p.proponent.name,
         created_at: p.created_at.toISOString(),
-        success_rate: p.overall_success_score,
-        evaluation_status: determineStatus(p.overall_success_score),
+        success_rate: p.meta_evaluation?.overall_success_rate,
+        evaluation_status: determineStatus(
+          p.meta_evaluation?.overall_success_rate,
+        ),
       }),
     );
 
@@ -112,12 +119,18 @@ export class DashboardService {
     updates.forEach((update) => {
       const d = new Date(update.created_at);
 
+      const successRate = update.meta_evaluation?.overall_success_rate;
+
       if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
-        currentMonthScores.push(update.overall_success_score);
+        if (successRate != null) {
+          currentMonthScores.push(successRate);
+        }
       }
 
       if (d.getMonth() === previousMonth && d.getFullYear() === previousYear) {
-        previousMonthScores.push(update.overall_success_score);
+        if (successRate != null) {
+          previousMonthScores.push(successRate);
+        }
       }
     });
 

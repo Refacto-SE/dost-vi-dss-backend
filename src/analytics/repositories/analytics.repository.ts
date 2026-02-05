@@ -38,13 +38,19 @@ export class AnalyticsRepository {
   async getMonthlySuccessRate(): Promise<
     {
       created_at: Date;
-      overall_success_score: number;
+      meta_evaluation: {
+        overall_success_rate: number;
+      } | null;
     }[]
   > {
     const projects = await this.prisma.project.findMany({
       select: {
         created_at: true,
-        overall_success_score: true,
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+          },
+        },
       },
     });
 
@@ -56,7 +62,11 @@ export class AnalyticsRepository {
       select: {
         project_title: true,
         created_at: true,
-        overall_success_score: true,
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+          },
+        },
         proponent: {
           select: {
             name: true,
@@ -71,8 +81,12 @@ export class AnalyticsRepository {
   async getMonthlyUpdates() {
     const updates = await this.prisma.project.findMany({
       select: {
-        overall_success_score: true,
         created_at: true,
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+          },
+        },
       },
     });
 
