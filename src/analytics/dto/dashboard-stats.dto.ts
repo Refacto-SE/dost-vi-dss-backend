@@ -9,7 +9,7 @@ export class RecentEvaluations {
   project_title!: string;
   proponent!: string;
   created_at!: string;
-  success_rate!: number | undefined;
+  success_rate!: number | null;
   evaluation_status!: string;
 }
 
@@ -53,4 +53,12 @@ export class DashboardStatsDto {
     example: 0.79,
   })
   evaluation_rate!: number;
+}
+
+export class DashboardAnalyticsDto {
+  dashboard_stats!: DashboardStatsDto;
+  monthly_updates!: MonthlyUpdates;
+  monthly_success_rate!: MonthlySuccessRateDto[];
+  top_success_factors!: TopSuccessFactors[];
+  recent_evaluations!: RecentEvaluations[];
 }

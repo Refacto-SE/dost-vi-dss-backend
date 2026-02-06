@@ -14,32 +14,12 @@ export class AnalyticsController {
 
   /**
    * GET /analytics/dashboard
-   * Get dashboard statistics
+   * Get dashboard analytics
    */
   @Get("dashboard")
   @AnalyticsDocs.getDashboard()
-  @ResponseMessage("Dashboard statistics retrieved successfully")
-  getDashboardStats() {
-    return this.analyticsService.getDashboardStats();
-  }
-
-  @Get("monthly")
-  getMonthlySuccessRates() {
-    return this.analyticsService.getMonthlySuccessRates();
-  }
-
-  @Get("recent")
-  getRecentEvaluations() {
-    return this.analyticsService.getRecentEvaluations();
-  }
-
-  @Get("updates")
-  getMonthlyUpdates() {
-    return this.analyticsService.getMonthlyUpdates();
-  }
-
-  @Get("factors")
-  getTopSuccessFactors() {
-    return this.analyticsService.getTopSuccessFactors();
+  @ResponseMessage("Dashboard analytics retrieved successfully")
+  getDashboardAnalytics() {
+    return this.analyticsService.getDashboardAnalytics();
   }
 }

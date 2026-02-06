@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { DashboardService } from "@/analytics/services";
-import { DashboardStatsDto } from "@/analytics/dto/dashboard-stats.dto";
+import { DashboardAnalyticsDto } from "@/analytics/dto/dashboard-stats.dto";
 
 /**
  * Orchestrator for analytics operations.
@@ -11,25 +11,29 @@ export class AnalyticsService {
   constructor(private dashboardService: DashboardService) {}
 
   /**
-   * Get dashboard statistics
+   * Get dashboard analytics
    */
-  async getDashboardStats(): Promise<DashboardStatsDto> {
-    return this.dashboardService.getDashboardStats();
-  }
+  async getDashboardAnalytics(): Promise<DashboardAnalyticsDto> {
+    const [
+      dashboardStats,
+      monthlyUpdates,
+      monthlySuccessRates,
+      topSuccessFactors,
+      recentEvaluations,
+    ] = await Promise.all([
+      this.dashboardService.getDashboardStats(),
+      this.dashboardService.getMonthlyUpdates(),
+      this.dashboardService.getMonthlySuccessRates(),
+      this.dashboardService.getTopSuccessFactors(),
+      this.dashboardService.getRecentEvaluations(),
+    ]);
 
-  async getMonthlySuccessRates() {
-    return await this.dashboardService.getMonthlySuccessRates();
-  }
-
-  async getRecentEvaluations() {
-    return await this.dashboardService.getRecentEvaluations();
-  }
-
-  async getMonthlyUpdates() {
-    return await this.dashboardService.getMonthlyUpdates();
-  }
-
-  async getTopSuccessFactors() {
-    return await this.dashboardService.getTopSuccessFactors();
+    return {
+      dashboard_stats: dashboardStats,
+      monthly_updates: monthlyUpdates,
+      monthly_success_rate: monthlySuccessRates,
+      top_success_factors: topSuccessFactors,
+      recent_evaluations: recentEvaluations,
+    };
   }
 }
