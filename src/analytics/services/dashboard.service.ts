@@ -151,7 +151,10 @@ export class DashboardService {
     const currentAvg = average(currentMonthScores);
     const previousAvg = average(previousMonthScores);
 
-    const percentChange = ((currentAvg - previousAvg) / previousAvg) * 100;
+    const percentChange =
+      previousAvg === 0
+        ? null
+        : ((currentAvg - previousAvg) / previousAvg) * 100;
 
     return {
       success_rate_change: percentChange,
