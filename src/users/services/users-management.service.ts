@@ -17,4 +17,8 @@ export class UsersManagementService {
   async updateUserStatus(userId: string, updatedStatus: UserStatus) {
     return await this.repo.updateUserStatus(userId, updatedStatus);
   }
+
+  async removeUser(userId: string) {
+    return await this.repo.removeUser(userId);
+  }
 }

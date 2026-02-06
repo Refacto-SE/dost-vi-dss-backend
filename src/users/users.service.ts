@@ -185,4 +185,8 @@ export class UsersService {
       updatedStatus,
     );
   }
+
+  async removeUser(userId: string) {
+    return await this.usersManagementService.removeUser(userId);
+  }
 }

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Patch,
   Body,
@@ -69,6 +70,12 @@ export class UsersController {
     @Body("status") status: UserStatus,
   ) {
     return this.adminService.updateUserStatus(userId, status);
+  }
+
+  @Roles("ADMIN")
+  @Delete("/:userId/delete")
+  removeUser(@Param("userId") userId: string) {
+    return this.adminService.removeUser(userId);
   }
 
   @Roles("ADMIN")
