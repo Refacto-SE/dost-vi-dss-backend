@@ -5,6 +5,7 @@ import {
   MonthlySuccessRateDto,
   MonthlyUpdates,
   RecentEvaluations,
+  TopSuccessFactors,
 } from "@/analytics/dto/dashboard-stats.dto";
 
 /**
@@ -150,5 +151,32 @@ export class DashboardService {
       success_rate_change: percentChange,
       projects_added: currentMonthScores.length,
     };
+  }
+
+  async getTopSuccessFactors(): Promise<TopSuccessFactors[]> {
+    const average = (arr: number[]) =>
+      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+
+    const factors = await this.repo.getTopSuccessFactors();
+
+    const grouped: Record<string, number[]> = {};
+
+    factors.forEach((f) => {
+      const factorName = f.project_section.section.name;
+      const score = f.success_score;
+
+      if (score != null) {
+        if (!grouped[factorName]) {
+          grouped[factorName] = [];
+        }
+
+        grouped[factorName].push(score);
+      }
+    });
+
+    return Object.entries(grouped).map(([factor, impact_score]) => ({
+      factor,
+      impact_score: average(impact_score),
+    }));
   }
 }

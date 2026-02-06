@@ -37,4 +37,9 @@ export class AnalyticsController {
   getMonthlyUpdates() {
     return this.analyticsService.getMonthlyUpdates();
   }
+
+  @Get("factors")
+  getTopSuccessFactors() {
+    return this.analyticsService.getTopSuccessFactors();
+  }
 }

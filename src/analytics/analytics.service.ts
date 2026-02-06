@@ -28,4 +28,8 @@ export class AnalyticsService {
   async getMonthlyUpdates() {
     return await this.dashboardService.getMonthlyUpdates();
   }
+
+  async getTopSuccessFactors() {
+    return await this.dashboardService.getTopSuccessFactors();
+  }
 }

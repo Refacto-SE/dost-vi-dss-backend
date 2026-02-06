@@ -92,4 +92,23 @@ export class AnalyticsRepository {
 
     return updates;
   }
+
+  async getTopSuccessFactors() {
+    const factors = await this.prisma.evaluation.findMany({
+      select: {
+        success_score: true,
+        project_section: {
+          select: {
+            section: {
+              select: {
+                name: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    return factors;
+  }
 }
