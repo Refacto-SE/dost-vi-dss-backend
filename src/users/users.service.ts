@@ -8,10 +8,14 @@ import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
 import { ChangeProfileInfoDto } from "@/users/dto";
+import { UsersRepository } from "@/users/repositories";
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private repo: UsersRepository,
+  ) {}
 
   async createUser(name: string, email: string, password: string, role: Role) {
     const existingUser = await this.findOneByEmail(email);
@@ -165,5 +169,9 @@ export class UsersService {
     });
 
     return { message: "Password updated successfully" };
+  }
+
+  async getUsersSummary() {
+    return await this.repo.getUsersSummary();
   }
 }

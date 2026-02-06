@@ -41,6 +41,12 @@ export class UsersController {
   }
 
   @Roles("ADMIN")
+  @Get()
+  getUsersSummary() {
+    return this.adminService.getUsersSummary();
+  }
+
+  @Roles("ADMIN")
   @Get("/admin/all")
   @UsersDocs.getAll()
   @ResponseMessage("Users list retrieved successfully")
