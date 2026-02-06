@@ -4,7 +4,7 @@ import { UsersService } from "@/users/users.service";
 import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
 import { PrismaService } from "@/prisma/prisma.service";
-import { UsersRepository } from "@/users/repositories";
+import { UsersManagementService } from "@/users/services";
 
 describe("AuthService", () => {
   let service: AuthService;
@@ -33,7 +33,7 @@ describe("AuthService", () => {
           },
         },
         { provide: PrismaService, useValue: prismaMock },
-        { provide: UsersRepository, useValue: prismaMock },
+        { provide: UsersManagementService, useValue: prismaMock },
       ],
     }).compile();
 

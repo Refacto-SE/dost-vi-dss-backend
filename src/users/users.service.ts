@@ -8,13 +8,13 @@ import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
 import { ChangeProfileInfoDto } from "@/users/dto";
-import { UsersRepository } from "@/users/repositories";
+import { UsersManagementService } from "@/users/services";
 
 @Injectable()
 export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
-    private repo: UsersRepository,
+    private usersManagementService: UsersManagementService,
   ) {}
 
   async createUser(name: string, email: string, password: string, role: Role) {
@@ -172,6 +172,10 @@ export class UsersService {
   }
 
   async getUsersSummary() {
-    return await this.repo.getUsersSummary();
+    return await this.usersManagementService.getUsersSummary();
+  }
+
+  async getAllUsers() {
+    return await this.usersManagementService.getAllUsers();
   }
 }

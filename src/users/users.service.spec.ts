@@ -1,7 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { UsersService } from "@/users/users.service";
 import { PrismaService } from "@/prisma/prisma.service";
-import { UsersRepository } from "@/users/repositories";
+import { UsersManagementService } from "@/users/services";
 
 describe("UsersService", () => {
   let service: UsersService;
@@ -21,7 +21,7 @@ describe("UsersService", () => {
       providers: [
         UsersService,
         { provide: PrismaService, useValue: prismaMock },
-        { provide: UsersRepository, useValue: prismaMock },
+        { provide: UsersManagementService, useValue: prismaMock },
       ],
     }).compile();
 

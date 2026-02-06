@@ -1,1 +1,1 @@
-export * from "./users.repositories";
+export * from "./users-management.repositories";
