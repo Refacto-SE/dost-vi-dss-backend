@@ -90,7 +90,7 @@ export class DashboardService {
         project_title: p.project_title,
         proponent: p.proponent.name,
         created_at: p.created_at.toISOString(),
-        success_rate: p.meta_evaluation?.overall_success_rate,
+        success_rate: p.meta_evaluation?.overall_success_rate ?? null,
         evaluation_status: determineStatus(
           p.meta_evaluation?.overall_success_rate,
         ),
@@ -117,28 +117,34 @@ export class DashboardService {
     const currentMonthScores: number[] = [];
     const previousMonthScores: number[] = [];
 
+    let projectsAddedThisMonth = 0;
+
     updates.forEach((update) => {
       const d = new Date(update.created_at);
-
       const successRate = update.meta_evaluation?.overall_success_rate;
 
-      if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
+      const isCurrentMonth =
+        d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+
+      const isPreviousMonth =
+        d.getMonth() === previousMonth && d.getFullYear() === previousYear;
+
+      if (isCurrentMonth) {
+        projectsAddedThisMonth++;
         if (successRate != null) {
           currentMonthScores.push(successRate);
         }
       }
 
-      if (d.getMonth() === previousMonth && d.getFullYear() === previousYear) {
-        if (successRate != null) {
-          previousMonthScores.push(successRate);
-        }
+      if (isPreviousMonth && successRate != null) {
+        previousMonthScores.push(successRate);
       }
     });
 
     if (previousMonthScores.length === 0 || currentMonthScores.length === 0) {
       return {
         success_rate_change: null,
-        projects_added: currentMonthScores.length,
+        projects_added: projectsAddedThisMonth,
       };
     }
 
@@ -149,7 +155,7 @@ export class DashboardService {
 
     return {
       success_rate_change: percentChange,
-      projects_added: currentMonthScores.length,
+      projects_added: projectsAddedThisMonth,
     };
   }
 
