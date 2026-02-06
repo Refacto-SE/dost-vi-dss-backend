@@ -178,4 +178,11 @@ export class UsersService {
   async getAllUsers() {
     return await this.usersManagementService.getAllUsers();
   }
+
+  async updateUserStatus(userId: string, updatedStatus: UserStatus) {
+    return await this.usersManagementService.updateUserStatus(
+      userId,
+      updatedStatus,
+    );
+  }
 }

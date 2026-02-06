@@ -1,4 +1,13 @@
-import { Controller, Get, Patch, Body, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Get,
+  Patch,
+  Body,
+  Req,
+  Param,
+  Patch,
+} from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
@@ -7,6 +16,7 @@ import { ResponseMessage } from "@/common/decorators/response-message.decorator"
 import { ChangePasswordDto, ChangeProfileInfoDto } from "@/users/dto";
 import { Request } from "express";
 import { User } from "@/generated/prisma/client";
+import { UserStatus } from "@/generated/prisma/enums";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -50,6 +60,15 @@ export class UsersController {
   @Get("/list")
   getUsersList() {
     return this.adminService.getUsers();
+  }
+
+  @Roles("ADMIN")
+  @Patch("/:userId/status")
+  updateUserStatus(
+    @Param("userId") userId: string,
+    @Body("status") status: UserStatus,
+  ) {
+    return this.adminService.updateUserStatus(userId, status);
   }
 
   @Roles("ADMIN")

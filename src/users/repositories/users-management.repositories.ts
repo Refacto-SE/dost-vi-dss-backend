@@ -1,5 +1,6 @@
+import { UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 
 @Injectable()
 export class UsersManagementRepository {
@@ -57,5 +58,32 @@ export class UsersManagementRepository {
       ...user,
       evaluatedProjectCount: countMap.get(user.id) ?? 0,
     }));
+  }
+
+  async updateUserStatus(userId: string, updatedStatus: UserStatus) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { status: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    if (user.status === updatedStatus) {
+      return user;
+    }
+
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { status: updatedStatus },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+      },
+    });
   }
 }

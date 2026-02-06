@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { UsersManagementRepository } from "@/users/repositories";
+import { UserStatus } from "@/generated/prisma/enums";
 
 @Injectable()
 export class UsersManagementService {
@@ -10,6 +11,10 @@ export class UsersManagementService {
   }
 
   async getAllUsers() {
-    return this.repo.getAllUsers();
+    return await this.repo.getAllUsers();
+  }
+
+  async updateUserStatus(userId: string, updatedStatus: UserStatus) {
+    return await this.repo.updateUserStatus(userId, updatedStatus);
   }
 }
