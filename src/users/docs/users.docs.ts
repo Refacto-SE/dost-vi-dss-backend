@@ -183,7 +183,7 @@ export class UsersDocs {
       }),
       CommonDocs.standardResponse(
         UserProfileDto,
-        200,
+        201,
         "User created successfully",
         "/api/v1/users/new",
         "Add new user",

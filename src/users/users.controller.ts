@@ -17,9 +17,10 @@ import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { ChangePasswordDto, ChangeProfileInfoDto } from "@/users/dto";
 import { Request } from "express";
 import { User } from "@/generated/prisma/client";
-import { Role, UserStatus } from "@/generated/prisma/enums";
+import { UserStatus } from "@/generated/prisma/enums";
 import { UsersDocs } from "./docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
+import { CreateUserDto } from "@/users/dto";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -73,13 +74,8 @@ export class UsersController {
   @Post("new")
   @UsersDocs.addNewUser()
   @ResponseMessage("User created successfully")
-  addNewUser(
-    @Body()
-    name: string,
-    email: string,
-    password: string,
-    role: Role,
-  ) {
+  addNewUser(@Body() dto: CreateUserDto) {
+    const { name, email, password, role } = dto;
     return this.usersService.createUser(name, email, password, role);
   }
 
