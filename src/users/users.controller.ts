@@ -57,8 +57,8 @@ export class UsersController {
 
   @Roles("ADMIN")
   @Get("all")
-  getAllUsers() {
-    return this.usersService.getAllUsers();
+  getAllUsers(@Query("name") name?: string, @Query("email") email?: string) {
+    return this.usersService.getAllUsers({ name, email });
   }
 
   @Roles("ADMIN")

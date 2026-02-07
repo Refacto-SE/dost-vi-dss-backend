@@ -178,18 +178,27 @@ export class UsersService {
       totalEvaluations,
     };
   }
-  async getAllUsers() {
+  async getAllUsers(search?: { name?: string; email?: string }) {
+    const { name, email } = search || {};
+
     const users = await this.prisma.user.findMany({
-      where: { role: { in: ["ADMIN", "EVALUATOR"] } },
+      where: {
+        role: { in: ["ADMIN", "EVALUATOR"] },
+        ...(name ? { name: { contains: name, mode: "insensitive" } } : {}),
+        ...(email ? { email: { contains: email, mode: "insensitive" } } : {}),
+      },
       select: { id: true, name: true, email: true, role: true, status: true },
     });
+
     const evaluationCounts = await this.prisma.evaluation.groupBy({
       by: ["evaluator_id"],
       _count: { evaluator_id: true },
     });
+
     const countMap = new Map(
       evaluationCounts.map((e) => [e.evaluator_id, e._count.evaluator_id]),
     );
+
     return users.map((user) => ({
       ...user,
       evaluatedProjectCount: countMap.get(user.id) ?? 0,
