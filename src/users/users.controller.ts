@@ -21,10 +21,10 @@ export class UsersController {
   ) {
     return this.usersService.changeProfileInfo(
       req.user.id,
-      dto.newName,
-      dto.newEmail,
-      dto.newDepartment,
-      dto.newPosition,
+      dto.new_name,
+      dto.new_email,
+      dto.new_department,
+      dto.new_position,
     );
   }
 
@@ -36,8 +36,8 @@ export class UsersController {
   ) {
     return this.usersService.changePassword(
       req.user.id,
-      dto.currentPassword,
-      dto.newPassword,
+      dto.current_password,
+      dto.new_password,
     );
   }
 

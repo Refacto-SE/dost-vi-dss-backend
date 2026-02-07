@@ -2,23 +2,23 @@ import { IsNotEmpty, MinLength } from "class-validator";
 
 export class ChangePasswordDto {
   @IsNotEmpty()
-  currentPassword!: string;
+  current_password!: string;
 
   @IsNotEmpty()
   @MinLength(8)
-  newPassword!: string;
+  new_password!: string;
 }
 
 export class ChangeProfileInfo {
   @IsNotEmpty()
-  newName!: string;
+  new_name!: string;
 
   @IsNotEmpty()
-  newEmail!: string;
+  new_email!: string;
 
   @IsNotEmpty()
-  newDepartment!: string;
+  new_department!: string;
 
   @IsNotEmpty()
-  newPosition!: string;
+  new_position!: string;
 }
