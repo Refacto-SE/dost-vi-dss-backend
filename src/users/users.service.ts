@@ -97,9 +97,9 @@ export class UsersService {
     }
 
     const isUnchanged =
-      user.name === newName &&
-      user.email === newEmail &&
-      user.department === newDepartment &&
+      user.name === newName ||
+      user.email === newEmail ||
+      user.department === newDepartment ||
       user.position === newPosition;
 
     if (isUnchanged) {

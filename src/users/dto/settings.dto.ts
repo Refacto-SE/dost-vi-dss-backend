@@ -1,4 +1,4 @@
-import { IsNotEmpty, MinLength } from "class-validator";
+import { IsNotEmpty, IsOptional, MinLength } from "class-validator";
 
 export class ChangePasswordDto {
   @IsNotEmpty()
@@ -10,15 +10,15 @@ export class ChangePasswordDto {
 }
 
 export class ChangeProfileInfo {
-  @IsNotEmpty()
+  @IsOptional()
   new_name!: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   new_email!: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   new_department!: string;
 
-  @IsNotEmpty()
+  @IsOptional()
   new_position!: string;
 }
