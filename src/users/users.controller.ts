@@ -4,7 +4,7 @@ import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { UsersDocs } from "@/users/docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
-import { ChangePasswordDto } from "./dto";
+import { ChangePasswordDto, ChangeProfileInfo } from "@/users/dto";
 import { AuthenticatedRequest } from "@/users/interface";
 
 @ApiTags("users")
@@ -12,6 +12,21 @@ import { AuthenticatedRequest } from "@/users/interface";
 @Controller({ path: "users", version: "1" })
 export class UsersController {
   constructor(private usersService: UsersService) {}
+
+  @Roles("ADMIN", "EVALUATOR")
+  @Patch("change-profile-info")
+  changeProfileInfo(
+    @Req() req: AuthenticatedRequest,
+    @Body() dto: ChangeProfileInfo,
+  ) {
+    return this.usersService.changeProfileInfo(
+      req.user.id,
+      dto.newName,
+      dto.newEmail,
+      dto.newDepartment,
+      dto.newPosition,
+    );
+  }
 
   @Roles("ADMIN", "EVALUATOR")
   @Patch("change-password")
@@ -25,6 +40,7 @@ export class UsersController {
       dto.newPassword,
     );
   }
+
   @Roles("ADMIN")
   @Get("/admin/all")
   @UsersDocs.getAll()

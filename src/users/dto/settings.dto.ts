@@ -8,3 +8,17 @@ export class ChangePasswordDto {
   @MinLength(8)
   newPassword!: string;
 }
+
+export class ChangeProfileInfo {
+  @IsNotEmpty()
+  newName!: string;
+
+  @IsNotEmpty()
+  newEmail!: string;
+
+  @IsNotEmpty()
+  newDepartment!: string;
+
+  @IsNotEmpty()
+  newPosition!: string;
+}

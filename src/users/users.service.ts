@@ -71,6 +71,56 @@ export class UsersService {
     });
   }
 
+  async changeProfileInfo(
+    userId: string,
+    newName?: string,
+    newEmail?: string,
+    newDepartment?: string,
+    newPosition?: string,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    if (newEmail !== user.email) {
+      const existingUser = await this.prisma.user.findUnique({
+        where: { email: newEmail },
+      });
+
+      if (existingUser) {
+        throw new ConflictException("Email already in use");
+      }
+    }
+
+    const isUnchanged =
+      user.name === newName &&
+      user.email === newEmail &&
+      user.department === newDepartment &&
+      user.position === newPosition;
+
+    if (isUnchanged) {
+      return {
+        message: "No changes detected.",
+      };
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        name: newName,
+        email: newEmail,
+        department: newDepartment,
+        position: newPosition,
+      },
+    });
+
+    return { message: "Profile updated successfully" };
+  }
+
   async changePassword(
     userId: string,
     currentPassword: string,
