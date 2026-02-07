@@ -248,6 +248,7 @@ export class UsersService {
         name: true,
         email: true,
         role: true,
+        status: true,
       },
     });
   }

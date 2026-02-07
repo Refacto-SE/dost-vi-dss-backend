@@ -18,6 +18,8 @@ import { ChangePasswordDto, ChangeProfileInfoDto } from "@/users/dto";
 import { Request } from "express";
 import { User } from "@/generated/prisma/client";
 import { Role, UserStatus } from "@/generated/prisma/enums";
+import { UsersDocs } from "./docs/users.docs";
+import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -53,18 +55,24 @@ export class UsersController {
 
   @Roles("ADMIN")
   @Get("summary")
+  @UsersDocs.getSummary()
+  @ResponseMessage("Users summary retrieved successfully")
   getUsersSummary() {
     return this.usersService.getUsersSummary();
   }
 
   @Roles("ADMIN")
   @Get("all")
+  @UsersDocs.getAllUsers()
+  @ResponseMessage("Users retrieved successfully")
   getAllUsers(@Query("name") name?: string, @Query("email") email?: string) {
     return this.usersService.getAllUsers({ name, email });
   }
 
   @Roles("ADMIN")
   @Post("new")
+  @UsersDocs.addNewUser()
+  @ResponseMessage("User created successfully")
   addNewUser(
     @Body()
     name: string,
@@ -77,6 +85,8 @@ export class UsersController {
 
   @Roles("ADMIN")
   @Patch("/:userId/status")
+  @UsersDocs.updateStatus()
+  @ResponseMessage("User status updates successfully")
   updateUserStatus(
     @Param("userId") userId: string,
     @Body("status") status: UserStatus,
@@ -86,6 +96,8 @@ export class UsersController {
 
   @Roles("ADMIN")
   @Delete("/:userId/delete")
+  @UsersDocs.removeUser()
+  @ResponseMessage("User deleted successfully")
   removeUser(@Param("userId") userId: string) {
     return this.usersService.removeUser(userId);
   }
