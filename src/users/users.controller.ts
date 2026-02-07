@@ -12,8 +12,6 @@ import {
 import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
-import { UsersDocs } from "@/users/docs/users.docs";
-import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { ChangePasswordDto, ChangeProfileInfoDto } from "@/users/dto";
 import { Request } from "express";
 import { User } from "@/generated/prisma/client";
@@ -52,15 +50,15 @@ export class UsersController {
   }
 
   @Roles("ADMIN")
-  @Get()
+  @Get("summary")
   getUsersSummary() {
-    return this.adminService.getUsersSummary();
+    return this.usersService.getUsersSummary();
   }
 
   @Roles("ADMIN")
-  @Get("/list")
-  getUsersList() {
-    return this.adminService.getUsers();
+  @Get("all")
+  getAllUsers() {
+    return this.usersService.getAllUsers();
   }
 
   @Roles("ADMIN")
@@ -69,20 +67,12 @@ export class UsersController {
     @Param("userId") userId: string,
     @Body("status") status: UserStatus,
   ) {
-    return this.adminService.updateUserStatus(userId, status);
+    return this.usersService.updateUserStatus(userId, status);
   }
 
   @Roles("ADMIN")
   @Delete("/:userId/delete")
   removeUser(@Param("userId") userId: string) {
-    return this.adminService.removeUser(userId);
-  }
-
-  @Roles("ADMIN")
-  @Get("/admin/all")
-  @UsersDocs.getAll()
-  @ResponseMessage("Users list retrieved successfully")
-  getUsers() {
-    return this.usersService.getUsers();
+    return this.usersService.removeUser(userId);
   }
 }
