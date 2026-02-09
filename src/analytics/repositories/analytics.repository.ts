@@ -182,6 +182,7 @@ export class AnalyticsRepository {
         duration: true,
         status: true,
         created_at: true,
+        updated_at: true,
         sector: true,
         meta_evaluation: {
           select: {
