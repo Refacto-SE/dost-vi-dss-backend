@@ -2,6 +2,7 @@ import { applyDecorators } from "@nestjs/common";
 import { ApiOperation, ApiQuery } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
+import { ProjectListDto } from "@/project-proposal/dto/project-list.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 
 /**
@@ -42,23 +43,30 @@ export class ProjectProposalDocs {
         example: "minimal",
       }),
       CommonDocs.paginatedResponse(
-        ProjectProposalResponseDto,
+        ProjectListDto,
         "Projects list retrieved successfully",
         "/api/v1/projects",
-        "List of all project proposals",
+        "List of all project proposals with essential fields",
         [
           {
             id: "550e8400-e29b-41d4-a716-446655440000",
             project_title: "Community-Based Aquaculture Development",
+            proponent_name: "Barangay Farmers Association",
+            sector: "Agriculture",
+            budget: "850000",
+            overall_success_rate: 85.5,
+            last_updated: "2026-01-20T14:30:00.000Z",
             status: "INPROGRESS",
-            overall_success_score: 78.5,
-            proponent: {
-              name: "Barangay Farmers Association",
-              email: "contact@bfa.org.ph",
-              address: "Brgy. San Isidro, Dumaguete City",
-              contact_number: "+63-917-123-4567",
-            },
-            created_at: "2026-01-15T10:30:00.000Z",
+          },
+          {
+            id: "660e8400-e29b-41d4-a716-446655440001",
+            project_title: "Solar Energy Installation for Rural Communities",
+            proponent_name: "Green Energy Cooperative",
+            sector: "Energy",
+            budget: "1250000",
+            overall_success_rate: 92.3,
+            last_updated: "2026-01-18T09:15:00.000Z",
+            status: "COMPLETED",
           },
         ],
       ),

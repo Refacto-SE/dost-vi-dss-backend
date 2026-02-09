@@ -5,6 +5,7 @@ import {
   SearchProjectProposalDto,
   ProjectDto,
   ProjectMinimalDto,
+  ProjectListDto,
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { ProjectRepository } from "@/project-proposal/repositories";
@@ -42,9 +43,19 @@ export class ProjectProposalService {
   async findAll(filters?: {
     status?: ProjectStatus;
     proponent_id?: string;
-  }): Promise<ProjectProposalResponseDto[]> {
-    const projects = await this.projectRepo.findMany(filters);
-    return projects.map((project) => project as ProjectProposalResponseDto);
+  }): Promise<ProjectListDto[]> {
+    const projects = await this.projectRepo.findManyList(filters);
+    return projects.map((project) => ({
+      id: project.id,
+      project_title: project.project_title,
+      proponent_name: project.proponent.name,
+      sector: project.sector,
+      budget: project.budget,
+      overall_success_rate:
+        project.meta_evaluation?.overall_success_rate ?? null,
+      last_updated: project.updated_at,
+      status: project.status,
+    }));
   }
 
   /**
