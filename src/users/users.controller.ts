@@ -15,6 +15,8 @@ export class UsersController {
 
   @Roles("ADMIN", "EVALUATOR")
   @Patch("change-profile-info")
+  @UsersDocs.changeProfileInfo()
+  @ResponseMessage("Profile updated successfuly")
   changeProfileInfo(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ChangeProfileInfo,
@@ -30,6 +32,8 @@ export class UsersController {
 
   @Roles("ADMIN", "EVALUATOR")
   @Patch("change-password")
+  @UsersDocs.changePassword()
+  @ResponseMessage("Password updated successfully")
   changePassword(
     @Req() req: AuthenticatedRequest,
     @Body() dto: ChangePasswordDto,

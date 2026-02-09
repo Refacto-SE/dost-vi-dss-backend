@@ -1,24 +1,51 @@
-import { IsNotEmpty, IsOptional, MinLength } from "class-validator";
+import { IsNotEmpty, IsOptional, MinLength, IsEmail } from "class-validator";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class ChangePasswordDto {
+  @ApiProperty({
+    example: "oldPassword123",
+    description: "The user's current password",
+  })
   @IsNotEmpty()
   current_password!: string;
 
+  @ApiProperty({
+    example: "newSecurePassword123",
+    description: "The new password (minimum 8 characters)",
+    minLength: 8,
+  })
   @IsNotEmpty()
   @MinLength(8)
   new_password!: string;
 }
 
 export class ChangeProfileInfo {
+  @ApiPropertyOptional({
+    example: "John Doe",
+    description: "New full name of the user",
+  })
   @IsOptional()
-  new_name!: string;
+  new_name?: string;
 
+  @ApiPropertyOptional({
+    example: "john.doe@email.com",
+    description: "New email address",
+  })
   @IsOptional()
-  new_email!: string;
+  @IsEmail()
+  new_email?: string;
 
+  @ApiPropertyOptional({
+    example: "IT Department",
+    description: "New department name",
+  })
   @IsOptional()
-  new_department!: string;
+  new_department?: string;
 
+  @ApiPropertyOptional({
+    example: "Senior Evaluator",
+    description: "New job position",
+  })
   @IsOptional()
-  new_position!: string;
+  new_position?: string;
 }
