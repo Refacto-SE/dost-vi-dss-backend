@@ -92,19 +92,28 @@ export class AnalyticsDocs {
         "Reports analytics for all projects",
         {
           total_projects: 120,
-          average_success_rate: 30,
+          evaluated_projects: 95,
+          successful_projects: 72,
+          overall_success_rate: 75.8, // (72 / 95) * 100
+
           sectors: [
             {
               sector: "Agriculture",
-              total_projects: 1,
+              total_projects: 40,
               average_budget: 759999,
-              average_success_rate: 0,
+              average_success_rate: 68.5,
             },
             {
               sector: "Technology",
-              total_projects: 2,
-              average_budget: 787138.3454240814,
-              average_success_rate: 60,
+              total_projects: 35,
+              average_budget: 787138.35,
+              average_success_rate: 81.2,
+            },
+            {
+              sector: "Health",
+              total_projects: 45,
+              average_budget: 912500,
+              average_success_rate: 74.3,
             },
           ],
         },

@@ -10,43 +10,74 @@ export class ReportsService {
   constructor(private repo: AnalyticsRepository) {}
 
   async getReportsAnalytics(): Promise<ReportsAnalyticsDTO> {
-    const projects = await this.repo.getReportsAnalytics();
+    const data = await this.repo.getReportsAnalytics();
+    const { total_projects, projects } = data;
 
-    const total_projects = projects.total_projects;
-
-    const average = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-
-    const average_success_rate = average(
-      projects.success_rates.map((sr) => sr.overall_success_rate),
+    const evaluatedProjects = projects.filter(
+      (p) => p.meta_evaluation?.overall_success_rate != null,
     );
+
+    const evaluated_count = evaluatedProjects.length;
+
+    const successful_count = evaluatedProjects.filter(
+      (p) => p.meta_evaluation!.overall_success_rate >= 75,
+    ).length;
+
+    const overall_success_rate =
+      evaluated_count === 0
+        ? 0
+        : Math.round((successful_count / evaluated_count) * 100);
 
     const grouped: Record<
       string,
-      { budgets: number[]; success_rates: number[] }
+      { budgets: number[]; evaluated: number; successful: number }
     > = {};
 
-    projects.projects.forEach((p) => {
+    projects.forEach((p) => {
       const sector = p.sector;
+
       if (!grouped[sector]) {
-        grouped[sector] = { budgets: [], success_rates: [] };
+        grouped[sector] = {
+          budgets: [],
+          evaluated: 0,
+          successful: 0,
+        };
       }
+
       grouped[sector].budgets.push(Number(p.budget));
-      if (p.meta_evaluation?.overall_success_rate != null) {
-        grouped[sector].success_rates.push(
-          p.meta_evaluation.overall_success_rate,
-        );
+
+      const rate = p.meta_evaluation?.overall_success_rate;
+
+      if (rate != null) {
+        grouped[sector].evaluated++;
+
+        if (rate >= 75) {
+          grouped[sector].successful++;
+        }
       }
     });
+
+    const average = (arr: number[]) =>
+      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 
     const sectors = Object.entries(grouped).map(([sector, data]) => ({
       sector,
       total_projects: data.budgets.length,
       average_budget: average(data.budgets),
-      average_success_rate: average(data.success_rates),
+      average_success_rate: average(
+        projects
+          .filter((p) => p.meta_evaluation !== null)
+          .map((p) => p.meta_evaluation!.overall_success_rate),
+      ),
     }));
 
-    return { total_projects, average_success_rate, sectors };
+    return {
+      total_projects,
+      evaluated_projects: evaluated_count,
+      successful_projects: successful_count,
+      overall_success_rate,
+      sectors,
+    };
   }
 
   async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDTO> {

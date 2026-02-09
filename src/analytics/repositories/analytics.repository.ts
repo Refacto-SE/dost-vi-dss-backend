@@ -145,7 +145,6 @@ export class AnalyticsRepository {
 
   async getReportsAnalytics(): Promise<{
     total_projects: number;
-    success_rates: { overall_success_rate: number }[];
     projects: {
       budget: string;
       sector: string;
@@ -154,13 +153,8 @@ export class AnalyticsRepository {
       } | null;
     }[];
   }> {
-    const [total_projects, success_rates, projects] = await Promise.all([
+    const [total_projects, projects] = await Promise.all([
       this.prisma.project.count(),
-      this.prisma.metaEvaluation.findMany({
-        select: {
-          overall_success_rate: true,
-        },
-      }),
       this.prisma.project.findMany({
         select: {
           sector: true,
@@ -174,7 +168,7 @@ export class AnalyticsRepository {
       }),
     ]);
 
-    return { total_projects, success_rates, projects };
+    return { total_projects, projects };
   }
 
   async getSectorAnalytics(sector: string) {
