@@ -6,6 +6,7 @@ import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { Public } from "@/auth/decorator/public.decorator";
 import { EvaluationDocs } from "@/evaluation/docs/evaluation.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
+import { CreateEvaluationDto } from "@/evaluation/dto/create-evaluation.dto";
 
 @ApiTags("evaluation")
 @ApiBearerAuth("JWT-auth")
@@ -22,16 +23,8 @@ export class EvaluationController {
   @Post("evaluate")
   @EvaluationDocs.evaluate()
   @ResponseMessage("Project evaluation completed successfully")
-  async evaluateProject(
-    @Body("evaluator_id") evaluator_id: string,
-    @Body("proposal_file_token") proposal_file_token: string,
-    @Body("tna_file_token") tna_file_token: string,
-  ) {
-    return await this.evaluationService.evaluateProject({
-      evaluator_id,
-      proposal_file_token,
-      tna_file_token,
-    });
+  async evaluateProject(@Body() dto: CreateEvaluationDto) {
+    return await this.evaluationService.evaluateProject(dto);
   }
 
   /**

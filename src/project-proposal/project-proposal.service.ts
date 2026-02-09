@@ -61,6 +61,9 @@ export class ProjectProposalService {
       project_title: project.project_title,
       proponent_name: project.proponent.name,
       created_at: project.created_at,
+      overall_success_rate: project.meta_evaluation!.overall_success_rate ?? 0,
+      overall_confidence: project.meta_evaluation!.overall_confidence ?? 0,
+      sector: project.sector,
     }));
   }
 

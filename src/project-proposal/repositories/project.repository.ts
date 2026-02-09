@@ -69,10 +69,17 @@ export class ProjectRepository {
       select: {
         id: true,
         project_title: true,
+        sector: true,
         created_at: true,
         proponent: {
           select: {
             name: true,
+          },
+        },
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+            overall_confidence: true,
           },
         },
       },
