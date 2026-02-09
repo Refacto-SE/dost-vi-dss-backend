@@ -8,46 +8,89 @@ import {
   IsInt,
   Min,
 } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
 
 export class UsersSummaryDto {
+  @ApiProperty({
+    example: 25,
+    description: "Total number of users in the system",
+  })
   @IsInt()
   @Min(0)
   total_users!: number;
 
+  @ApiProperty({
+    example: 3,
+    description: "Total number of administrators",
+  })
   @IsInt()
   @Min(0)
   total_administrators!: number;
 
+  @ApiProperty({
+    example: 10,
+    description: "Total number of evaluators",
+  })
   @IsInt()
   @Min(0)
   total_evaluators!: number;
 
+  @ApiProperty({
+    example: 120,
+    description: "Total number of evaluations conducted",
+  })
   @IsInt()
   @Min(0)
   total_evaluations!: number;
 }
 
 export class AllUsersDto {
+  @ApiProperty({
+    example: "660e8400-e29b-41d4-a716-446655440000",
+    description: "Unique identifier of the user",
+  })
   @IsNotEmpty()
   @IsString()
   id!: string;
 
+  @ApiProperty({
+    example: "John Doe",
+    description: "Full name of the user",
+  })
   @IsNotEmpty()
   @IsString()
   name!: string;
 
+  @ApiProperty({
+    example: "john.doe@email.com",
+    description: "User email address",
+  })
   @IsNotEmpty()
   @IsEmail()
   email!: string;
 
+  @ApiProperty({
+    enum: Role,
+    example: Role.ADMIN,
+    description: "Role assigned to the user",
+  })
   @IsNotEmpty()
   @IsEnum(Role)
   role!: Role;
 
+  @ApiProperty({
+    enum: UserStatus,
+    example: UserStatus.ACTIVE,
+    description: "Current status of the user",
+  })
   @IsNotEmpty()
   @IsEnum(UserStatus)
   status!: UserStatus;
 
+  @ApiProperty({
+    example: 15,
+    description: "Number of evaluations assigned to the user",
+  })
   @IsNotEmpty()
   @IsInt()
   @Min(0)
@@ -55,18 +98,36 @@ export class AllUsersDto {
 }
 
 export class CreateUserDto {
+  @ApiProperty({
+    example: "Jane Smith",
+    description: "Full name of the new user",
+  })
   @IsNotEmpty()
   @IsString()
   name!: string;
 
+  @ApiProperty({
+    example: "jane.smith@email.com",
+    description: "Email address of the new user",
+  })
   @IsNotEmpty()
   @IsEmail()
   email!: string;
 
+  @ApiProperty({
+    example: "SecurePassword123",
+    description: "Password for the new user (minimum 8 characters)",
+    minLength: 8,
+  })
   @IsNotEmpty()
   @MinLength(8)
   password!: string;
 
+  @ApiProperty({
+    enum: Role,
+    example: Role.EVALUATOR,
+    description: "Role assigned to the new user",
+  })
   @IsNotEmpty()
   @IsEnum(Role)
   role!: Role;
