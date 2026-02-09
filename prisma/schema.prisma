@@ -50,6 +50,7 @@ model Project {
   duration      String
   status        ProjectStatus
   created_at    DateTime      @default(now())
+  updated_at    DateTime      @default(now()) @updatedAt
   sector        String
 
   proponent        Proponent         @relation(fields: [proponent_id], references: [id])
