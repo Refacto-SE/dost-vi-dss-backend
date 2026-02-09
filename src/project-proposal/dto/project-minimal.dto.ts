@@ -28,4 +28,22 @@ export class ProjectMinimalDto {
     example: "2026-01-15T10:30:00.000Z",
   })
   created_at!: Date;
+
+  @ApiProperty({
+    description: "Overall success rate from meta-evaluation (0-100%)",
+    example: 85.5,
+  })
+  overall_success_rate!: number;
+
+  @ApiProperty({
+    description: "Overall confidence level from meta-evaluation (0-100%)",
+    example: 92.0,
+  })
+  overall_confidence!: number;
+
+  @ApiProperty({
+    description: "Sector of the project",
+    example: "Agriculture",
+  })
+  sector!: string;
 }

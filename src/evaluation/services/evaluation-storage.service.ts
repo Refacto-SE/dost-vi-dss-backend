@@ -28,71 +28,79 @@ export class EvaluationStorageService {
     evaluatorId: string,
     mlResponse: MLResponseDto,
   ): Promise<{ projectId: string; message: string }> {
-    return await this.prisma.$transaction(async (tx) => {
-      // Step 1: Create or find Proponent
-      let proponent = await this.proponentRepo.findUniqueByEmail(
-        mlResponse.proponent.email,
-        tx,
-      );
+    return await this.prisma.$transaction(
+      async (tx) => {
+        // Step 1: Create or find Proponent
+        let proponent = await this.proponentRepo.findUniqueByEmail(
+          mlResponse.proponent.email,
+          tx,
+        );
 
-      if (!proponent) {
-        proponent = await this.proponentRepo.create(
+        if (!proponent) {
+          proponent = await this.proponentRepo.create(
+            {
+              name: mlResponse.proponent.name,
+              email: mlResponse.proponent.email,
+              address: mlResponse.proponent.address,
+              contact_number: mlResponse.proponent.contact_number,
+            },
+            tx,
+          );
+          this.logger.log(`Created new proponent: ${proponent.email}`);
+        }
+
+        // Step 2: Create Project
+        const project = await this.projectRepo.create(
           {
-            name: mlResponse.proponent.name,
-            email: mlResponse.proponent.email,
-            address: mlResponse.proponent.address,
-            contact_number: mlResponse.proponent.contact_number,
+            proponent_id: proponent.id,
+            project_title: mlResponse.project.project_title,
+            budget: mlResponse.project.budget,
+            duration: mlResponse.project.duration,
+            sector: mlResponse.project.sector,
+            status: "INPROGRESS",
           },
           tx,
         );
-        this.logger.log(`Created new proponent: ${proponent.email}`);
-      }
+        this.logger.log(`Created project: ${project.id}`);
 
-      // Step 2: Create Project
-      const project = await this.projectRepo.create(
-        {
-          proponent_id: proponent.id,
-          project_title: mlResponse.project.project_title,
-          budget: mlResponse.project.budget,
-          duration: mlResponse.project.duration,
-          sector: mlResponse.project.sector,
-          status: "INPROGRESS",
-        },
-        tx,
-      );
-      this.logger.log(`Created project: ${project.id}`);
+        // Step 3: Create complete evaluation aggregate (meta, analysis, AI summary, sections, etc.)
+        await this.evaluationAggregateRepo.createEvaluationAggregate(
+          {
+            projectId: project.id,
+            evaluatorId,
+            metaEvaluation: {
+              overall_success_rate:
+                mlResponse.meta_evaluation.overall_success_rate,
+              overall_confidence: mlResponse.meta_evaluation.overall_confidence,
+              status_label: mlResponse.meta_evaluation.status_label,
+            },
+            analysisSummary: {
+              strengths: mlResponse.analysis_summary.strengths,
+              areas_for_attention:
+                mlResponse.analysis_summary.areas_for_attention,
+              market_assessment: mlResponse.analysis_summary.market_assessment,
+            },
+            aiSummary: {
+              content: mlResponse.meta_evaluation.recommendationSummary,
+            },
+            sections: mlResponse.sections,
+          },
+          tx,
+        );
 
-      // Step 3: Create complete evaluation aggregate (meta, analysis, AI summary, sections, etc.)
-      await this.evaluationAggregateRepo.createEvaluationAggregate(
-        {
+        this.logger.log(
+          `Stored complete evaluation for project: ${project.id}`,
+        );
+
+        return {
           projectId: project.id,
-          evaluatorId,
-          metaEvaluation: {
-            overall_success_rate:
-              mlResponse.meta_evaluation.overall_success_rate,
-            overall_confidence: mlResponse.meta_evaluation.overall_confidence,
-            status_label: mlResponse.meta_evaluation.status_label,
-          },
-          analysisSummary: {
-            strengths: mlResponse.analysis_summary.strengths,
-            areas_for_attention:
-              mlResponse.analysis_summary.areas_for_attention,
-            market_assessment: mlResponse.analysis_summary.market_assessment,
-          },
-          aiSummary: {
-            content: mlResponse.meta_evaluation.recommendationSummary,
-          },
-          sections: mlResponse.sections,
-        },
-        tx,
-      );
-
-      this.logger.log(`Stored complete evaluation for project: ${project.id}`);
-
-      return {
-        projectId: project.id,
-        message: "Evaluation completed successfully",
-      };
-    });
+          message: "Evaluation completed successfully",
+        };
+      },
+      {
+        maxWait: 15000, // Maximum wait time before timeout (15 seconds)
+        timeout: 15000, // Maximum time for transaction to complete (15 seconds)
+      },
+    );
   }
 }

@@ -41,9 +41,47 @@ export class ProjectRepository {
       },
       include: {
         proponent: true,
+        meta_evaluation: true,
         project_sections: {
           include: {
             section: true,
+          },
+        },
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+    });
+  }
+
+  /**
+   * Find all projects for list view (optimized query)
+   * Returns only fields needed for ProjectListDto
+   */
+  async findManyList(filters?: {
+    status?: ProjectStatus;
+    proponent_id?: string;
+  }) {
+    return this.prisma.project.findMany({
+      where: {
+        ...(filters?.status && { status: filters.status }),
+        ...(filters?.proponent_id && { proponent_id: filters.proponent_id }),
+      },
+      select: {
+        id: true,
+        project_title: true,
+        sector: true,
+        budget: true,
+        status: true,
+        updated_at: true,
+        proponent: {
+          select: {
+            name: true,
+          },
+        },
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
           },
         },
       },
@@ -69,10 +107,17 @@ export class ProjectRepository {
       select: {
         id: true,
         project_title: true,
+        sector: true,
         created_at: true,
         proponent: {
           select: {
             name: true,
+          },
+        },
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+            overall_confidence: true,
           },
         },
       },
