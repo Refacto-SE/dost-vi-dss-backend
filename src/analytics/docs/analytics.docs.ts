@@ -26,15 +26,10 @@ export class AnalyticsDocs {
         "Combined dashboard analytics",
         {
           dashboard_stats: {
-            total_projects: 120,
-            evaluated_projects: 95,
-            graduated_projects: 30,
-            in_progress_projects: 50,
-            evaluation_rate: 79,
-          },
-          monthly_updates: {
-            success_rate_change: 3.2,
-            projects_added: 5,
+            total: 20,
+            evaluated: 15,
+            successful: 10,
+            successRate: 66.7,
           },
           monthly_success_rate: [
             {

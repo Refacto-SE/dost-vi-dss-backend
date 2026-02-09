@@ -1,6 +1,5 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
-import { ProjectStatus } from "@/generated/prisma/enums";
 
 /**
  * Repository for analytics queries.
@@ -16,23 +15,40 @@ export class AnalyticsRepository {
   async getDashboardCounts(): Promise<{
     total: number;
     evaluated: number;
-    graduated: number;
-    inProgress: number;
+    successful: number;
+    successRate: number;
   }> {
-    const [total, evaluated, graduated, inProgress] = await Promise.all([
+    const [total, evaluated, successful] = await Promise.all([
       this.prisma.project.count(),
+
       this.prisma.project.count({
-        where: { meta_evaluation: { is: { NOT: {} } } },
+        where: {
+          meta_evaluation: { is: { NOT: {} } },
+        },
       }),
+
       this.prisma.project.count({
-        where: { status: ProjectStatus.GRADUATED },
-      }),
-      this.prisma.project.count({
-        where: { status: ProjectStatus.INPROGRESS },
+        where: {
+          meta_evaluation: {
+            is: {
+              overall_success_rate: {
+                gte: 75,
+              },
+            },
+          },
+        },
       }),
     ]);
 
-    return { total, evaluated, graduated, inProgress };
+    const successRate =
+      evaluated > 0 ? Math.round((successful / evaluated) * 100) : 0;
+
+    return {
+      total,
+      evaluated,
+      successful,
+      successRate,
+    };
   }
 
   async getMonthlySuccessRate(): Promise<

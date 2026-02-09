@@ -5,6 +5,8 @@ import {
   IsArray,
   IsOptional,
   IsNotEmpty,
+  Min,
+  IsInt,
 } from "class-validator";
 
 export class MonthlySuccessRateDto {
@@ -64,24 +66,6 @@ export class RecentEvaluations {
   evaluation_status!: string;
 }
 
-export class MonthlyUpdates {
-  @ApiProperty({
-    description: "Percentage change of success rate compared to previous month",
-    example: 3.5,
-    nullable: true,
-  })
-  @IsOptional()
-  @IsNumber()
-  success_rate_change!: number | null;
-
-  @ApiProperty({
-    description: "Number of projects added this month",
-    example: 5,
-  })
-  @IsNumber()
-  projects_added!: number;
-}
-
 export class TopSuccessFactors {
   @ApiProperty({
     description: "Name of the success factor",
@@ -101,44 +85,42 @@ export class TopSuccessFactors {
 
 export class DashboardStatsDto {
   @ApiProperty({
+    example: 247,
     description: "Total number of projects in the system",
-    example: 120,
   })
-  @IsNumber()
-  total_projects!: number;
+  @IsInt()
+  @Min(0)
+  total!: number;
 
   @ApiProperty({
-    description: "Number of projects that have been evaluated",
-    example: 95,
+    example: 230,
+    description: "Total number of evaluated projects",
   })
-  @IsNumber()
-  evaluated_projects!: number;
-
-  @ApiProperty({ description: "Number of graduated projects", example: 30 })
-  @IsNumber()
-  graduated_projects!: number;
+  @IsInt()
+  @Min(0)
+  evaluated!: number;
 
   @ApiProperty({
-    description: "Number of projects currently in progress",
-    example: 50,
+    example: 217,
+    description: "Number of successful projects (score ≥ 75)",
   })
-  @IsNumber()
-  in_progress_projects!: number;
+  @IsInt()
+  @Min(0)
+  successful!: number;
 
   @ApiProperty({
-    description: "Ratio of evaluated to total projects",
-    example: 0.79,
+    example: 94,
+    description:
+      "Success rate percentage calculated as (successful / evaluated) × 100",
   })
-  @IsNumber()
-  evaluation_rate!: number;
+  @IsInt()
+  @Min(0)
+  success_rate!: number;
 }
 
 export class DashboardAnalyticsDto {
   @ApiProperty({ type: DashboardStatsDto })
   dashboard_stats!: DashboardStatsDto;
-
-  @ApiProperty({ type: MonthlyUpdates })
-  monthly_updates!: MonthlyUpdates;
 
   @ApiProperty({ type: [MonthlySuccessRateDto] })
   @IsArray()

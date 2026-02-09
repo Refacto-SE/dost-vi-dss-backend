@@ -3,7 +3,6 @@ import { AnalyticsRepository } from "@/analytics/repositories";
 import {
   DashboardStatsDto,
   MonthlySuccessRateDto,
-  MonthlyUpdates,
   RecentEvaluations,
   TopSuccessFactors,
 } from "@/analytics/dto/dashboard-stats.dto";
@@ -23,12 +22,10 @@ export class DashboardService {
     const counts = await this.repo.getDashboardCounts();
 
     const dto: DashboardStatsDto = {
-      total_projects: counts.total,
-      evaluated_projects: counts.evaluated,
-      graduated_projects: counts.graduated,
-      in_progress_projects: counts.inProgress,
-      evaluation_rate:
-        counts.total > 0 ? (counts.evaluated / counts.total) * 100 : 0,
+      total: counts.total,
+      evaluated: counts.evaluated,
+      successful: counts.successful,
+      success_rate: counts.successRate,
     };
 
     return dto;
@@ -77,10 +74,9 @@ export class DashboardService {
     );
 
     const determineStatus = (successRate?: number): string => {
-      if (successRate == null) return "Not Evaluated";
-      if (successRate >= 75) return "Successful";
-      if (successRate <= 74) return "At Risk";
-      return "Pending";
+      if (successRate == null) return "Pending";
+      else if (successRate >= 75) return "Successful";
+      return "At Risk";
     };
 
     const recentFiveEvaluations = sortedEvaluations.slice(0, 5);
@@ -98,68 +94,6 @@ export class DashboardService {
     );
 
     return recentEvaluations;
-  }
-
-  async getMonthlyUpdates(): Promise<MonthlyUpdates> {
-    const average = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-
-    const updates = await this.repo.getMonthlyUpdates();
-
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-
-    const previousMonthDate = new Date(currentYear, currentMonth - 1, 1);
-    const previousMonth = previousMonthDate.getMonth();
-    const previousYear = previousMonthDate.getFullYear();
-
-    const currentMonthScores: number[] = [];
-    const previousMonthScores: number[] = [];
-
-    let projectsAddedThisMonth = 0;
-
-    updates.forEach((update) => {
-      const d = new Date(update.created_at);
-      const successRate = update.meta_evaluation?.overall_success_rate;
-
-      const isCurrentMonth =
-        d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-
-      const isPreviousMonth =
-        d.getMonth() === previousMonth && d.getFullYear() === previousYear;
-
-      if (isCurrentMonth) {
-        projectsAddedThisMonth++;
-        if (successRate != null) {
-          currentMonthScores.push(successRate);
-        }
-      }
-
-      if (isPreviousMonth && successRate != null) {
-        previousMonthScores.push(successRate);
-      }
-    });
-
-    if (previousMonthScores.length === 0 || currentMonthScores.length === 0) {
-      return {
-        success_rate_change: null,
-        projects_added: projectsAddedThisMonth,
-      };
-    }
-
-    const currentAvg = average(currentMonthScores);
-    const previousAvg = average(previousMonthScores);
-
-    const percentChange =
-      previousAvg === 0
-        ? null
-        : ((currentAvg - previousAvg) / previousAvg) * 100;
-
-    return {
-      success_rate_change: percentChange,
-      projects_added: projectsAddedThisMonth,
-    };
   }
 
   async getTopSuccessFactors(): Promise<TopSuccessFactors[]> {
