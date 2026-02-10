@@ -22,9 +22,9 @@ export class DashboardService {
     const counts = await this.repo.getDashboardCounts();
 
     const dto: DashboardStatsDto = {
-      total: counts.total,
-      evaluated: counts.evaluated,
-      successful: counts.successful,
+      total_projects: counts.total,
+      evaluated_projects: counts.evaluated,
+      successful_projects: counts.successful,
       success_rate: counts.successRate,
     };
 

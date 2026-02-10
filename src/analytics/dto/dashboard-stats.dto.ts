@@ -90,7 +90,7 @@ export class DashboardStatsDto {
   })
   @IsInt()
   @Min(0)
-  total!: number;
+  total_projects!: number;
 
   @ApiProperty({
     example: 230,
@@ -98,7 +98,7 @@ export class DashboardStatsDto {
   })
   @IsInt()
   @Min(0)
-  evaluated!: number;
+  evaluated_projects!: number;
 
   @ApiProperty({
     example: 217,
@@ -106,7 +106,7 @@ export class DashboardStatsDto {
   })
   @IsInt()
   @Min(0)
-  successful!: number;
+  successful_projects!: number;
 
   @ApiProperty({
     example: 94,
