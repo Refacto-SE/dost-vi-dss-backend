@@ -26,10 +26,10 @@ export class AnalyticsDocs {
         "Combined dashboard analytics",
         {
           dashboard_stats: {
-            total: 20,
-            evaluated: 15,
-            successful: 10,
-            successRate: 66.7,
+            total_projects: 20,
+            evaluated_projects: 15,
+            successful_projects: 10,
+            success_rate: 66.7,
           },
           monthly_success_rate: [
             {
@@ -60,7 +60,7 @@ export class AnalyticsDocs {
               proponent: "GreenFields Corp.",
               created_at: "2026-02-03T10:15:21.331Z",
               success_rate: null,
-              evaluation_status: "Not Evaluated",
+              evaluation_status: "Pending",
             },
           ],
         },

@@ -3,9 +3,11 @@ import { AnalyticsRepository } from "@/analytics/repositories";
 import {
   DashboardStatsDto,
   MonthlySuccessRateDto,
-  RecentEvaluations,
-  TopSuccessFactors,
+  RecentEvaluationsDto,
+  TopSuccessFactorsDto,
 } from "@/analytics/dto/dashboard-stats.dto";
+import { average } from "@/analytics/utils";
+import { SUCCESS_THRESHOLD } from "@/analytics/constants";
 
 /**
  * Service for dashboard statistics.
@@ -33,9 +35,6 @@ export class DashboardService {
 
   async getMonthlySuccessRates(): Promise<MonthlySuccessRateDto[]> {
     const projects = await this.repo.getMonthlySuccessRate();
-
-    const average = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 
     const getMonthKey = (dateString: string) => {
       const d = new Date(dateString);
@@ -66,40 +65,29 @@ export class DashboardService {
     return monthlySuccessRate;
   }
 
-  async getRecentEvaluations(): Promise<RecentEvaluations[]> {
+  async getRecentEvaluations(): Promise<RecentEvaluationsDto[]> {
     const projects = await this.repo.getRecentEvaluations();
-
-    const sortedEvaluations = projects.sort(
-      (a, b) => b.created_at.getTime() - a.created_at.getTime(),
-    );
 
     const determineStatus = (successRate?: number): string => {
       if (successRate == null) return "Pending";
-      else if (successRate >= 75) return "Successful";
+      else if (successRate >= SUCCESS_THRESHOLD) return "Successful";
       return "At Risk";
     };
 
-    const recentFiveEvaluations = sortedEvaluations.slice(0, 5);
-
-    const recentEvaluations: RecentEvaluations[] = recentFiveEvaluations.map(
-      (p) => ({
-        project_title: p.project_title,
-        proponent: p.proponent.name,
-        created_at: p.created_at.toISOString(),
-        success_rate: p.meta_evaluation?.overall_success_rate ?? null,
-        evaluation_status: determineStatus(
-          p.meta_evaluation?.overall_success_rate,
-        ),
-      }),
-    );
+    const recentEvaluations: RecentEvaluationsDto[] = projects.map((p) => ({
+      project_title: p.project_title,
+      proponent: p.proponent?.name ?? "Unknown",
+      created_at: p.created_at.toISOString(),
+      success_rate: p.meta_evaluation?.overall_success_rate ?? null,
+      evaluation_status: determineStatus(
+        p.meta_evaluation?.overall_success_rate,
+      ),
+    }));
 
     return recentEvaluations;
   }
 
-  async getTopSuccessFactors(): Promise<TopSuccessFactors[]> {
-    const average = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-
+  async getTopSuccessFactors(): Promise<TopSuccessFactorsDto[]> {
     const factors = await this.repo.getTopSuccessFactors();
 
     const grouped: Record<string, number[]> = {};
@@ -108,18 +96,18 @@ export class DashboardService {
       const factorName = f.project_section.section.name;
       const score = f.success_score;
 
-      if (score != null) {
-        if (!grouped[factorName]) {
-          grouped[factorName] = [];
-        }
+      if (!factorName || score == null) return;
 
-        grouped[factorName].push(score);
+      if (!grouped[factorName]) {
+        grouped[factorName] = [];
       }
+
+      grouped[factorName].push(score);
     });
 
-    return Object.entries(grouped).map(([factor, impact_score]) => ({
+    return Object.entries(grouped).map(([factor, score]) => ({
       factor,
-      impact_score: average(impact_score),
+      impact_score: average(score),
     }));
   }
 }

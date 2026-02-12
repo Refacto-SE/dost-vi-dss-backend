@@ -7,7 +7,9 @@ import {
   IsNotEmpty,
   Min,
   IsInt,
+  ValidateNested,
 } from "class-validator";
+import { Type } from "class-transformer";
 
 export class MonthlySuccessRateDto {
   @ApiProperty({
@@ -26,7 +28,7 @@ export class MonthlySuccessRateDto {
   average_success_rate!: number;
 }
 
-export class RecentEvaluations {
+export class RecentEvaluationsDto {
   @ApiProperty({
     description: "Project title",
     example: "AI-Powered Inventory System",
@@ -66,7 +68,7 @@ export class RecentEvaluations {
   evaluation_status!: string;
 }
 
-export class TopSuccessFactors {
+export class TopSuccessFactorsDto {
   @ApiProperty({
     description: "Name of the success factor",
     example: "Technical Viability",
@@ -120,17 +122,25 @@ export class DashboardStatsDto {
 
 export class DashboardAnalyticsDto {
   @ApiProperty({ type: DashboardStatsDto })
+  @ValidateNested()
+  @Type(() => DashboardStatsDto)
   dashboard_stats!: DashboardStatsDto;
 
   @ApiProperty({ type: [MonthlySuccessRateDto] })
   @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => MonthlySuccessRateDto)
   monthly_success_rate!: MonthlySuccessRateDto[];
 
-  @ApiProperty({ type: [TopSuccessFactors] })
+  @ApiProperty({ type: [TopSuccessFactorsDto] })
   @IsArray()
-  top_success_factors!: TopSuccessFactors[];
+  @ValidateNested({ each: true })
+  @Type(() => TopSuccessFactorsDto)
+  top_success_factors!: TopSuccessFactorsDto[];
 
-  @ApiProperty({ type: [RecentEvaluations] })
+  @ApiProperty({ type: [RecentEvaluationsDto] })
   @IsArray()
-  recent_evaluations!: RecentEvaluations[];
+  @ValidateNested({ each: true })
+  @Type(() => RecentEvaluationsDto)
+  recent_evaluations!: RecentEvaluationsDto[];
 }

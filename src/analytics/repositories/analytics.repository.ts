@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
+import { SUCCESS_THRESHOLD } from "@/analytics/constants";
 
 /**
  * Repository for analytics queries.
@@ -32,7 +33,7 @@ export class AnalyticsRepository {
           meta_evaluation: {
             is: {
               overall_success_rate: {
-                gte: 75,
+                gte: SUCCESS_THRESHOLD,
               },
             },
           },
@@ -59,7 +60,17 @@ export class AnalyticsRepository {
       } | null;
     }[]
   > {
+    const now = new Date();
+    const twelveMonthsAgo = new Date();
+    twelveMonthsAgo.setMonth(now.getMonth() - 12);
+
     const projects = await this.prisma.project.findMany({
+      where: {
+        created_at: {
+          gte: twelveMonthsAgo,
+          lte: now,
+        },
+      },
       select: {
         created_at: true,
         meta_evaluation: {
@@ -89,28 +100,28 @@ export class AnalyticsRepository {
           },
         },
       },
+
+      orderBy: {
+        created_at: "desc",
+      },
+      take: 5,
     });
 
     return projects;
   }
 
-  async getMonthlyUpdates() {
-    const updates = await this.prisma.project.findMany({
-      select: {
-        created_at: true,
-        meta_evaluation: {
-          select: {
-            overall_success_rate: true,
-          },
+  async getTopSuccessFactors() {
+    const now = new Date();
+    const twelveMonthsAgo = new Date();
+    twelveMonthsAgo.setMonth(now.getMonth() - 12);
+
+    const factors = await this.prisma.evaluation.findMany({
+      where: {
+        evaluated_at: {
+          gte: twelveMonthsAgo,
+          lte: now,
         },
       },
-    });
-
-    return updates;
-  }
-
-  async getTopSuccessFactors() {
-    const factors = await this.prisma.evaluation.findMany({
       select: {
         success_score: true,
         project_section: {
