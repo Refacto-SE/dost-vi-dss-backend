@@ -1,6 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { DashboardService } from "@/analytics/services";
 import { DashboardAnalyticsDto } from "@/analytics/dto/dashboard-stats.dto";
+import { ReportsService } from "@/analytics/services";
+import { ReportsAnalyticsDto, SectorAnalyticsDto } from "@/analytics/dto";
 
 /**
  * Orchestrator for analytics operations.
@@ -8,7 +10,10 @@ import { DashboardAnalyticsDto } from "@/analytics/dto/dashboard-stats.dto";
  */
 @Injectable()
 export class AnalyticsService {
-  constructor(private dashboardService: DashboardService) {}
+  constructor(
+    private dashboardService: DashboardService,
+    private reportsService: ReportsService,
+  ) {}
 
   /**
    * Get dashboard analytics
@@ -32,5 +37,13 @@ export class AnalyticsService {
       top_success_factors: topSuccessFactors,
       recent_evaluations: recentEvaluations,
     };
+  }
+
+  async getReportsAnalytics(): Promise<ReportsAnalyticsDto> {
+    return this.reportsService.getReportsAnalytics();
+  }
+
+  async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDto> {
+    return this.reportsService.getSectorAnalytics(sector);
   }
 }
