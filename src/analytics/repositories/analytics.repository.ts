@@ -171,7 +171,7 @@ export class AnalyticsRepository {
     return { total_projects, projects };
   }
 
-  async getSectorAnalytics(sector: string) {
+  async getSectorAnalytics(sector: string): Promise<SectorProjectsDto[]> {
     const projects = await this.prisma.project.findMany({
       where: { sector },
       select: {

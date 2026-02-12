@@ -3,8 +3,8 @@ import { ApiOperation } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { DashboardAnalyticsDto } from "@/analytics/dto/dashboard-stats.dto";
 import {
-  ReportsAnalyticsDTO,
-  SectorAnalyticsDTO,
+  ReportsAnalyticsDto,
+  SectorAnalyticsDto,
 } from "@/analytics/dto/reports-page-analytics.dto";
 
 /**
@@ -85,7 +85,7 @@ export class AnalyticsDocs {
           "Get total projects, average success rate and sector performance analysis",
       }),
       CommonDocs.standardResponse(
-        ReportsAnalyticsDTO,
+        ReportsAnalyticsDto,
         200,
         "Reports Analytics retrieved successfully",
         "/api/v1/analytics/reports",
@@ -123,8 +123,8 @@ export class AnalyticsDocs {
   }
 
   /**
-   * Documentation for GET /analytics/reports
-   * Reports analytics
+   * Documentation for GET /analytics/reports/:sector
+   * Sector analytics
    */
   static getSectorAnalytics() {
     return applyDecorators(
@@ -133,11 +133,11 @@ export class AnalyticsDocs {
         description: "Get analytics for every selected sector",
       }),
       CommonDocs.standardResponse(
-        SectorAnalyticsDTO,
+        SectorAnalyticsDto,
         200,
         "Sector analytics retrieved successfully",
         "/api/v1/analytics/reports/:sector",
-        "Sector analytics for for every sector",
+        "Sector analytics for every sector",
         {
           sector: "Agriculture",
           projects: [
@@ -146,12 +146,14 @@ export class AnalyticsDocs {
               proponent_id: "7f6468ba-80b7-47cc-bd7b-a1ad92e98ab8",
               project_title: "Agricultural Irrigation System",
               status: "INPROGRESS",
-              created_at: "2027-01-15T10:13:16.651Z",
-              prediction_summary: null,
-              overall_success_score: 0,
-              budget: 732555,
-              duration_months: 11,
+              created_at: new Date("2027-01-15T10:13:16.651Z"),
+              updated_at: new Date("2027-01-20T08:00:00.000Z"),
+              budget: "732555",
+              duration: "11",
               sector: "Agriculture",
+              meta_evaluation: {
+                overall_success_rate: 0,
+              },
             },
           ],
           total_projects: 1,

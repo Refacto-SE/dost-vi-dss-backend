@@ -1,8 +1,97 @@
-import { Project } from "@/generated/prisma/client";
-import { IsArray, IsNumber, IsString } from "class-validator";
+import {
+  IsArray,
+  IsNumber,
+  IsString,
+  ValidateNested,
+  IsEnum,
+  IsDate,
+} from "class-validator";
+import { Type } from "class-transformer";
 import { ApiProperty } from "@nestjs/swagger";
+import { ProjectStatus } from "@/generated/prisma/client";
 
-export class SectorAnalyticsDTO {
+export class SectorProjectsDto {
+  @ApiProperty({
+    example: "4r22v7ui-ml09-497e-98d7-4fred4a2e45d8",
+    description: "Unique ID of the project",
+  })
+  @IsString()
+  id!: string;
+
+  @ApiProperty({
+    example: "7f6468ba-80b7-47cc-bd7b-a1ad92e98ab8",
+    description: "ID of the proponent associated with the project",
+  })
+  @IsString()
+  proponent_id!: string;
+
+  @ApiProperty({
+    example: "Agricultural Irrigation System",
+    description: "Title of the project",
+  })
+  @IsString()
+  project_title!: string;
+
+  @ApiProperty({
+    example: "732555",
+    description: "Budget of the project as a string",
+  })
+  @IsString()
+  budget!: string;
+
+  @ApiProperty({
+    example: "11",
+    description: "Project duration in months as a string",
+  })
+  @IsString()
+  duration!: string;
+
+  @ApiProperty({
+    example: ProjectStatus.INPROGRESS,
+    enum: ProjectStatus,
+    description: "Current status of the project",
+  })
+  @IsEnum(ProjectStatus)
+  status!: ProjectStatus;
+
+  @ApiProperty({
+    example: "2027-01-15T10:13:16.651Z",
+    description: "Date when the project was created",
+  })
+  @IsDate()
+  @Type(() => Date)
+  created_at!: Date;
+
+  @ApiProperty({
+    example: "2027-01-20T08:00:00.000Z",
+    description: "Date when the project was last updated",
+  })
+  @IsDate()
+  @Type(() => Date)
+  updated_at!: Date;
+
+  @ApiProperty({
+    example: "Agriculture",
+    description: "Sector the project belongs to",
+  })
+  @IsString()
+  sector!: string;
+
+  @ApiProperty({
+    description: "Meta evaluation details including overall success rate",
+    type: () => ({
+      overall_success_rate: 85,
+    }),
+    nullable: true,
+  })
+  @ValidateNested()
+  @Type(() => Object)
+  meta_evaluation!: {
+    overall_success_rate: number;
+  } | null;
+}
+
+export class SectorAnalyticsDto {
   @ApiProperty({
     example: "Agriculture",
     description: "Sector name",
@@ -16,7 +105,7 @@ export class SectorAnalyticsDTO {
     description: "List of projects under this sector",
   })
   @IsArray()
-  projects?: Project[];
+  projects?: SectorProjectsDto[];
 
   @ApiProperty({
     example: 25,
@@ -40,7 +129,7 @@ export class SectorAnalyticsDTO {
   average_success_rate!: number;
 }
 
-export class ReportsAnalyticsDTO {
+export class ReportsAnalyticsDto {
   @ApiProperty({
     example: 300,
     description: "Total number of projects in the system",
@@ -71,9 +160,9 @@ export class ReportsAnalyticsDTO {
   overall_success_rate!: number;
 
   @ApiProperty({
-    type: () => [SectorAnalyticsDTO],
+    type: () => [SectorAnalyticsDto],
     description: "Analytics grouped by sector",
   })
   @IsArray()
-  sectors!: SectorAnalyticsDTO[];
+  sectors!: SectorAnalyticsDto[];
 }

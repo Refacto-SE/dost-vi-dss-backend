@@ -1,15 +1,15 @@
 import { Injectable } from "@nestjs/common";
 import { AnalyticsRepository } from "@/analytics/repositories";
 import {
-  ReportsAnalyticsDTO,
-  SectorAnalyticsDTO,
+  ReportsAnalyticsDto,
+  SectorAnalyticsDto,
 } from "@/analytics/dto/reports-page-analytics.dto";
 
 @Injectable()
 export class ReportsService {
   constructor(private repo: AnalyticsRepository) {}
 
-  async getReportsAnalytics(): Promise<ReportsAnalyticsDTO> {
+  async getReportsAnalytics(): Promise<ReportsAnalyticsDto> {
     const data = await this.repo.getReportsAnalytics();
     const { total_projects, projects } = data;
 
@@ -24,9 +24,7 @@ export class ReportsService {
     ).length;
 
     const overall_success_rate =
-      evaluated_count === 0
-        ? 0
-        : Math.round((successful_count / evaluated_count) * 100);
+      evaluated_count === 0 ? 0 : (successful_count / evaluated_count) * 100;
 
     const grouped: Record<
       string,
@@ -60,16 +58,22 @@ export class ReportsService {
     const average = (arr: number[]) =>
       arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 
-    const sectors = Object.entries(grouped).map(([sector, data]) => ({
-      sector,
-      total_projects: data.budgets.length,
-      average_budget: average(data.budgets),
-      average_success_rate: average(
-        projects
-          .filter((p) => p.meta_evaluation !== null)
-          .map((p) => p.meta_evaluation!.overall_success_rate),
-      ),
-    }));
+    const sectors = Object.entries(grouped).map(([sector, data]) => {
+      const successRates = projects
+        .filter(
+          (p) =>
+            p.sector === sector &&
+            p.meta_evaluation?.overall_success_rate != null,
+        )
+        .map((p) => p.meta_evaluation!.overall_success_rate);
+
+      return {
+        sector,
+        total_projects: data.budgets.length,
+        average_budget: average(data.budgets),
+        average_success_rate: average(successRates),
+      };
+    });
 
     return {
       total_projects,
@@ -80,13 +84,15 @@ export class ReportsService {
     };
   }
 
-  async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDTO> {
+  async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDto> {
     const projects = await this.repo.getSectorAnalytics(sector);
 
     const average = (arr: number[]) =>
       arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 
-    if (projects?.length === 0) {
+    const sectorProjects = projects.filter((p) => p.sector === sector);
+
+    if (sectorProjects?.length === 0) {
       return {
         sector,
         projects: [],
@@ -98,11 +104,11 @@ export class ReportsService {
 
     return {
       sector,
-      projects,
-      total_projects: projects.length,
-      average_budget: average(projects.map((p) => Number(p.budget))),
+      projects: sectorProjects,
+      total_projects: sectorProjects.length,
+      average_budget: average(sectorProjects.map((p) => Number(p.budget))),
       average_success_rate: average(
-        projects
+        sectorProjects
           .filter((p) => p.meta_evaluation !== null)
           .map((p) => p.meta_evaluation!.overall_success_rate),
       ),
