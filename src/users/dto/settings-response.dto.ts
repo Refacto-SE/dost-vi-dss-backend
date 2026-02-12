@@ -10,7 +10,7 @@ export class ChangeProfileInfoResponseDto {
 
 export class ChangePasswordResponseDto {
   @ApiProperty({
-    description: "Message after successfully updating profile information",
+    description: "Message after successfully updating password",
     example: "Password updated successfully",
   })
   message!: string;

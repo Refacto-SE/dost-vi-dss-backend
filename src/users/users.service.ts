@@ -7,6 +7,7 @@ import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
+import { ChangeProfileInfoDto } from "@/users/dto";
 
 @Injectable()
 export class UsersService {
@@ -86,20 +87,22 @@ export class UsersService {
       throw new NotFoundException("User not found");
     }
 
-    if (newEmail !== user.email) {
-      const existingUser = await this.prisma.user.findUnique({
-        where: { email: newEmail },
-      });
+    if (newEmail) {
+      if (newEmail !== user.email) {
+        const existingUser = await this.prisma.user.findUnique({
+          where: { email: newEmail },
+        });
 
-      if (existingUser) {
-        throw new ConflictException("Email already in use");
+        if (existingUser) {
+          throw new ConflictException("Email already in use");
+        }
       }
     }
 
     const isUnchanged =
-      user.name === newName ||
-      user.email === newEmail ||
-      user.department === newDepartment ||
+      user.name === newName &&
+      user.email === newEmail &&
+      user.department === newDepartment &&
       user.position === newPosition;
 
     if (isUnchanged) {
@@ -108,14 +111,22 @@ export class UsersService {
       };
     }
 
+    const updateData: ChangeProfileInfoDto = {};
+
+    if (newName !== undefined) updateData.new_name = newName;
+    if (newEmail !== undefined) updateData.new_email = newEmail;
+    if (newDepartment !== undefined) updateData.new_department = newDepartment;
+    if (newPosition !== undefined) updateData.new_position = newPosition;
+
+    if (Object.keys(updateData).length === 0) {
+      return {
+        message: "No changes detected.",
+      };
+    }
+
     await this.prisma.user.update({
       where: { id: userId },
-      data: {
-        name: newName,
-        email: newEmail,
-        department: newDepartment,
-        position: newPosition,
-      },
+      data: updateData,
     });
 
     return { message: "Profile updated successfully" };
@@ -132,6 +143,12 @@ export class UsersService {
 
     if (!user) {
       throw new NotFoundException("User not found");
+    }
+
+    if (currentPassword === newPassword) {
+      throw new BadRequestException(
+        "New password must be different from the current password",
+      );
     }
 
     const isMatch = await bcrypt.compare(currentPassword, user.password_hash);

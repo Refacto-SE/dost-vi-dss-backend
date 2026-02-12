@@ -4,8 +4,9 @@ import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { UsersDocs } from "@/users/docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
-import { ChangePasswordDto, ChangeProfileInfo } from "@/users/dto";
-import { AuthenticatedRequest } from "@/users/interface";
+import { ChangePasswordDto, ChangeProfileInfoDto } from "@/users/dto";
+import { Request } from "express";
+import { User } from "@/generated/prisma/client";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -16,13 +17,10 @@ export class UsersController {
   @Roles("ADMIN", "EVALUATOR")
   @Patch("change-profile-info")
   @UsersDocs.changeProfileInfo()
-  @ResponseMessage("Profile updated successfuly")
-  changeProfileInfo(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: ChangeProfileInfo,
-  ) {
+  @ResponseMessage("Profile updated successfully")
+  changeProfileInfo(@Req() req: Request, @Body() dto: ChangeProfileInfoDto) {
     return this.usersService.changeProfileInfo(
-      req.user.id,
+      (req.user as User).id,
       dto.new_name,
       dto.new_email,
       dto.new_department,
@@ -34,12 +32,9 @@ export class UsersController {
   @Patch("change-password")
   @UsersDocs.changePassword()
   @ResponseMessage("Password updated successfully")
-  changePassword(
-    @Req() req: AuthenticatedRequest,
-    @Body() dto: ChangePasswordDto,
-  ) {
+  changePassword(@Req() req: Request, @Body() dto: ChangePasswordDto) {
     return this.usersService.changePassword(
-      req.user.id,
+      (req.user as User).id,
       dto.current_password,
       dto.new_password,
     );
