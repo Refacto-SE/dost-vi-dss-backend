@@ -8,7 +8,6 @@ import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
 import { ChangeProfileInfoDto } from "@/users/dto";
-import { UsersManagementService } from "@/users/services";
 
 @Injectable()
 export class UsersService {
