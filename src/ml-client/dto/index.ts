@@ -1,2 +1,6 @@
 export { MLRequestDto } from "./ml-request.dto";
-export { MLResponseDto } from "./ml-response.dto";
+export {
+  MLResponseDto,
+  MLHealthResponse,
+  MLErrorResponse,
+} from "./ml-response.dto";

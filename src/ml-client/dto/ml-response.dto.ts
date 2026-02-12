@@ -181,3 +181,22 @@ export class MLResponseDto {
   @Type(() => AnalysisSummaryDto)
   analysis_summary!: AnalysisSummaryDto;
 }
+
+export class MLHealthResponse {
+  @IsString()
+  status!: string;
+
+  @IsString()
+  timestamp!: string;
+
+  @IsNumber()
+  uptime!: number;
+
+  @IsString()
+  version!: string;
+}
+
+export class MLErrorResponse {
+  @IsString()
+  detail!: string;
+}

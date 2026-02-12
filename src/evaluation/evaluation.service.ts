@@ -11,6 +11,7 @@ import {
   ProjectStatusService,
 } from "@/evaluation/services";
 import { MLRequestMapper } from "@/evaluation/mappers";
+import { MLHealthResponse } from "@/ml-client/dto";
 
 /**
  * Orchestrator for evaluation workflow.
@@ -137,7 +138,7 @@ export class EvaluationService {
   /**
    * Get ML Service health
    */
-  async getMLServiceHealth() {
+  async getMLServiceHealth(): Promise<MLHealthResponse> {
     return this.mlClient.healthCheck();
   }
 }
