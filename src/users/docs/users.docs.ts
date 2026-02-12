@@ -3,7 +3,7 @@ import { ApiOperation, ApiBody } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { UserProfileDto } from "@/auth/dto/auth-response.dto";
 import {
-  ChangeProfileInfo,
+  ChangeProfileInfoDto,
   ChangePasswordDto,
   ChangePasswordResponseDto,
   ChangeProfileInfoResponseDto,
@@ -61,7 +61,7 @@ export class UsersDocs {
           "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, email, department, or position.",
       }),
       ApiBody({
-        type: ChangeProfileInfo,
+        type: ChangeProfileInfoDto,
         examples: {
           example: {
             value: {
