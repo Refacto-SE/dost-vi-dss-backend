@@ -1,7 +1,13 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation } from "@nestjs/swagger";
+import { ApiOperation, ApiBody } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { UserProfileDto } from "@/auth/dto/auth-response.dto";
+import {
+  ChangeProfileInfoDto,
+  ChangePasswordDto,
+  ChangePasswordResponseDto,
+  ChangeProfileInfoResponseDto,
+} from "@/users/dto";
 
 /**
  * Swagger documentation for Users endpoints
@@ -42,6 +48,75 @@ export class UsersDocs {
       ),
       CommonDocs.unauthorizedResponse(),
       CommonDocs.forbiddenResponse("requires ADMIN role"),
+    );
+  }
+  /**
+   * PATCH /users/change-profile-info
+   */
+  static changeProfileInfo() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Update profile information",
+        description:
+          "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, email, department, or position.",
+      }),
+      ApiBody({
+        type: ChangeProfileInfoDto,
+        examples: {
+          example: {
+            value: {
+              new_name: "John Doe",
+              new_email: "john.doe@email.com",
+              new_department: "IT Department",
+              new_position: "Senior Evaluator",
+            },
+          },
+        },
+      }),
+      CommonDocs.standardResponse(
+        ChangeProfileInfoResponseDto,
+        200,
+        "Profile updated successfully",
+        "/api/v1/users/change-profile-info",
+        "Profile updated successfully",
+      ),
+      CommonDocs.badRequestResponse(),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN or EVALUATOR role"),
+    );
+  }
+
+  /**
+   * PATCH /users/change-password
+   */
+  static changePassword() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Change user password",
+        description:
+          "Allows an authenticated user (ADMIN or EVALUATOR) to change their password by providing the current password.",
+      }),
+      ApiBody({
+        type: ChangePasswordDto,
+        examples: {
+          example: {
+            value: {
+              current_password: "oldPassword123",
+              new_password: "newSecurePassword123",
+            },
+          },
+        },
+      }),
+      CommonDocs.standardResponse(
+        ChangePasswordResponseDto,
+        200,
+        "Password changed successfully",
+        "/api/v1/users/change-password",
+        "Password updated successfully",
+      ),
+      CommonDocs.badRequestResponse(),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN or EVALUATOR role"),
     );
   }
 }

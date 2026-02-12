@@ -1,8 +1,13 @@
-import { ConflictException, Injectable } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  BadRequestException,
+} from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
+import { ChangeProfileInfoDto } from "@/users/dto";
 
 @Injectable()
 export class UsersService {
@@ -65,5 +70,100 @@ export class UsersService {
       where: { id },
       data,
     });
+  }
+
+  async changeProfileInfo(
+    userId: string,
+    newName?: string,
+    newEmail?: string,
+    newDepartment?: string,
+    newPosition?: string,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    if (newEmail) {
+      if (newEmail !== user.email) {
+        const existingUser = await this.prisma.user.findUnique({
+          where: { email: newEmail },
+        });
+
+        if (existingUser) {
+          throw new ConflictException("Email already in use");
+        }
+      }
+    }
+
+    const isUnchanged =
+      user.name === newName &&
+      user.email === newEmail &&
+      user.department === newDepartment &&
+      user.position === newPosition;
+
+    if (isUnchanged) {
+      return {
+        message: "No changes detected.",
+      };
+    }
+
+    const updateData: ChangeProfileInfoDto = {};
+
+    if (newName !== undefined) updateData.new_name = newName;
+    if (newEmail !== undefined) updateData.new_email = newEmail;
+    if (newDepartment !== undefined) updateData.new_department = newDepartment;
+    if (newPosition !== undefined) updateData.new_position = newPosition;
+
+    if (Object.keys(updateData).length === 0) {
+      return {
+        message: "No changes detected.",
+      };
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: updateData,
+    });
+
+    return { message: "Profile updated successfully" };
+  }
+
+  async changePassword(
+    userId: string,
+    currentPassword: string,
+    newPassword: string,
+  ) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    if (currentPassword === newPassword) {
+      throw new BadRequestException(
+        "New password must be different from the current password",
+      );
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
+
+    if (!isMatch) {
+      throw new BadRequestException("Current password is incorrect");
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { password_hash: hashedPassword },
+    });
+
+    return { message: "Password updated successfully" };
   }
 }
