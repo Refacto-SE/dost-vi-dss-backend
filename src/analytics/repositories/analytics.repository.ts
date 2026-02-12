@@ -1,10 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { SUCCESS_THRESHOLD } from "@/analytics/constants";
-import {
-  ReportsAnalyticsDTO,
-  SectorAnalyticsDTO,
-} from "@/analytics/dto/reports-page-analytics.dto";
+import { SectorProjectsDto } from "@/analytics/dto";
 
 /**
  * Repository for analytics queries.
@@ -88,7 +85,18 @@ export class AnalyticsRepository {
     return projects;
   }
 
-  async getRecentEvaluations() {
+  async getRecentEvaluations(): Promise<
+    {
+      project_title: string;
+      created_at: Date;
+      proponent: {
+        name: string;
+      };
+      meta_evaluation: {
+        overall_success_rate: number;
+      } | null;
+    }[]
+  > {
     const projects = await this.prisma.project.findMany({
       select: {
         project_title: true,
@@ -114,7 +122,16 @@ export class AnalyticsRepository {
     return projects;
   }
 
-  async getTopSuccessFactors() {
+  async getTopSuccessFactors(): Promise<
+    {
+      success_score: number;
+      project_section: {
+        section: {
+          name: string;
+        };
+      };
+    }[]
+  > {
     const now = new Date();
     const twelveMonthsAgo = new Date();
     twelveMonthsAgo.setMonth(now.getMonth() - 12);

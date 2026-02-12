@@ -4,6 +4,8 @@ import {
   ReportsAnalyticsDto,
   SectorAnalyticsDto,
 } from "@/analytics/dto/reports-page-analytics.dto";
+import { SUCCESS_THRESHOLD } from "@/analytics/constants";
+import { average } from "@/analytics/utils";
 
 @Injectable()
 export class ReportsService {
@@ -20,7 +22,7 @@ export class ReportsService {
     const evaluated_count = evaluatedProjects.length;
 
     const successful_count = evaluatedProjects.filter(
-      (p) => p.meta_evaluation!.overall_success_rate >= 75,
+      (p) => p.meta_evaluation!.overall_success_rate >= SUCCESS_THRESHOLD,
     ).length;
 
     const overall_success_rate =
@@ -49,14 +51,11 @@ export class ReportsService {
       if (rate != null) {
         grouped[sector].evaluated++;
 
-        if (rate >= 75) {
+        if (rate >= SUCCESS_THRESHOLD) {
           grouped[sector].successful++;
         }
       }
     });
-
-    const average = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 
     const sectors = Object.entries(grouped).map(([sector, data]) => {
       const successRates = projects
@@ -86,9 +85,6 @@ export class ReportsService {
 
   async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDto> {
     const projects = await this.repo.getSectorAnalytics(sector);
-
-    const average = (arr: number[]) =>
-      arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
 
     const sectorProjects = projects.filter((p) => p.sector === sector);
 
