@@ -43,10 +43,10 @@ describe("UsersService", () => {
     expect(prismaMock.user.count).toHaveBeenCalledTimes(3);
     expect(prismaMock.evaluation.count).toHaveBeenCalledTimes(1);
     expect(result).toEqual({
-      totalUsers: 10,
-      totalAdministrators: 3,
-      totalEvaluators: 7,
-      totalEvaluations: 15,
+      total_users: 10,
+      total_administrators: 3,
+      total_evaluators: 7,
+      total_evaluations: 15,
     });
   });
 
@@ -83,7 +83,7 @@ describe("UsersService", () => {
         email: "admin@test.com",
         role: "ADMIN",
         status: "ACTIVE",
-        evaluatedProjectCount: 0,
+        evaluation_count: 0,
       },
       {
         id: "2",
@@ -91,7 +91,7 @@ describe("UsersService", () => {
         email: "eval@test.com",
         role: "EVALUATOR",
         status: "ACTIVE",
-        evaluatedProjectCount: 5,
+        evaluation_count: 5,
       },
     ]);
   });

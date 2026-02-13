@@ -121,6 +121,7 @@ export class CreateUserDto {
   })
   @IsNotEmpty()
   @MinLength(8)
+  @IsString()
   password!: string;
 
   @ApiProperty({
@@ -131,4 +132,10 @@ export class CreateUserDto {
   @IsNotEmpty()
   @IsEnum(Role)
   role!: Role;
+}
+
+export class UpdateUserStatusDto {
+  @ApiProperty({ enum: UserStatus })
+  @IsEnum(UserStatus, { message: "Invalid user status value" })
+  status!: UserStatus;
 }

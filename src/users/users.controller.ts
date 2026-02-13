@@ -12,10 +12,13 @@ import {
 import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
-import { ChangePasswordDto, ChangeProfileInfoDto } from "@/users/dto";
+import {
+  ChangePasswordDto,
+  ChangeProfileInfoDto,
+  UpdateUserStatusDto,
+} from "@/users/dto";
 import { Request } from "express";
 import { User } from "@/generated/prisma/client";
-import { UserStatus } from "@/generated/prisma/enums";
 import { UsersDocs } from "./docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { CreateUserDto } from "@/users/dto";
@@ -74,22 +77,22 @@ export class UsersController {
   @ResponseMessage("User created successfully")
   addNewUser(@Body() dto: CreateUserDto) {
     const { name, email, password, role } = dto;
-    return this.usersService.createUser(name, email, password, role);
+    return this.usersService.adminAddUser(name, email, password, role);
   }
 
   @Roles("ADMIN")
-  @Patch("/:userId/status")
+  @Patch(":userId/status")
   @UsersDocs.updateStatus()
-  @ResponseMessage("User status updates successfully")
+  @ResponseMessage("User status updated successfully")
   updateUserStatus(
     @Param("userId") userId: string,
-    @Body("status") status: UserStatus,
+    @Body("status") dto: UpdateUserStatusDto,
   ) {
-    return this.usersService.updateUserStatus(userId, status);
+    return this.usersService.updateUserStatus(userId, dto.status);
   }
 
   @Roles("ADMIN")
-  @Delete("/:userId/delete")
+  @Delete(":userId/delete")
   @UsersDocs.removeUser()
   @ResponseMessage("User deleted successfully")
   removeUser(@Param("userId") userId: string) {

@@ -13,7 +13,12 @@ import { ChangeProfileInfoDto } from "@/users/dto";
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createUser(name: string, email: string, password: string, role: Role) {
+  private async createUserRecord(
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+  ) {
     const existingUser = await this.findOneByEmail(email);
     if (existingUser) {
       throw new ConflictException("Email already in use");
@@ -30,6 +35,27 @@ export class UsersService {
         status: UserStatus.ACTIVE,
       },
     });
+  }
+
+  async createUser(name: string, email: string, password: string, role: Role) {
+    return this.createUserRecord(name, email, password, role);
+  }
+
+  async adminAddUser(
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+  ) {
+    const user = await this.createUserRecord(name, email, password, role);
+
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+    };
   }
 
   // FIND BY EMAIL
@@ -171,10 +197,10 @@ export class UsersService {
         this.prisma.evaluation.count(),
       ]);
     return {
-      totalUsers,
-      totalAdministrators,
-      totalEvaluators,
-      totalEvaluations,
+      total_users: totalUsers,
+      total_administrators: totalAdministrators,
+      total_evaluators: totalEvaluators,
+      total_evaluations: totalEvaluations,
     };
   }
   async getAllUsers(search?: { name?: string; email?: string }) {
@@ -200,14 +226,20 @@ export class UsersService {
 
     return users.map((user) => ({
       ...user,
-      evaluatedProjectCount: countMap.get(user.id) ?? 0,
+      evaluation_count: countMap.get(user.id) ?? 0,
     }));
   }
 
   async updateUserStatus(userId: string, updatedStatus: UserStatus) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { status: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+      },
     });
 
     if (!user) {

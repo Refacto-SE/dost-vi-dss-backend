@@ -33,10 +33,10 @@ export class UsersDocs {
         "/api/v1/users/summary",
         "A summary of details for all users",
         {
-          totalUsers: 10,
-          totalAdministrators: 3,
-          totalEvaluators: 7,
-          totalEvaluations: 15,
+          total_users: 10,
+          total_administrators: 3,
+          total_evaluators: 7,
+          total_evaluations: 15,
         },
       ),
       CommonDocs.unauthorizedResponse(),
@@ -55,9 +55,8 @@ export class UsersDocs {
         description:
           "Retrieve a list of all admin and evaluator users, optionally filtered by name or email",
       }),
-      CommonDocs.standardResponse(
+      CommonDocs.paginatedResponse(
         AllUsersDto,
-        200,
         "Users retrieved successfully",
         "/api/v1/users/all?name=&email=",
         "List of all users",
@@ -241,7 +240,10 @@ export class UsersDocs {
       ),
       CommonDocs.unauthorizedResponse(),
       CommonDocs.forbiddenResponse("requires ADMIN role"),
-      CommonDocs.notFoundResponse("User not found", "/{userId}/status"),
+      CommonDocs.notFoundResponse(
+        "User not found",
+        "/api/v1/users/{userId}/status",
+      ),
       CommonDocs.badRequestResponse("Invalid status value"),
     );
   }
