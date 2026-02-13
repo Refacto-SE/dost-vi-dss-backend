@@ -114,8 +114,9 @@ export class EvaluationResponseDto {
 
   @ApiProperty({
     description: "User who performed the evaluation",
+    nullable: true,
   })
-  evaluator!: EvaluatorInfo;
+  evaluator!: EvaluatorInfo | null;
 
   @ApiProperty({
     description: "Proponent organization details",

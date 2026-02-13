@@ -6,11 +6,37 @@ describe("UsersController", () => {
   let controller: UsersController;
   let service: UsersService;
 
-  const mockUsers = [{ id: "1", email: "admin@test.com" }];
+  const mockSummary = {
+    totalUsers: 10,
+    totalAdministrators: 3,
+    totalEvaluators: 7,
+    totalEvaluations: 15,
+  };
+
+  const mockUsers = [
+    {
+      id: "1",
+      name: "Admin",
+      email: "admin@test.com",
+      role: "ADMIN",
+      status: "ACTIVE",
+      evaluatedProjectCount: 0,
+    },
+    {
+      id: "2",
+      name: "Evaluator",
+      email: "eval@test.com",
+      role: "EVALUATOR",
+      status: "ACTIVE",
+      evaluatedProjectCount: 5,
+    },
+  ];
 
   const mockUsersService = {
-    getUsers: jest.fn().mockResolvedValue(mockUsers),
+    getUsersSummary: jest.fn().mockResolvedValue(mockSummary),
+    getAllUsers: jest.fn().mockResolvedValue(mockUsers),
   };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UsersController],
@@ -21,10 +47,19 @@ describe("UsersController", () => {
     service = module.get<UsersService>(UsersService);
   });
 
-  it("should return users from UsersService", async () => {
-    const result = await controller.getUsers();
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
 
-    expect(service.getUsers).toHaveBeenCalled();
+  it("should return users summary", async () => {
+    const result = await controller.getUsersSummary();
+    expect(service.getUsersSummary).toHaveBeenCalled();
+    expect(result).toEqual(mockSummary);
+  });
+
+  it("should return all users with evaluatedProjectCount", async () => {
+    const result = await controller.getAllUsers();
+    expect(service.getAllUsers).toHaveBeenCalled();
     expect(result).toEqual(mockUsers);
   });
 });

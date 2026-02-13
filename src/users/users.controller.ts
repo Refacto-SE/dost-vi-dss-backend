@@ -1,12 +1,27 @@
-import { Controller, Get, Patch, Body, Req } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Patch,
+  Req,
+  Param,
+  Post,
+  Query,
+} from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
-import { UsersDocs } from "@/users/docs/users.docs";
-import { ResponseMessage } from "@/common/decorators/response-message.decorator";
-import { ChangePasswordDto, ChangeProfileInfoDto } from "@/users/dto";
+import {
+  ChangePasswordDto,
+  ChangeProfileInfoDto,
+  UpdateUserStatusDto,
+} from "@/users/dto";
 import { Request } from "express";
 import { User } from "@/generated/prisma/client";
+import { UsersDocs } from "@/users/docs/users.docs";
+import { ResponseMessage } from "@/common/decorators/response-message.decorator";
+import { CreateUserDto } from "@/users/dto";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -41,10 +56,46 @@ export class UsersController {
   }
 
   @Roles("ADMIN")
-  @Get("/admin/all")
-  @UsersDocs.getAll()
-  @ResponseMessage("Users list retrieved successfully")
-  getUsers() {
-    return this.usersService.getUsers();
+  @Get("summary")
+  @UsersDocs.getSummary()
+  @ResponseMessage("Users summary retrieved successfully")
+  getUsersSummary() {
+    return this.usersService.getUsersSummary();
+  }
+
+  @Roles("ADMIN")
+  @Get("all")
+  @UsersDocs.getAllUsers()
+  @ResponseMessage("Users retrieved successfully")
+  getAllUsers(@Query("name") name?: string, @Query("email") email?: string) {
+    return this.usersService.getAllUsers({ name, email });
+  }
+
+  @Roles("ADMIN")
+  @Post("new")
+  @UsersDocs.addNewUser()
+  @ResponseMessage("User created successfully")
+  addNewUser(@Body() dto: CreateUserDto) {
+    const { name, email, password, role } = dto;
+    return this.usersService.adminAddUser(name, email, password, role);
+  }
+
+  @Roles("ADMIN")
+  @Patch(":userId/status")
+  @UsersDocs.updateStatus()
+  @ResponseMessage("User status updated successfully")
+  updateUserStatus(
+    @Param("userId") userId: string,
+    @Body("status") dto: UpdateUserStatusDto,
+  ) {
+    return this.usersService.updateUserStatus(userId, dto.status);
+  }
+
+  @Roles("ADMIN")
+  @Delete(":userId/delete")
+  @UsersDocs.removeUser()
+  @ResponseMessage("User deleted successfully")
+  removeUser(@Param("userId") userId: string) {
+    return this.usersService.removeUser(userId);
   }
 }

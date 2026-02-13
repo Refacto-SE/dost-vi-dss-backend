@@ -13,7 +13,12 @@ import { ChangeProfileInfoDto } from "@/users/dto";
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async createUser(name: string, email: string, password: string, role: Role) {
+  private async createUserRecord(
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+  ) {
     const existingUser = await this.findOneByEmail(email);
     if (existingUser) {
       throw new ConflictException("Email already in use");
@@ -32,11 +37,27 @@ export class UsersService {
     });
   }
 
-  async getUsers() {
-    return await this.prisma.user.findMany({
-      select: { id: true, name: true, email: true, role: true, status: true },
-    });
+  async createUser(name: string, email: string, password: string, role: Role) {
+    return this.createUserRecord(name, email, password, role);
   }
+
+  async adminAddUser(
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+  ) {
+    const user = await this.createUserRecord(name, email, password, role);
+
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+    };
+  }
+
   // FIND BY EMAIL
   async findOneByEmail(email: string) {
     return await this.prisma.user.findUnique({
@@ -165,5 +186,101 @@ export class UsersService {
     });
 
     return { message: "Password updated successfully" };
+  }
+
+  async getUsersSummary() {
+    const [totalUsers, totalAdministrators, totalEvaluators, totalEvaluations] =
+      await Promise.all([
+        this.prisma.user.count(),
+        this.prisma.user.count({ where: { role: "ADMIN" } }),
+        this.prisma.user.count({ where: { role: "EVALUATOR" } }),
+        this.prisma.evaluation.count(),
+      ]);
+    return {
+      total_users: totalUsers,
+      total_administrators: totalAdministrators,
+      total_evaluators: totalEvaluators,
+      total_evaluations: totalEvaluations,
+    };
+  }
+  async getAllUsers(search?: { name?: string; email?: string }) {
+    const { name, email } = search || {};
+
+    const users = await this.prisma.user.findMany({
+      where: {
+        role: { in: ["ADMIN", "EVALUATOR"] },
+        ...(name ? { name: { contains: name, mode: "insensitive" } } : {}),
+        ...(email ? { email: { contains: email, mode: "insensitive" } } : {}),
+      },
+      select: { id: true, name: true, email: true, role: true, status: true },
+    });
+
+    const evaluationCounts = await this.prisma.evaluation.groupBy({
+      by: ["evaluator_id"],
+      _count: { evaluator_id: true },
+    });
+
+    const countMap = new Map(
+      evaluationCounts.map((e) => [e.evaluator_id, e._count.evaluator_id]),
+    );
+
+    return users.map((user) => ({
+      ...user,
+      evaluation_count: countMap.get(user.id) ?? 0,
+    }));
+  }
+
+  async updateUserStatus(userId: string, updatedStatus: UserStatus) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    if (user.status === updatedStatus) {
+      return user;
+    }
+
+    return this.prisma.user.update({
+      where: { id: userId },
+      data: { status: updatedStatus },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+      },
+    });
+  }
+
+  async removeUser(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    return this.prisma.user.delete({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        status: true,
+      },
+    });
   }
 }

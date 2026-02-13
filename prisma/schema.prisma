@@ -93,7 +93,7 @@ model Evaluation {
   id                 String @id @default(uuid()) @db.Uuid
   project_section_id String @db.Uuid
   model_version_id   String @db.Uuid
-  evaluator_id       String @db.Uuid
+  evaluator_id       String? @db.Uuid
 
   success_score    Float
   confidence_score Float
@@ -102,7 +102,7 @@ model Evaluation {
 
   project_section Project_Section @relation(fields: [project_section_id], references: [id], onDelete: Cascade)
   model_version   Model_Version   @relation(fields: [model_version_id], references: [id])
-  evaluator       User            @relation(fields: [evaluator_id], references: [id])
+  evaluator       User?           @relation(fields: [evaluator_id], references: [id], onDelete: SetNull)
 
   explanation     Explanation?
   recommendations Recommendation?
@@ -196,7 +196,7 @@ model AISummary {
 model EvaluationFeedback {
   id            String @id @default(uuid()) @db.Uuid
   evaluation_id String @db.Uuid
-  submitted_by  String @db.Uuid
+  submitted_by  String? @db.Uuid
 
   feedback_text          String  @db.Text
   is_accurate            Boolean
@@ -205,8 +205,8 @@ model EvaluationFeedback {
 
   created_at DateTime @default(now())
 
-  evaluation Evaluation @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
-  user       User       @relation(fields: [submitted_by], references: [id])
+  evaluation Evaluation  @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
+  user       User?       @relation(fields: [submitted_by], references: [id], onDelete: SetNull)
 
   @@map("evaluation_feedback")
 }
