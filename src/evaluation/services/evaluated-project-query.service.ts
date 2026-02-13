@@ -43,7 +43,7 @@ interface EvaluationData {
     id: string;
     name: string;
     email: string;
-  };
+  } | null;
   evaluated_at: Date;
 }
 
@@ -111,11 +111,14 @@ export class EvaluatedProjectQueryService {
       duration_months: parseInt(project.duration),
       sector: project.sector,
       evaluated_at: metaEvaluation.evaluated_at,
-      evaluator: {
-        id: evaluation?.evaluator.id || "",
-        name: evaluation?.evaluator.name || "",
-        email: evaluation?.evaluator.email || "",
-      },
+      evaluator: evaluation.evaluator
+        ? {
+            id: evaluation.evaluator.id,
+            name: evaluation.evaluator.name,
+            email: evaluation.evaluator.email,
+          }
+        : null,
+
       proponent: {
         id: project.proponent.id,
         name: project.proponent.name,
