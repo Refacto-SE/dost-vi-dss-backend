@@ -19,7 +19,7 @@ import {
 } from "@/users/dto";
 import { Request } from "express";
 import { User } from "@/generated/prisma/client";
-import { UsersDocs } from "./docs/users.docs";
+import { UsersDocs } from "@/users/docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { CreateUserDto } from "@/users/dto";
 
