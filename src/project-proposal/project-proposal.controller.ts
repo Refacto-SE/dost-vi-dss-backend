@@ -63,7 +63,7 @@ export class ProjectProposalController {
   }
 
   /**
-   * PATCH /projects/:id
+   * DELETE /projects/:id
    * Delete a project proposal by ID
    */
 
