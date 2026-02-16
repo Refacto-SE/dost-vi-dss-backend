@@ -7,6 +7,7 @@ import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
+import { ChangeProfileInfoDto } from "@/users/dto";
 import { Prisma } from "@/generated/prisma/client";
 
 @Injectable()
@@ -213,17 +214,64 @@ export class UsersService {
       total_evaluations: totalEvaluations,
     };
   }
-  async getAllUsers(search?: { name?: string; email?: string }) {
+  // async getAllUsers(search?: { name?: string; email?: string }) {
+  //   const { name, email } = search || {};
+
+  //   const users = await this.prisma.user.findMany({
+  //     where: {
+  //       role: { in: ["ADMIN", "EVALUATOR"] },
+  //       ...(name ? { name: { contains: name, mode: "insensitive" } } : {}),
+  //       ...(email ? { email: { contains: email, mode: "insensitive" } } : {}),
+  //     },
+  //     select: { id: true, name: true, email: true, role: true, status: true },
+  //   });
+
+  //   const evaluationCounts = await this.prisma.evaluation.groupBy({
+  //     by: ["evaluator_id"],
+  //     _count: { evaluator_id: true },
+  //   });
+
+  //   const countMap = new Map(
+  //     evaluationCounts.map((e) => [e.evaluator_id, e._count.evaluator_id]),
+  //   );
+
+  //   return users.map((user) => ({
+  //     ...user,
+  //     evaluation_count: countMap.get(user.id) ?? 0,
+  //   }));
+  // }
+
+  async getAllUsers(
+    search?: { name?: string; email?: string },
+    page: number = 1,
+    limit: number = 10,
+  ) {
     const { name, email } = search || {};
 
-    const users = await this.prisma.user.findMany({
-      where: {
-        role: { in: ["ADMIN", "EVALUATOR"] },
-        ...(name ? { name: { contains: name, mode: "insensitive" } } : {}),
-        ...(email ? { email: { contains: email, mode: "insensitive" } } : {}),
-      },
-      select: { id: true, name: true, email: true, role: true, status: true },
-    });
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.UserWhereInput = {
+      role: { in: ["ADMIN", "EVALUATOR"] },
+      ...(name
+        ? { name: { contains: name, mode: Prisma.QueryMode.insensitive } }
+        : {}),
+      ...(email
+        ? { email: { contains: email, mode: Prisma.QueryMode.insensitive } }
+        : {}),
+    };
+
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take: limit,
+        select: { id: true, name: true, email: true, role: true, status: true },
+        orderBy: { created_at: "desc" }, // optional but recommended
+      }),
+      this.prisma.user.count({
+        where,
+      }),
+    ]);
 
     const evaluationCounts = await this.prisma.evaluation.groupBy({
       by: ["evaluator_id"],
@@ -234,10 +282,20 @@ export class UsersService {
       evaluationCounts.map((e) => [e.evaluator_id, e._count.evaluator_id]),
     );
 
-    return users.map((user) => ({
+    const data = users.map((user) => ({
       ...user,
       evaluation_count: countMap.get(user.id) ?? 0,
     }));
+
+    return {
+      data,
+      meta: {
+        total,
+        page,
+        limit,
+        total_pages: Math.ceil(total / limit),
+      },
+    };
   }
 
   async updateUserStatus(userId: string, updatedStatus: UserStatus) {

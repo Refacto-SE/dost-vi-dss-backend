@@ -68,31 +68,43 @@ describe("UsersService", () => {
       },
     ]);
 
+    prismaMock.user.count.mockResolvedValue(2); // 🔥 REQUIRED for pagination
+
     prismaMock.evaluation.groupBy.mockResolvedValue([
       { evaluator_id: "2", _count: { evaluator_id: 5 } },
     ]);
 
-    const result = await service.getAllUsers();
+    const result = await service.getAllUsers({}, 1, 10);
 
     expect(prismaMock.user.findMany).toHaveBeenCalled();
+    expect(prismaMock.user.count).toHaveBeenCalled(); // 🔥 new assertion
     expect(prismaMock.evaluation.groupBy).toHaveBeenCalled();
-    expect(result).toEqual([
-      {
-        id: "1",
-        name: "Admin",
-        email: "admin@test.com",
-        role: "ADMIN",
-        status: "ACTIVE",
-        evaluation_count: 0,
+
+    expect(result).toEqual({
+      data: [
+        {
+          id: "1",
+          name: "Admin",
+          email: "admin@test.com",
+          role: "ADMIN",
+          status: "ACTIVE",
+          evaluation_count: 0,
+        },
+        {
+          id: "2",
+          name: "Evaluator",
+          email: "eval@test.com",
+          role: "EVALUATOR",
+          status: "ACTIVE",
+          evaluation_count: 5,
+        },
+      ],
+      meta: {
+        total: 2,
+        page: 1,
+        limit: 10,
+        total_pages: 1,
       },
-      {
-        id: "2",
-        name: "Evaluator",
-        email: "eval@test.com",
-        role: "EVALUATOR",
-        status: "ACTIVE",
-        evaluation_count: 5,
-      },
-    ]);
+    });
   });
 });

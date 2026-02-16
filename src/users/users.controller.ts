@@ -15,6 +15,7 @@ import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import {
   ChangePasswordDto,
   ChangeProfileInfoDto,
+  GetUsersQueryDto,
   UpdateUserStatusDto,
 } from "@/users/dto";
 import { Request } from "express";
@@ -74,8 +75,14 @@ export class UsersController {
   @Get("all")
   @UsersDocs.getAllUsers()
   @ResponseMessage("Users retrieved successfully")
-  getAllUsers(@Query("name") name?: string, @Query("email") email?: string) {
-    return this.usersService.getAllUsers({ name, email });
+  getAllUsers(@Query() query: GetUsersQueryDto) {
+    const { name, email, page = 1, limit = 10 } = query;
+
+    return this.usersService.getAllUsers(
+      { name, email },
+      Number(page),
+      Number(limit),
+    );
   }
 
   @Roles("ADMIN")

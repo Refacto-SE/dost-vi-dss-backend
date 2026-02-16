@@ -7,7 +7,9 @@ import {
   MinLength,
   IsInt,
   Min,
+  IsOptional,
 } from "class-validator";
+import { Type } from "class-transformer";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class UsersSummaryDto {
@@ -154,4 +156,22 @@ export class UpdateUserStatusDto {
   @ApiProperty({ enum: UserStatus })
   @IsEnum(UserStatus, { message: "Invalid user status value" })
   status!: UserStatus;
+}
+
+export class GetUsersQueryDto {
+  @IsOptional()
+  name?: string;
+
+  @IsOptional()
+  email?: string;
+
+  @Type(() => Number)
+  @IsOptional()
+  @Min(1)
+  page: number = 1;
+
+  @Type(() => Number)
+  @IsOptional()
+  @Min(1)
+  limit: number = 10;
 }
