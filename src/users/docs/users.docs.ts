@@ -1,0 +1,279 @@
+import { applyDecorators } from "@nestjs/common";
+import { ApiOperation, ApiBody } from "@nestjs/swagger";
+import { CommonDocs } from "@/common/docs/common.docs";
+import { UserProfileDto } from "@/auth/dto/auth-response.dto";
+import {
+  ChangeProfileInfoDto,
+  ChangePasswordDto,
+  ChangePasswordResponseDto,
+  ChangeProfileInfoResponseDto,
+} from "@/users/dto";
+import { AllUsersDto, UsersSummaryDto } from "@/users/dto";
+
+/**
+ * Swagger documentation for Users endpoints
+ */
+
+export class UsersDocs {
+  /**
+   * GET /users/summary
+   * Users summary
+   */
+  static getSummary() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Get users summary (admin only)",
+        description:
+          "Retrieve total users, admins, evaluators, and total evaluations",
+      }),
+      CommonDocs.standardResponse(
+        UsersSummaryDto,
+        200,
+        "Users summary retrieved successfully",
+        "/api/v1/users/summary",
+        "A summary of details for all users",
+        {
+          total_users: 10,
+          total_administrators: 3,
+          total_evaluators: 7,
+          total_evaluations: 15,
+        },
+      ),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN role"),
+    );
+  }
+
+  /**
+   * GET /users/all?name=&email=
+   * Get all users (with optional search)
+   */
+  static getAllUsers() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Get all users (admin only)",
+        description:
+          "Retrieve a list of all admin and evaluator users, optionally filtered by name or email",
+      }),
+      CommonDocs.paginatedResponse(
+        AllUsersDto,
+        "Users retrieved successfully",
+        "/api/v1/users/all?name=&email=",
+        "List of all users",
+        [
+          {
+            id: "660e8400-e29b-41d4-a716-446655440001",
+            name: "Admin User",
+            email: "admin@test.com",
+            role: "ADMIN",
+            status: "ACTIVE",
+            evaluatedProjectCount: 0,
+          },
+          {
+            id: "660e8400-e29b-41d4-a716-446655440002",
+            name: "Evaluator User",
+            email: "eval@test.com",
+            role: "EVALUATOR",
+            status: "ACTIVE",
+            evaluatedProjectCount: 5,
+          },
+        ],
+      ),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN role"),
+    );
+  }
+  /**
+   * PATCH /users/change-profile-info
+   */
+  static changeProfileInfo() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Update profile information",
+        description:
+          "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, email, department, or position.",
+      }),
+      ApiBody({
+        type: ChangeProfileInfoDto,
+        examples: {
+          example: {
+            value: {
+              new_name: "John Doe",
+              new_email: "john.doe@email.com",
+              new_department: "IT Department",
+              new_position: "Senior Evaluator",
+            },
+          },
+        },
+      }),
+      CommonDocs.standardResponse(
+        ChangeProfileInfoResponseDto,
+        200,
+        "Profile updated successfully",
+        "/api/v1/users/change-profile-info",
+        "Profile updated successfully",
+      ),
+      CommonDocs.badRequestResponse(),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN or EVALUATOR role"),
+    );
+  }
+
+  /**
+   * PATCH /users/change-password
+   */
+  static changePassword() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Change user password",
+        description:
+          "Allows an authenticated user (ADMIN or EVALUATOR) to change their password by providing the current password.",
+      }),
+      ApiBody({
+        type: ChangePasswordDto,
+        examples: {
+          example: {
+            value: {
+              current_password: "oldPassword123",
+              new_password: "newSecurePassword123",
+            },
+          },
+        },
+      }),
+      CommonDocs.standardResponse(
+        ChangePasswordResponseDto,
+        200,
+        "Password changed successfully",
+        "/api/v1/users/change-password",
+        "Password updated successfully",
+      ),
+      CommonDocs.badRequestResponse(),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN or EVALUATOR role"),
+    );
+  }
+
+  /**
+   * POST /users/new
+   * Add new user
+   */
+  static addNewUser() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Add a new user (admin only)",
+        description:
+          "Create a new user with a password and role specified by the admin",
+      }),
+      ApiBody({
+        schema: {
+          type: "object",
+          properties: {
+            name: { type: "string", example: "Sean Ashton" },
+            email: { type: "string", example: "sean@test.com" },
+            password: { type: "string", example: "password123" },
+            role: {
+              type: "string",
+              enum: ["ADMIN", "EVALUATOR"],
+              example: "EVALUATOR",
+            },
+          },
+          required: ["name", "email", "password", "role"],
+        },
+      }),
+      CommonDocs.standardResponse(
+        UserProfileDto,
+        201,
+        "User created successfully",
+        "/api/v1/users/new",
+        "Add new user",
+        {
+          id: "660e8400-e29b-41d4-a716-446655440003",
+          name: "Sean Ashton",
+          email: "sean@test.com",
+          role: "EVALUATOR",
+          status: "ACTIVE",
+        },
+      ),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN role"),
+      CommonDocs.conflictResponse("Email already in use"),
+    );
+  }
+
+  /**
+   * PATCH /users/:userId/status
+   * Update user status
+   */
+  static updateStatus() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Update user status (admin only)",
+        description:
+          "Update the status of a user to ACTIVE, INACTIVE, or SUSPENDED",
+      }),
+      ApiBody({
+        schema: {
+          type: "object",
+          properties: {
+            status: {
+              type: "string",
+              enum: ["ACTIVE", "INACTIVE", "SUSPENDED"],
+              example: "ACTIVE",
+            },
+          },
+          required: ["status"],
+        },
+      }),
+      CommonDocs.standardResponse(
+        UserProfileDto,
+        200,
+        "User status updated successfully",
+        "/api/v1/users/{userId}/status",
+        "Update user status",
+        {
+          id: "660e8400-e29b-41d4-a716-446655440003",
+          name: "Sean Ashton",
+          email: "sean@test.com",
+          role: "EVALUATOR",
+          status: "ACTIVE",
+        },
+      ),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN role"),
+      CommonDocs.notFoundResponse(
+        "User not found",
+        "/api/v1/users/{userId}/status",
+      ),
+      CommonDocs.badRequestResponse("Invalid status value"),
+    );
+  }
+
+  /**
+   * DELETE /users/:userId/delete
+   * Remove a user
+   */
+  static removeUser() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Delete user (admin only)",
+        description: "Deletes a user by ID. Only accessible by ADMIN",
+      }),
+      CommonDocs.standardResponse(
+        UserProfileDto,
+        200,
+        "User deleted successfully",
+        "/api/v1/users/{userId}/delete",
+        "Remove user from the system",
+        {
+          id: "c5ceea6c-f537-48f8-9f73-fbc67a9639f0",
+          name: "Sean Ashton",
+          email: "sean@test.com",
+          role: "ADMIN",
+        },
+      ),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN role"),
+      CommonDocs.notFoundResponse("User not found", "/{userId}/delete"),
+    );
+  }
+}

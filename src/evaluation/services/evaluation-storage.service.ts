@@ -1,126 +1,106 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
 import { PrismaService } from "@/prisma/prisma.service";
+import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
+import { ProponentRepository } from "@/project-proposal/repositories/proponent.repository";
+import { EvaluationAggregateRepository } from "@/evaluation/repositories/evaluation-aggregate.repository";
 
 /**
- * Handles storage of evaluation results (evaluation + explanation + recommendation).
- * Creates the full evaluation record in a coordinated way.
+ * Handles storage of complete evaluation results from ML service.
+ * Uses Aggregate Repository pattern for evaluation domain entities.
  */
 @Injectable()
 export class EvaluationStorageService {
   private readonly logger = new Logger(EvaluationStorageService.name);
 
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private projectRepo: ProjectRepository,
+    private proponentRepo: ProponentRepository,
+    private evaluationAggregateRepo: EvaluationAggregateRepository,
+  ) {}
 
   /**
-   * Stores evaluation results for all sections from ML response.
-   * Returns all created records with section names for response mapping.
+   * Store complete ML evaluation response in database.
+   * Creates all related entities in a single transaction.
    */
   async storeEvaluationResults(
-    projectId: string,
     evaluatorId: string,
     mlResponse: MLResponseDto,
-    projectSectionMap: Map<string, string>, // section_id → project_section_id
-    modelVersionMap: Map<string, string>, // section_id → model_version_id
-  ): Promise<
-    Array<{
-      evaluation: { id: string; success_score: number };
-      explanation: {
-        id: string;
-        summary: string;
-        reasoning: string;
-        factors: string;
-      };
-      recommendation: { id: string; summary: string; action_items: string };
-      section_name: string;
-    }>
-  > {
-    return await this.prisma.$transaction(async (tx) => {
-      const results: Array<{
-        evaluation: { id: string; success_score: number };
-        explanation: {
-          id: string;
-          summary: string;
-          reasoning: string;
-          factors: string;
+  ): Promise<{ projectId: string; message: string }> {
+    return await this.prisma.$transaction(
+      async (tx) => {
+        // Step 1: Create or find Proponent
+        let proponent = await this.proponentRepo.findUniqueByEmail(
+          mlResponse.proponent.email,
+          tx,
+        );
+
+        if (!proponent) {
+          proponent = await this.proponentRepo.create(
+            {
+              name: mlResponse.proponent.name,
+              email: mlResponse.proponent.email,
+              address: mlResponse.proponent.address,
+              contact_number: mlResponse.proponent.contact_number,
+            },
+            tx,
+          );
+          this.logger.log(`Created new proponent: ${proponent.email}`);
+        }
+
+        // Step 2: Create Project
+        const project = await this.projectRepo.create(
+          {
+            proponent_id: proponent.id,
+            project_title: mlResponse.project.project_title,
+            budget: mlResponse.project.budget,
+            duration: mlResponse.project.duration,
+            sector: mlResponse.project.sector,
+            status: "INPROGRESS",
+          },
+          tx,
+        );
+        this.logger.log(`Created project: ${project.id}`);
+
+        // Step 3: Create complete evaluation aggregate (meta, analysis, AI summary, sections, etc.)
+        await this.evaluationAggregateRepo.createEvaluationAggregate(
+          {
+            projectId: project.id,
+            evaluatorId,
+            metaEvaluation: {
+              overall_success_rate:
+                mlResponse.meta_evaluation.overall_success_rate,
+              overall_confidence: mlResponse.meta_evaluation.overall_confidence,
+              status_label: mlResponse.meta_evaluation.status_label,
+            },
+            analysisSummary: {
+              strengths: mlResponse.analysis_summary.strengths,
+              areas_for_attention:
+                mlResponse.analysis_summary.areas_for_attention,
+              market_assessment: mlResponse.analysis_summary.market_assessment,
+            },
+            aiSummary: {
+              content: mlResponse.meta_evaluation.recommendationSummary,
+            },
+            sections: mlResponse.sections,
+          },
+          tx,
+        );
+
+        this.logger.log(
+          `Stored complete evaluation for project: ${project.id}`,
+        );
+
+        return {
+          projectId: project.id,
+          message: "Evaluation completed successfully",
         };
-        recommendation: { id: string; summary: string; action_items: string };
-        section_name: string;
-      }> = [];
-
-      for (const sectionEval of mlResponse.section_evaluations) {
-        const projectSectionId = projectSectionMap.get(sectionEval.section_id);
-        const modelVersionId = modelVersionMap.get(sectionEval.section_id);
-
-        if (!projectSectionId) {
-          this.logger.warn(
-            `Project section not found for section ${sectionEval.section_id}`,
-          );
-          continue;
-        }
-
-        if (!modelVersionId) {
-          this.logger.warn(
-            `No active model version for section ${sectionEval.section_id}`,
-          );
-          continue;
-        }
-
-        // Create evaluation
-        const evaluation = await tx.evaluation.create({
-          data: {
-            project_section_id: projectSectionId,
-            model_version_id: modelVersionId,
-            evaluator_id: evaluatorId,
-            success_score: sectionEval.success_score,
-          },
-        });
-
-        // Create explanation
-        const explanation = await tx.explanation.create({
-          data: {
-            evaluation_id: evaluation.id,
-            summary: sectionEval.explanation.summary,
-            reasoning: sectionEval.explanation.reasoning,
-            factors: JSON.stringify(sectionEval.explanation.factors),
-          },
-        });
-
-        // Create recommendation
-        const recommendation = await tx.recommendation.create({
-          data: {
-            evaluation_id: evaluation.id,
-            summary: sectionEval.recommendation.summary,
-            action_items: JSON.stringify(
-              sectionEval.recommendation.action_items,
-            ),
-          },
-        });
-
-        results.push({
-          evaluation: {
-            id: evaluation.id,
-            success_score: evaluation.success_score,
-          },
-          explanation: {
-            id: explanation.id,
-            summary: explanation.summary,
-            reasoning: explanation.reasoning,
-            factors: explanation.factors,
-          },
-          recommendation: {
-            id: recommendation.id,
-            summary: recommendation.summary,
-            action_items: recommendation.action_items,
-          },
-          section_name: sectionEval.section_name,
-        });
-      }
-
-      this.logger.log(
-        `Stored evaluation results for project ${projectId}: ${results.length} sections`,
-      );
-      return results;
-    });
+      },
+      {
+        maxWait: 15000, // Maximum wait time before timeout (15 seconds)
+        timeout: 15000, // Maximum time for transaction to complete (15 seconds)
+      },
+    );
   }
 }

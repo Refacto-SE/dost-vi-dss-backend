@@ -1,7 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { ConfigService } from "@nestjs/config";
 import { MLClientService } from "@/ml-client/ml-client.service";
-import { MLHttpService, MLMockService } from "@/ml-client/services";
+import { MLHttpService } from "@/ml-client/services";
 
 describe("MLClientService", () => {
   let service: MLClientService;
@@ -27,10 +27,6 @@ describe("MLClientService", () => {
             postEvaluationRequest: jest.fn(),
             healthCheck: jest.fn(),
           },
-        },
-        {
-          provide: MLMockService,
-          useValue: { generateMockResponse: jest.fn() },
         },
       ],
     }).compile();

@@ -1,6 +1,13 @@
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
+import {
+  SearchProjectProposalDto,
+  ProjectDto,
+  UpdateProjectProposalDto,
+  ProjectProposalResponseDto,
+} from "@/project-proposal/dto";
+import { Prisma } from "@/generated/prisma/client";
 
 /**
  * Repository for Project entity database operations.
@@ -13,15 +20,9 @@ export class ProjectRepository {
   /**
    * Create a new project
    */
-  async create(data: {
-    proponent_id: string;
-    project_title: string;
-    status: ProjectStatus;
-    budget: number;
-    duration_months: number;
-    overall_success_score: number;
-  }) {
-    return this.prisma.project.create({
+  async create(data: ProjectDto, tx?: Prisma.TransactionClient) {
+    const client = tx || this.prisma;
+    return client.project.create({
       data,
       include: {
         proponent: true,
@@ -40,18 +41,83 @@ export class ProjectRepository {
       },
       include: {
         proponent: true,
+        meta_evaluation: true,
         project_sections: {
           include: {
             section: true,
           },
         },
-        project_files: {
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+    });
+  }
+
+  /**
+   * Find all projects for list view (optimized query)
+   * Returns only fields needed for ProjectListDto
+   */
+  async findManyList(filters?: {
+    status?: ProjectStatus;
+    proponent_id?: string;
+  }) {
+    return this.prisma.project.findMany({
+      where: {
+        ...(filters?.status && { status: filters.status }),
+        ...(filters?.proponent_id && { proponent_id: filters.proponent_id }),
+      },
+      select: {
+        id: true,
+        project_title: true,
+        sector: true,
+        budget: true,
+        status: true,
+        updated_at: true,
+        proponent: {
           select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
+            name: true,
+          },
+        },
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+          },
+        },
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+    });
+  }
+
+  /**
+   * Find all projects in minimal format (for dropdowns/lists)
+   * Returns only: id, project_title, proponent_name, created_at
+   */
+  async findManyMinimal(filters?: {
+    status?: ProjectStatus;
+    proponent_id?: string;
+  }) {
+    return this.prisma.project.findMany({
+      where: {
+        ...(filters?.status && { status: filters.status }),
+        ...(filters?.proponent_id && { proponent_id: filters.proponent_id }),
+      },
+      select: {
+        id: true,
+        project_title: true,
+        sector: true,
+        created_at: true,
+        proponent: {
+          select: {
+            name: true,
+          },
+        },
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+            overall_confidence: true,
           },
         },
       },
@@ -74,15 +140,6 @@ export class ProjectRepository {
             section: true,
           },
         },
-        project_files: {
-          select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
-          },
-        },
       },
     });
   }
@@ -92,31 +149,13 @@ export class ProjectRepository {
    */
   async update(
     id: string,
-    data: {
-      proponent_id?: string;
-      project_title?: string;
-      status?: ProjectStatus;
-      prediction_summary?: string | null;
-      overall_success_score?: number;
-      budget?: number;
-      duration_months?: number;
-      sector?: string | null;
-    },
-  ) {
+    data: UpdateProjectProposalDto,
+  ): Promise<ProjectProposalResponseDto> {
     return this.prisma.project.update({
       where: { id },
       data,
       include: {
         proponent: true,
-        project_files: {
-          select: {
-            id: true,
-            filename: true,
-            file_type: true,
-            document_type: true,
-            uploaded_at: true,
-          },
-        },
       },
     });
   }
@@ -127,6 +166,76 @@ export class ProjectRepository {
   async delete(id: string): Promise<void> {
     await this.prisma.project.delete({
       where: { id },
+    });
+  }
+
+  /**
+   * Search project by name, sector, date
+   */
+
+  async searchProjects(searchParams: SearchProjectProposalDto) {
+    const query = searchParams.query?.trim();
+
+    if (!query) {
+      return await this.prisma.project.findMany({
+        include: {
+          proponent: true,
+          project_sections: {
+            include: {
+              section: true,
+            },
+          },
+        },
+      });
+    }
+
+    const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+    const isValidISODate = (dateString: string): boolean => {
+      if (!ISO_DATE_REGEX.test(dateString)) return false;
+
+      const date = new Date(dateString + "T00:00:00.000Z");
+      if (!isNaN(date.getTime())) {
+        const [year, month, day] = dateString.split("-").map(Number);
+        return (
+          date.getUTCFullYear() === year &&
+          date.getUTCMonth() === month - 1 &&
+          date.getUTCDate() === day
+        );
+      }
+      return false;
+    };
+
+    const parsedDate = isValidISODate(query)
+      ? new Date(query + "T00:00:00.000Z")
+      : null;
+
+    const searchConditions: Prisma.ProjectWhereInput[] = [
+      { project_title: { contains: query, mode: "insensitive" } },
+      { sector: { contains: query, mode: "insensitive" } },
+    ];
+
+    if (parsedDate) {
+      searchConditions.push({
+        created_at: {
+          gte: parsedDate,
+          lt: new Date(parsedDate.getTime() + 24 * 60 * 60 * 1000),
+        },
+      });
+    }
+
+    return await this.prisma.project.findMany({
+      where: {
+        OR: searchConditions,
+      },
+      include: {
+        proponent: true,
+        project_sections: {
+          include: {
+            section: true,
+          },
+        },
+      },
     });
   }
 }

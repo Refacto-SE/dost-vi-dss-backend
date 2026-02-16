@@ -1,20 +1,19 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
-import { PrismaService } from "@/prisma/prisma.service";
-import { CreateProjectProposalDto } from "@/project-proposal/dto/create-project-proposal.dto";
-import { UpdateProjectProposalDto } from "@/project-proposal/dto/update-project-proposal.dto";
-import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
-import { ProjectStatus, DocumentType } from "@/generated/prisma/enums";
+import { Injectable } from "@nestjs/common";
 import {
-  ProjectRepository,
-  ProjectSectionRepository,
-  ProjectFileRepository,
-} from "@/project-proposal/repositories";
+  ProjectProposalResponseDto,
+  UpdateProjectProposalDto,
+  SearchProjectProposalDto,
+  ProjectDto,
+  ProjectMinimalDto,
+  ProjectListDto,
+} from "@/project-proposal/dto";
+import { ProjectStatus } from "@/generated/prisma/enums";
+import { ProjectRepository } from "@/project-proposal/repositories";
 import { ProjectValidator } from "@/project-proposal/validators";
 import {
   ProjectCreationService,
   ProponentManagementService,
   ProjectUpdateService,
-  ProjectFileValidationService,
 } from "@/project-proposal/services";
 
 /**
@@ -24,82 +23,63 @@ import {
 @Injectable()
 export class ProjectProposalService {
   constructor(
-    private prisma: PrismaService,
     private projectRepo: ProjectRepository,
-    private projectSectionRepo: ProjectSectionRepository,
-    private fileRepo: ProjectFileRepository,
     private validator: ProjectValidator,
-    private creationService: ProjectCreationService,
     private proponentService: ProponentManagementService,
     private updateService: ProjectUpdateService,
-    private fileValidationService: ProjectFileValidationService,
+    private creationService: ProjectCreationService,
   ) {}
 
   /**
-   * Create a new project proposal (anonymous - before files uploaded)
-   * Proponent and metadata will be filled after ML extraction
+   * Create a new project
    */
-  async create(
-    _createDto: CreateProjectProposalDto,
-  ): Promise<ProjectProposalResponseDto> {
-    return await this.prisma.$transaction(async (tx) => {
-      // Create placeholder proponent
-      const placeholderProponent = await tx.proponent.create({
-        data: {
-          name: "Pending Extraction",
-          email: "pending@extraction.temp",
-          address: "Pending Extraction",
-          contact_number: "Pending",
-        },
-      });
-
-      // Create project with placeholder
-      const project = await tx.project.create({
-        data: {
-          proponent_id: placeholderProponent.id,
-          project_title: "Pending Extraction",
-          status: "INPROGRESS",
-          budget: 0,
-          duration_months: 0,
-          overall_success_score: 0,
-        },
-        include: {
-          proponent: true,
-        },
-      });
-
-      const dto = project as ProjectProposalResponseDto;
-      return dto;
-    });
+  async create(project: ProjectDto): Promise<ProjectProposalResponseDto> {
+    return this.creationService.createProject(project);
   }
 
   /**
-   * Get all project proposals with optional filtering
+   * Get all projects with optional filtering
    */
   async findAll(filters?: {
     status?: ProjectStatus;
     proponent_id?: string;
-  }): Promise<ProjectProposalResponseDto[]> {
-    const projects = await this.projectRepo.findMany(filters);
-    return projects.map((project) => project as ProjectProposalResponseDto);
+  }): Promise<ProjectListDto[]> {
+    const projects = await this.projectRepo.findManyList(filters);
+    return projects.map((project) => ({
+      id: project.id,
+      project_title: project.project_title,
+      proponent_name: project.proponent.name,
+      sector: project.sector,
+      budget: project.budget,
+      overall_success_rate:
+        project.meta_evaluation?.overall_success_rate ?? null,
+      last_updated: project.updated_at,
+      status: project.status,
+    }));
   }
 
   /**
-   * Get a single project proposal by ID
+   * Get all projects in minimal format (for dropdowns/lists)
+   * Returns only: id, project_title, proponent_name, created_at
    */
-  async findOne(id: string): Promise<ProjectProposalResponseDto> {
-    const project = await this.projectRepo.findById(id);
-
-    if (!project) {
-      throw new NotFoundException(`Project with ID ${id} not found`);
-    }
-
-    const dto = project as ProjectProposalResponseDto;
-    return dto;
+  async findAllMinimal(filters?: {
+    status?: ProjectStatus;
+    proponent_id?: string;
+  }): Promise<ProjectMinimalDto[]> {
+    const projects = await this.projectRepo.findManyMinimal(filters);
+    return projects.map((project) => ({
+      id: project.id,
+      project_title: project.project_title,
+      proponent_name: project.proponent.name,
+      created_at: project.created_at,
+      overall_success_rate: project.meta_evaluation!.overall_success_rate ?? 0,
+      overall_confidence: project.meta_evaluation!.overall_confidence ?? 0,
+      sector: project.sector,
+    }));
   }
 
   /**
-   * Update a project proposal
+   * Update a project
    */
   async update(
     id: string,
@@ -107,15 +87,6 @@ export class ProjectProposalService {
   ): Promise<ProjectProposalResponseDto> {
     await this.validator.validateProjectExists(id);
     return this.updateService.updateProject(id, updateDto);
-  }
-
-  /**
-   * Delete a project proposal
-   */
-  async remove(id: string): Promise<{ message: string }> {
-    await this.validator.validateProjectExists(id);
-    await this.projectRepo.delete(id);
-    return { message: `Project with ID ${id} successfully deleted` };
   }
 
   /**
@@ -129,74 +100,9 @@ export class ProjectProposalService {
   }
 
   /**
-   * Update project with extracted data from ML Service
-   * Creates/updates proponent and updates project metadata
+   * Search projects by key term
    */
-  async updateWithExtractedData(
-    projectId: string,
-    extractedProponent: {
-      name: string;
-      email: string;
-      contact_number: string;
-      address: string;
-    },
-    metadata: {
-      project_title: string;
-      budget: number | null;
-      duration_months: number | null;
-      sector: string | null;
-      overall_success_score: number;
-      prediction_summary: string;
-    },
-  ): Promise<ProjectProposalResponseDto> {
-    const proponent =
-      await this.proponentService.findOrCreateProponent(extractedProponent);
-
-    return this.update(projectId, {
-      proponent_id: proponent.id,
-      project_title: metadata.project_title,
-      budget: metadata.budget!,
-      duration_months: metadata.duration_months!,
-      sector: metadata.sector!,
-      overall_success_score: metadata.overall_success_score,
-      prediction_summary: metadata.prediction_summary,
-    });
-  }
-
-  /**
-   * Add sections to a project
-   */
-  async addSections(projectId: string, sectionIds: string[]): Promise<void> {
-    await this.validator.validateProjectExists(projectId);
-    await this.projectSectionRepo.createMany(projectId, sectionIds);
-  }
-
-  /**
-   * Check if project has both required files (TNA and Project Proposal)
-   */
-  async hasRequiredFiles(projectId: string): Promise<{
-    hasProposal: boolean;
-    hasTNA: boolean;
-    isComplete: boolean;
-  }> {
-    return this.fileValidationService.hasRequiredFiles(projectId);
-  }
-
-  /**
-   * Get project files by document type
-   */
-  async getProjectFile(projectId: string, documentType: DocumentType) {
-    const file = await this.fileRepo.findByProjectIdAndType(
-      projectId,
-      documentType,
-    );
-
-    if (!file) {
-      throw new NotFoundException(
-        `${documentType} file not found for project ${projectId}`,
-      );
-    }
-
-    return file;
+  async searchProjects(search?: SearchProjectProposalDto) {
+    return this.projectRepo.searchProjects(search ?? {});
   }
 }

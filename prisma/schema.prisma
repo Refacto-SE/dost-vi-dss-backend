@@ -5,8 +5,8 @@
 // Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
 
 generator client {
-  provider = "prisma-client"
-  output = "../src/generated/prisma" 
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
 
@@ -15,76 +15,200 @@ datasource db {
 }
 
 model Proponent {
-  id             String    @id @default(uuid()) @db.Uuid
+  id             String @id @default(uuid()) @db.Uuid
   name           String
   address        String
-  email          String    @unique
+  email          String @unique
   contact_number String
-  
-  projects       Project[]
-  
+
+  projects Project[]
+
   @@map("proponent")
 }
 
 model User {
-  id            String   @id @default(uuid()) @db.Uuid
+  id            String     @id @default(uuid()) @db.Uuid
   name          String
-  email         String   @unique
+  email         String     @unique
   password_hash String
   role          Role
   status        UserStatus
+  department    String?
+  position      String?
   refresh_token String?
-  created_at    DateTime @default(now())
-  
-  uploaded_files Project_File[]
-  evaluations    Evaluation[]
-  
+  created_at    DateTime   @default(now())
+
+  evaluations          Evaluation[]
+  evaluation_feedbacks EvaluationFeedback[]
+
   @@map("user")
 }
 
 model Project {
-  id                 String   @id @default(uuid()) @db.Uuid
-  proponent_id       String   @db.Uuid
-  project_title      String
-  status             ProjectStatus
-  created_at         DateTime @default(now())
-  prediction_summary String?
-  overall_success_score  Float       
+  id            String        @id @default(uuid()) @db.Uuid
+  proponent_id  String        @db.Uuid
+  project_title String
+  budget        String
+  duration      String
+  status        ProjectStatus
+  created_at    DateTime      @default(now())
+  updated_at    DateTime      @default(now()) @updatedAt
+  sector        String
 
-  budget             Float
-  duration_months    Int
-  sector             String?
-  
   proponent        Proponent         @relation(fields: [proponent_id], references: [id])
   project_sections Project_Section[]
-  project_files    Project_File[]
-  
+  meta_evaluation  MetaEvaluation?
+
   @@map("project")
+}
+
+model Section {
+  id            String @id @default(uuid()) @db.Uuid
+  name          String @unique
+  description   String
+  display_order Int
+
+  project_sections Project_Section[]
+  model_versions   Model_Version[]
+
+  @@map("section")
 }
 
 model Project_Section {
   id         String   @id @default(uuid()) @db.Uuid
   project_id String   @db.Uuid
   section_id String   @db.Uuid
-  created_at String
-  
-  project        Project          @relation(fields: [project_id], references: [id])
-  section        Section          @relation(fields: [section_id], references: [id])
-  training_data  Training_Data[]
-  evaluations    Evaluation[]
-  
+  created_at DateTime @default(now())
+
+  project       Project         @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  section       Section         @relation(fields: [section_id], references: [id])
+  evaluations   Evaluation[]
+  training_data Training_Data[]
+
+  @@unique([project_id, section_id])
   @@map("project_section")
 }
 
-model Section {
-  id          String @id @default(uuid()) @db.Uuid
-  name        String
-  description String
-  
-  project_sections Project_Section[]
-  model_versions   Model_Version[]
-  
-  @@map("section")
+model Evaluation {
+  id                 String @id @default(uuid()) @db.Uuid
+  project_section_id String @db.Uuid
+  model_version_id   String @db.Uuid
+  evaluator_id       String? @db.Uuid
+
+  success_score    Float
+  confidence_score Float
+
+  evaluated_at DateTime @default(now())
+
+  project_section Project_Section @relation(fields: [project_section_id], references: [id], onDelete: Cascade)
+  model_version   Model_Version   @relation(fields: [model_version_id], references: [id])
+  evaluator       User?           @relation(fields: [evaluator_id], references: [id], onDelete: SetNull)
+
+  explanation     Explanation?
+  recommendations Recommendation?
+  feedbacks       EvaluationFeedback[]
+
+  @@map("evaluation")
+}
+
+model Explanation {
+  id            String @id @default(uuid()) @db.Uuid
+  evaluation_id String @unique @db.Uuid
+
+  reasoning    String @db.Text
+  key_insights String @db.Text
+
+  evaluation Evaluation @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
+
+  @@map("explanation")
+}
+
+model Recommendation {
+  id            String @id @default(uuid()) @db.Uuid
+  evaluation_id String @unique @db.Uuid
+
+  category      String // Maps to section: "Financial", "Technical", "Team", "Market", "Operations"
+  impact_level  String // "High Impact", "Medium Impact", "Low Impact"
+  title         String
+  description   String @db.Text
+  display_order Int
+
+  evaluation   Evaluation   @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
+  action_items ActionItem[]
+
+  @@map("recommendation")
+}
+
+model ActionItem {
+  id                String @id @default(uuid()) @db.Uuid
+  recommendation_id String @db.Uuid
+
+  description   String @db.Text
+  display_order Int
+
+  recommendation Recommendation @relation(fields: [recommendation_id], references: [id], onDelete: Cascade)
+
+  @@map("action_item")
+}
+
+model MetaEvaluation {
+  id         String @id @default(uuid()) @db.Uuid
+  project_id String @unique @db.Uuid
+
+  overall_success_rate Float
+  overall_confidence   Float
+  status_label         String
+
+  evaluated_at DateTime @default(now())
+
+  project          Project          @relation(fields: [project_id], references: [id], onDelete: Cascade)
+  analysis_summary AnalysisSummary?
+  ai_summary       AISummary?
+
+  @@map("meta_evaluation")
+}
+
+model AnalysisSummary {
+  id                 String @id @default(uuid()) @db.Uuid
+  meta_evaluation_id String @unique @db.Uuid
+
+  strengths           String @db.Text
+  areas_for_attention String @db.Text
+  market_assessment   String @db.Text
+
+  meta_evaluation MetaEvaluation @relation(fields: [meta_evaluation_id], references: [id], onDelete: Cascade)
+
+  @@map("analysis_summary")
+}
+
+model AISummary {
+  id                 String @id @default(uuid()) @db.Uuid
+  meta_evaluation_id String @unique @db.Uuid
+
+  content      String   @db.Text
+  generated_at DateTime @default(now())
+
+  meta_evaluation MetaEvaluation @relation(fields: [meta_evaluation_id], references: [id], onDelete: Cascade)
+
+  @@map("ai_summary")
+}
+
+model EvaluationFeedback {
+  id            String @id @default(uuid()) @db.Uuid
+  evaluation_id String @db.Uuid
+  submitted_by  String? @db.Uuid
+
+  feedback_text          String  @db.Text
+  is_accurate            Boolean
+  suggested_success_rate Float?
+  notes                  String? @db.Text
+
+  created_at DateTime @default(now())
+
+  evaluation Evaluation  @relation(fields: [evaluation_id], references: [id], onDelete: Cascade)
+  user       User?       @relation(fields: [submitted_by], references: [id], onDelete: SetNull)
+
+  @@map("evaluation_feedback")
 }
 
 model Training_Data {
@@ -93,84 +217,28 @@ model Training_Data {
   processed_text     String   @db.Text
   repayment_success  Int
   added_at           DateTime @default(now())
-  
+
   project_section Project_Section @relation(fields: [project_section_id], references: [id])
-  
+
   @@map("training_data")
 }
 
-model Project_File {
-  id             String   @id @default(uuid()) @db.Uuid
-  project_id     String   @db.Uuid
-  uploaded_by_id String   @db.Uuid
-  file_type      FileType
-  document_type  DocumentType
-  filename       String
-  storage_path   String
-  uploaded_at    DateTime @default(now())
-  
-  project     Project @relation(fields: [project_id], references: [id])
-  uploaded_by User    @relation(fields: [uploaded_by_id], references: [id])
-  
-  @@map("project_file")
-}
-
 model Model_Version {
-  id           String   @id @default(uuid()) @db.Uuid
-  section_id   String   @db.Uuid
+  id           String  @id @default(uuid()) @db.Uuid
+  section_id   String  @db.Uuid
   model_name   String
   version_tag  String
-  is_active    Boolean  @default(false)
+  is_active    Boolean @default(false)
   storage_path String
-  created_at   DateTime @default(now())
-  
+
+  created_at DateTime @default(now())
+
   section     Section      @relation(fields: [section_id], references: [id])
   evaluations Evaluation[]
-  
+
   @@map("model_version")
 }
 
-model Evaluation {
-  id                 String   @id @default(uuid()) @db.Uuid
-  project_section_id String   @db.Uuid
-  model_version_id   String   @db.Uuid
-  evaluator_id       String   @db.Uuid
-  success_score      Float
-  evaluated_at       DateTime @default(now())
-  
-  project_section Project_Section @relation(fields: [project_section_id], references: [id])
-  model_version   Model_Version   @relation(fields: [model_version_id], references: [id])
-  evaluator       User            @relation(fields: [evaluator_id], references: [id])
-  explanations    Explanation[]
-  recommendations Recommendation[]
-  
-  @@map("evaluation")
-}
-
-model Explanation {
-  id            String @id @default(uuid()) @db.Uuid
-  evaluation_id String @db.Uuid
-  summary       String
-  reasoning     String
-  factors       String
-  
-  evaluation Evaluation @relation(fields: [evaluation_id], references: [id])
-  
-  @@map("explanation")
-}
-
-model Recommendation {
-  id            String @id @default(uuid()) @db.Uuid
-  evaluation_id String @db.Uuid
-  summary       String
-  action_items  String
-  
-  evaluation Evaluation @relation(fields: [evaluation_id], references: [id])
-  
-  @@map("recommendation")
-}
-
-// Enums
 enum Role {
   ADMIN
   EVALUATOR

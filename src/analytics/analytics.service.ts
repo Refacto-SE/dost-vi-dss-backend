@@ -1,17 +1,8 @@
 import { Injectable } from "@nestjs/common";
-import { PrismaService } from "@/prisma/prisma.service";
-import {
-  EvaluatedProjectsService,
-  RecommendationsService,
-  DashboardService,
-} from "@/analytics/services";
-import {
-  PaginationParams,
-  PaginatedResponseDto,
-} from "@/analytics/dto/pagination.dto";
-import { EvaluatedProjectSummaryDto } from "@/analytics/dto/evaluated-project-summary.dto";
-import { ProjectRecommendationsDto } from "@/analytics/dto/project-recommendations.dto";
-import { DashboardStatsDto } from "@/analytics/dto/dashboard-stats.dto";
+import { DashboardService } from "@/analytics/services";
+import { DashboardAnalyticsDto } from "@/analytics/dto/dashboard-stats.dto";
+import { ReportsService } from "@/analytics/services";
+import { ReportsAnalyticsDto, SectorAnalyticsDto } from "@/analytics/dto";
 
 /**
  * Orchestrator for analytics operations.
@@ -20,34 +11,39 @@ import { DashboardStatsDto } from "@/analytics/dto/dashboard-stats.dto";
 @Injectable()
 export class AnalyticsService {
   constructor(
-    private prisma: PrismaService,
-    private evaluatedProjectsService: EvaluatedProjectsService,
-    private recommendationsService: RecommendationsService,
     private dashboardService: DashboardService,
+    private reportsService: ReportsService,
   ) {}
 
   /**
-   * Get all evaluated projects with pagination and filters
+   * Get dashboard analytics
    */
-  async getEvaluatedProjects(
-    params: PaginationParams = {},
-  ): Promise<PaginatedResponseDto<EvaluatedProjectSummaryDto>> {
-    return this.evaluatedProjectsService.getEvaluatedProjects(params);
+  async getDashboardAnalytics(): Promise<DashboardAnalyticsDto> {
+    const [
+      dashboardStats,
+      monthlySuccessRates,
+      topSuccessFactors,
+      recentEvaluations,
+    ] = await Promise.all([
+      this.dashboardService.getDashboardStats(),
+      this.dashboardService.getMonthlySuccessRates(),
+      this.dashboardService.getTopSuccessFactors(),
+      this.dashboardService.getRecentEvaluations(),
+    ]);
+
+    return {
+      dashboard_stats: dashboardStats,
+      monthly_success_rate: monthlySuccessRates,
+      top_success_factors: topSuccessFactors,
+      recent_evaluations: recentEvaluations,
+    };
   }
 
-  /**
-   * Get recommendations for a specific project
-   */
-  async getProjectRecommendations(
-    projectId: string,
-  ): Promise<ProjectRecommendationsDto> {
-    return this.recommendationsService.getProjectRecommendations(projectId);
+  async getReportsAnalytics(): Promise<ReportsAnalyticsDto> {
+    return this.reportsService.getReportsAnalytics();
   }
 
-  /**
-   * Get dashboard statistics
-   */
-  async getDashboardStats(): Promise<DashboardStatsDto> {
-    return this.dashboardService.getDashboardStats();
+  async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDto> {
+    return this.reportsService.getSectorAnalytics(sector);
   }
 }

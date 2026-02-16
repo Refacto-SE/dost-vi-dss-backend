@@ -1,7 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { FileHandlingService } from "@/file-handling/file-handling.service";
 import { PrismaService } from "@/prisma/prisma.service";
-import { FileRepository } from "@/file-handling/repositories";
 import { FileValidator } from "@/file-handling/validators";
 import {
   FileUploadService,
@@ -30,21 +29,11 @@ describe("FileHandlingService", () => {
           useValue: mockPrismaService,
         },
         {
-          provide: FileRepository,
-          useValue: {
-            create: jest.fn(),
-            findByProjectId: jest.fn(),
-            findById: jest.fn(),
-            findByProjectAndType: jest.fn(),
-            delete: jest.fn(),
-          },
-        },
-        {
           provide: FileValidator,
           useValue: {
             validateProjectExists: jest.fn(),
             validateUserExists: jest.fn(),
-            validateNoDuplicate: jest.fn(),
+            validateDocumentTypeNotExists: jest.fn(),
             validateFileExists: jest.fn(),
           },
         },

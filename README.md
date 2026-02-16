@@ -97,8 +97,6 @@ src/
 ├── middleware/           # Custom middleware
 ├── prisma/               # Prisma module wiring
 ├── generated/prisma/     # Auto-generated Prisma client (DO NOT EDIT)
-├── app.controller.ts     # Root application controller
-├── app.service.ts        # Root application service
 ├── app.module.ts         # Root application module
 └── main.ts               # Application entry point
 ```
@@ -128,6 +126,15 @@ Before running this application, ensure you have:
 Create a `.env` file in the root directory based on `.env.example`:
 
 ```env
+# Environment
+NODE_ENV=development
+
+# Server Configuration
+PORT=4000
+API_URL=http://localhost:4000
+CORS_ORIGIN=http://localhost:3000
+
+# Database Configuration
 DB_USER=myuser
 DB_PASSWORD=mypassword
 DB_NAME=mydb
@@ -227,7 +234,7 @@ GRANT ALL PRIVILEGES ON DATABASE dost_dss_dev TO dss_user;
 
 7. **Verify the service**
    ```
-   GET http://localhost:4000/health
+   GET http://localhost:4000/api/v1/health
    ```
 
 ### Development Scripts
@@ -271,7 +278,7 @@ docker run -p 4000:4000 \
 ### Health Check
 
 ```bash
-curl http://localhost:4000/health
+curl http://localhost:4000/api/v1/health
 ```
 
 Expected response:
@@ -316,13 +323,13 @@ The backend communicates with a separate ML service for AI-driven scoring and re
 **Integration Details:**
 
 - REST API communication over HTTP (`ML_SERVICE_URL`, default `http://localhost:8000`)
-- Primary call: `POST /api/evaluate` with base64 file contents for project proposal and TNA
+- Primary call: `POST /api/v1/evaluate` with base64 file contents for project proposal and TNA
 - Dev mode: falls back to a mock response if the ML service is unreachable; prod mode throws
 - Health proxy: `/health/ml-service` checks upstream ML availability
 
 **ML Service Endpoints Used:**
 
-- `POST /api/evaluate`: Evaluate project proposal (scores, extracted proponent/metadata, per-section evaluations)
+- `POST /api/v1/evaluate`: Evaluate project proposal (scores, extracted proponent/metadata, per-section evaluations)
 - `GET /health`: Service health check
 
 > 💡 The ML service is isolated and accessed only through this backend — never directly from the frontend

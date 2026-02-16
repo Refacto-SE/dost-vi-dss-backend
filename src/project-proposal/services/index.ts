@@ -1,4 +1,3 @@
-export * from "./project-creation.service";
-export * from "./proponent-management.service";
-export * from "./project-update.service";
-export * from "./project-file-validation.service";
+export { ProjectCreationService } from "./project-creation.service";
+export { ProponentManagementService } from "./proponent-management.service";
+export { ProjectUpdateService } from "./project-update.service";

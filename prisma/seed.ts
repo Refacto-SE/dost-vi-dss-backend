@@ -48,15 +48,16 @@ async function main() {
       const proponents = await seedProponents(tx);
 
       // 6. Create projects
-      const { evalProjectSections } = await seedProjects(
+      const { evaluatedProject, evalProjectSections } = await seedProjects(
         tx,
         proponents,
         sections,
       );
 
-      // 7. Create evaluations
+      // 7. Create evaluations (meta, analysis, sections)
       await seedEvaluations(
         tx,
+        evaluatedProject,
         evalProjectSections,
         models,
         sections,

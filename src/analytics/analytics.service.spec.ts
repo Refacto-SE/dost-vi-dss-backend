@@ -1,11 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { AnalyticsService } from "@/analytics/analytics.service";
 import { PrismaService } from "@/prisma/prisma.service";
-import {
-  EvaluatedProjectsService,
-  RecommendationsService,
-  DashboardService,
-} from "@/analytics/services";
+import { DashboardService, ReportsService } from "@/analytics/services";
 
 describe("AnalyticsService", () => {
   let service: AnalyticsService;
@@ -25,16 +21,12 @@ describe("AnalyticsService", () => {
           useValue: mockPrismaService,
         },
         {
-          provide: EvaluatedProjectsService,
-          useValue: { getEvaluatedProjects: jest.fn() },
-        },
-        {
-          provide: RecommendationsService,
-          useValue: { getRecommendations: jest.fn() },
-        },
-        {
           provide: DashboardService,
           useValue: { getDashboardStats: jest.fn() },
+        },
+        {
+          provide: ReportsService,
+          useValue: { getReportsAnalytics: jest.fn() },
         },
       ],
     }).compile();

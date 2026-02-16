@@ -1,8 +1,10 @@
-import { ApiProperty } from "@nestjs/swagger";
-
 /**
  * Response returned to frontend after evaluation
+ * Matches the structure from ML service response stored in database
  */
+
+import { IsString, IsUUID } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
 
 export interface EvaluatorInfo {
   id: string;
@@ -17,133 +19,128 @@ export interface ProponentInfo {
   contact_number: string;
 }
 
-export interface ExplanationInfo {
-  id: string;
-  summary: string;
-  reasoning: string;
-  factors: string[];
+export interface ActionItemInfo {
+  description: string;
+  display_order: number;
 }
 
 export interface RecommendationInfo {
   id: string;
-  summary: string;
-  action_items: string[];
-  severity?: string;
+  category: string;
+  impact_level: string;
+  title: string;
+  description: string;
+  display_order: number;
+  action_items: ActionItemInfo[];
+}
+
+export interface ExplanationInfo {
+  id: string;
+  reasoning: string;
+  key_insights: string;
+}
+
+export interface ModelVersionInfo {
+  model_name: string;
+  version_tag: string;
+  storage_path: string;
 }
 
 export interface SectionResult {
   evaluation_id: string;
   section_name: string;
   success_score: number;
+  confidence_score: number;
   explanation: ExplanationInfo;
   recommendation: RecommendationInfo;
+  model_version: ModelVersionInfo;
+}
+
+export interface AnalysisSummaryInfo {
+  strengths: string;
+  areas_for_attention: string;
+  market_assessment: string;
+}
+
+export interface MetaEvaluationInfo {
+  overall_success_rate: number;
+  overall_confidence: number;
+  status_label: string;
+}
+
+export interface AISummaryInfo {
+  content: string;
+  generated_at: Date;
 }
 
 export class EvaluationResponseDto {
   @ApiProperty({
-    description: "UUID of the evaluated project",
+    description: "Unique identifier for the project",
     example: "550e8400-e29b-41d4-a716-446655440000",
   })
+  @IsUUID()
   project_id!: string;
 
   @ApiProperty({
     description: "Title of the project",
-    example: "Community-Based Aquaculture Development Project",
+    example: "Community-Based Aquaculture Development",
   })
+  @IsString()
   project_title!: string;
 
   @ApiProperty({
-    description: "Overall success probability score (0-100)",
-    example: 78.5,
-    minimum: 0,
-    maximum: 100,
-  })
-  overall_success_score!: number;
-
-  @ApiProperty({
-    description: "Summary of the ML prediction and analysis",
-    example:
-      "Strong fundamentals with manageable risks. Project shows high potential for success based on financial capacity, technical readiness, and organizational strength.",
-  })
-  prediction_summary!: string;
-
-  @ApiProperty({
-    description: "Timestamp when evaluation was completed",
-    example: "2026-01-22T13:45:30.000Z",
-  })
-  evaluated_at!: Date;
-
-  @ApiProperty({
-    description: "Total project budget in PHP",
+    description: "Project budget in PHP",
     example: 850000,
-    required: false,
   })
   budget?: number;
 
   @ApiProperty({
     description: "Project duration in months",
     example: 24,
-    required: false,
   })
   duration_months?: number;
 
   @ApiProperty({
-    description: "Industry sector of the project",
+    description: "Industry sector",
     example: "Agriculture",
-    required: false,
   })
   sector?: string;
 
   @ApiProperty({
-    description: "Information about the evaluator who performed the evaluation",
-    example: {
-      id: "660e8400-e29b-41d4-a716-446655440001",
-      name: "Dr. Maria Santos",
-      email: "maria.santos@dost.gov.ph",
-    },
+    description: "Timestamp when evaluation was completed",
+    example: "2026-02-03T10:00:00.000Z",
   })
-  evaluator!: EvaluatorInfo;
+  evaluated_at!: Date;
 
   @ApiProperty({
-    description: "Information about the project proponent/organization",
-    example: {
-      id: "770e8400-e29b-41d4-a716-446655440002",
-      name: "Barangay Farmers Association",
-      email: "contact@bfa.org.ph",
-      contact_number: "+63-917-123-4567",
-    },
+    description: "User who performed the evaluation",
+    nullable: true,
+  })
+  evaluator!: EvaluatorInfo | null;
+
+  @ApiProperty({
+    description: "Proponent organization details",
   })
   proponent!: ProponentInfo;
 
   @ApiProperty({
-    description: "Detailed evaluation results for each assessed section",
+    description: "Meta-level evaluation with overall scores and status",
+  })
+  meta_evaluation!: MetaEvaluationInfo;
+
+  @ApiProperty({
+    description: "Analysis summary with strengths and areas for attention",
+  })
+  analysis_summary!: AnalysisSummaryInfo;
+
+  @ApiProperty({
+    description: "AI-generated recommendation summary",
+  })
+  ai_summary!: AISummaryInfo;
+
+  @ApiProperty({
+    description: "Evaluation results per section",
     type: "array",
-    example: [
-      {
-        evaluation_id: "880e8400-e29b-41d4-a716-446655440003",
-        section_name: "Financial Viability",
-        success_score: 82.0,
-        explanation: {
-          id: "990e8400-e29b-41d4-a716-446655440004",
-          summary: "Strong financial position",
-          reasoning: "Good cash flow projections and debt management",
-          factors: [
-            "Low debt ratio",
-            "Positive revenue growth",
-            "Adequate reserves",
-          ],
-        },
-        recommendation: {
-          id: "aa0e8400-e29b-41d4-a716-446655440005",
-          summary: "Approve with quarterly monitoring",
-          action_items: [
-            "Monitor cash flow monthly",
-            "Review financial statements quarterly",
-          ],
-          severity: "LOW",
-        },
-      },
-    ],
   })
   section_results!: SectionResult[];
 }

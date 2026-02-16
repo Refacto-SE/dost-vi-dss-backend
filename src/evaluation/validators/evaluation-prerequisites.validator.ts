@@ -4,7 +4,6 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
-import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 
 /**
  * Pure validation logic for evaluation prerequisites.
@@ -12,10 +11,7 @@ import { ProjectProposalService } from "@/project-proposal/project-proposal.serv
  */
 @Injectable()
 export class EvaluationPrerequisitesValidator {
-  constructor(
-    private prisma: PrismaService,
-    private projectService: ProjectProposalService,
-  ) {}
+  constructor(private prisma: PrismaService) {}
 
   /**
    * Validates that evaluator exists
@@ -27,24 +23,6 @@ export class EvaluationPrerequisitesValidator {
 
     if (!evaluator) {
       throw new NotFoundException(`Evaluator with ID ${evaluatorId} not found`);
-    }
-  }
-
-  /**
-   * Validates that project exists and has required files
-   */
-  async validateProjectAndFiles(projectId: string): Promise<void> {
-    // Project existence is implicitly checked when fetching files
-    const filesStatus = await this.projectService.hasRequiredFiles(projectId);
-
-    if (!filesStatus.isComplete) {
-      const missing: string[] = [];
-      if (!filesStatus.hasProposal) missing.push("Project Proposal");
-      if (!filesStatus.hasTNA) missing.push("TNA");
-
-      throw new BadRequestException(
-        `Cannot evaluate project. Missing files: ${missing.join(", ")}`,
-      );
     }
   }
 

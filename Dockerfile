@@ -50,9 +50,16 @@ COPY --from=builder /app/dist ./dist
 # Copy the RAW generated folder (not compiled)
 COPY --from=builder /app/src/generated ./dist/generated
 
+# Create uploads directory for file storage
+RUN mkdir -p /app/uploads && chmod 755 /app/uploads
+
 ENV NODE_ENV=production
 ENV PORT=4000
 
 EXPOSE 4000
 
+# Define volume for persistent file uploads
+VOLUME ["/app/uploads"]
+
+# Default command - docker-compose will override this with migration + start
 CMD ["node", "dist/main.js"]

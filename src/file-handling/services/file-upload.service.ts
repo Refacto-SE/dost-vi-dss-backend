@@ -1,10 +1,9 @@
-import { Injectable, BadRequestException } from "@nestjs/common";
-import { FileRepository } from "@/file-handling/repositories";
+import { Injectable } from "@nestjs/common";
 import { FileValidator } from "@/file-handling/validators";
 import { FileStorageService } from "@/file-handling/services/file-storage.service";
-import { UploadFileDto } from "@/file-handling/dto/upload-file.dto";
 import { FileResponseDto } from "@/file-handling/dto/file-response.dto";
-import { PrismaService } from "@/prisma/prisma.service";
+import { detectFileType } from "@/file-handling/utils";
+import { DocumentType } from "@/generated/prisma/enums";
 
 /**
  * Service for file upload operations.
@@ -13,8 +12,6 @@ import { PrismaService } from "@/prisma/prisma.service";
 @Injectable()
 export class FileUploadService {
   constructor(
-    private prisma: PrismaService,
-    private fileRepo: FileRepository,
     private validator: FileValidator,
     private storage: FileStorageService,
   ) {}
@@ -22,142 +19,73 @@ export class FileUploadService {
   /**
    * Upload a file
    */
-  async uploadFile(
-    uploadDto: UploadFileDto,
-    file: Express.Multer.File,
-  ): Promise<FileResponseDto> {
-    // Validate prerequisites
-    await this.validator.validateProjectExists(uploadDto.project_id);
-    await this.validator.validateUserExists(uploadDto.uploaded_by_id);
-    await this.validator.validateNoDuplicate(
-      uploadDto.project_id,
-      uploadDto.document_type,
-    );
+  async uploadFile(files: {
+    project_proposal: Express.Multer.File;
+    tna: Express.Multer.File;
+  }): Promise<FileResponseDto[]> {
+    const { project_proposal, tna } = files;
 
-    // Generate storage details
-    const uniqueFilename = this.storage.generateUniqueFilename(
-      uploadDto.project_id,
-      uploadDto.document_type,
-      file.originalname,
-    );
-    const storagePath = this.storage.getStoragePath(uniqueFilename);
+    // Validate File Size
+    this.validator.validateFileSize(project_proposal);
+    this.validator.validateFileSize(tna);
 
-    // Save file to storage
+    // Validate File Type
+    this.validator.validateFileType(project_proposal);
+    this.validator.validateFileType(tna);
+
+    // Validate files are not identical
+    this.validator.validateFilesNotIdentical(project_proposal, tna);
+
+    // Generate storage details, identify file type, save files to storage and save metadata to database
+    const savedFiles: string[] = [];
     try {
-      await this.storage.saveFile(storagePath, file.buffer);
-    } catch {
-      throw new BadRequestException("Failed to save file to storage");
-    }
+      const proposalFileName = this.storage.generateUniqueFilename(
+        DocumentType.PROJECT_PROPOSAL,
+        project_proposal.originalname,
+      );
 
-    // Save metadata to database - if this fails, delete the file
-    try {
-      const projectFile = await this.fileRepo.create({
-        project_id: uploadDto.project_id,
-        uploaded_by_id: uploadDto.uploaded_by_id,
-        file_type: uploadDto.file_type,
-        document_type: uploadDto.document_type,
-        filename: file.originalname,
-        storage_path: storagePath,
-      });
+      const proposalType = detectFileType(project_proposal);
 
-      const dto = projectFile as FileResponseDto;
-      return dto;
+      const proposalPath = this.storage.getStoragePath(proposalFileName);
+
+      await this.storage.saveFile(proposalPath, project_proposal.buffer);
+      savedFiles.push(proposalPath);
+
+      const tnaFilename = this.storage.generateUniqueFilename(
+        DocumentType.TNA,
+        tna.originalname,
+      );
+
+      const tnaFileType = detectFileType(tna);
+      const tnaPath = this.storage.getStoragePath(tnaFilename);
+
+      await this.storage.saveFile(tnaPath, tna.buffer);
+      savedFiles.push(tnaPath);
+
+      const proposalRecord: FileResponseDto = {
+        document_type: DocumentType.PROJECT_PROPOSAL,
+        filename: project_proposal.originalname,
+        file_token: proposalFileName, // Return only the filename token, not absolute path
+        uploaded_at: new Date(),
+        file_type: proposalType,
+      };
+
+      const tnaRecord: FileResponseDto = {
+        document_type: DocumentType.TNA,
+        filename: tna.originalname,
+        file_token: tnaFilename, // Return only the filename token, not absolute path
+        uploaded_at: new Date(),
+        file_type: tnaFileType,
+      };
+
+      return [proposalRecord, tnaRecord];
     } catch (error) {
-      // Rollback: delete the file we just saved
-      try {
-        await this.storage.deleteFile(storagePath);
-      } catch {
-        // Log but don't throw - the main error is more important
-        console.error(`Failed to clean up file after DB error: ${storagePath}`);
-      }
-      throw error;
-    }
-  }
-
-  /**
-   * Replace existing file
-   */
-  async replaceFile(
-    projectId: string,
-    documentType: "PROJECT_PROPOSAL" | "TNA",
-    uploadDto: UploadFileDto,
-    file: Express.Multer.File,
-  ): Promise<FileResponseDto> {
-    // Find existing file
-    const existingFile = await this.fileRepo.findByProjectAndType(
-      projectId,
-      documentType,
-    );
-
-    // Generate new storage details
-    const uniqueFilename = this.storage.generateUniqueFilename(
-      uploadDto.project_id,
-      uploadDto.document_type,
-      file.originalname,
-    );
-    const newStoragePath = this.storage.getStoragePath(uniqueFilename);
-
-    // Save new file to storage first
-    try {
-      await this.storage.saveFile(newStoragePath, file.buffer);
-    } catch {
-      throw new BadRequestException("Failed to save new file to storage");
-    }
-
-    // Use transaction to delete old DB record and create new one atomically
-    try {
-      const projectFile = await this.prisma.$transaction(async (tx) => {
-        // Delete old DB record if exists
-        if (existingFile) {
-          await tx.project_File.delete({
-            where: { id: existingFile.id },
-          });
-        }
-
-        // Create new DB record
-        return await tx.project_File.create({
-          data: {
-            project_id: uploadDto.project_id,
-            uploaded_by_id: uploadDto.uploaded_by_id,
-            file_type: uploadDto.file_type,
-            document_type: uploadDto.document_type,
-            filename: file.originalname,
-            storage_path: newStoragePath,
-          },
-          include: {
-            uploaded_by: {
-              select: {
-                id: true,
-                name: true,
-                email: true,
-              },
-            },
-          },
-        });
-      });
-
-      // Transaction succeeded - now delete old file from storage
-      if (existingFile) {
+      for (const file of savedFiles) {
         try {
-          await this.storage.deleteFile(existingFile.storage_path);
+          await this.storage.deleteFile(file);
         } catch {
-          // Log but don't fail - old file orphaned but new file is working
-          console.warn(
-            `Failed to delete old file: ${existingFile.storage_path}`,
-          );
+          console.error("Failed to clean up file:", file);
         }
-      }
-
-      const dto = projectFile as FileResponseDto;
-      return dto;
-    } catch (error) {
-      // Transaction failed - clean up new file
-      try {
-        await this.storage.deleteFile(newStoragePath);
-      } catch {
-        console.error(
-          `Failed to clean up new file after DB error: ${newStoragePath}`,
-        );
       }
       throw error;
     }

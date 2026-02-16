@@ -22,7 +22,6 @@ export class ProjectUpdateService {
     const updateData = ProjectProposalMapper.toUpdateData(updateDto);
     const updatedProject = await this.projectRepo.update(id, updateData);
 
-    const dto = updatedProject as ProjectProposalResponseDto;
-    return dto;
+    return updatedProject;
   }
 }

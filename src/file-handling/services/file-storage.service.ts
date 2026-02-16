@@ -28,13 +28,12 @@ export class FileStorageService {
    * Generate unique filename for storage
    */
   generateUniqueFilename(
-    projectId: string,
     documentType: string,
     originalFilename: string,
   ): string {
     const timestamp = Date.now();
     const sanitizedFilename = originalFilename.replace(/[^a-zA-Z0-9.-]/g, "_");
-    return `${projectId}_${documentType}_${timestamp}_${sanitizedFilename}`;
+    return `${documentType}_${timestamp}_${sanitizedFilename}`;
   }
 
   /**
@@ -42,6 +41,38 @@ export class FileStorageService {
    */
   getStoragePath(filename: string): string {
     return path.join(this.uploadDir, filename);
+  }
+
+  /**
+   * Validate and resolve a file token to a safe storage path.
+   * Prevents path traversal attacks by:
+   * 1. Accepting only tokens (filenames) without directory separators
+   * 2. Resolving the full path and ensuring it stays within uploadDir
+   * 3. Rejecting any attempts to escape the uploads directory
+   */
+  validateAndResolvePath(fileToken: string): string {
+    // Reject tokens containing path separators
+    if (
+      fileToken.includes("/") ||
+      fileToken.includes("\\") ||
+      fileToken.includes("..")
+    ) {
+      throw new Error("Invalid file token: path separators not allowed");
+    }
+
+    // Resolve to absolute path
+    const resolvedPath = path.resolve(this.uploadDir, fileToken);
+    const normalizedUploadDir = path.resolve(this.uploadDir);
+
+    // Ensure resolved path is within uploads directory
+    if (
+      !resolvedPath.startsWith(normalizedUploadDir + path.sep) &&
+      resolvedPath !== normalizedUploadDir
+    ) {
+      throw new Error("Invalid file token: path escapes uploads directory");
+    }
+
+    return resolvedPath;
   }
 
   /**

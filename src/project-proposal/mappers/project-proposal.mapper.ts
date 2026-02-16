@@ -10,20 +10,15 @@ export class ProjectProposalMapper {
    */
   static toUpdateData(updateDto: UpdateProjectProposalDto) {
     return {
-      ...(updateDto.proponent_id && { proponent_id: updateDto.proponent_id }),
       ...(updateDto.project_title && {
         project_title: updateDto.project_title,
       }),
       ...(updateDto.status && { status: updateDto.status }),
-      ...(updateDto.prediction_summary !== undefined && {
-        prediction_summary: updateDto.prediction_summary,
+      ...(updateDto.budget !== undefined && {
+        budget: String(updateDto.budget),
       }),
-      ...(updateDto.overall_success_score !== undefined && {
-        overall_success_score: updateDto.overall_success_score,
-      }),
-      ...(updateDto.budget !== undefined && { budget: updateDto.budget }),
-      ...(updateDto.duration_months !== undefined && {
-        duration_months: updateDto.duration_months,
+      ...(updateDto.duration !== undefined && {
+        duration: updateDto.duration,
       }),
       ...(updateDto.sector && { sector: updateDto.sector }),
     };

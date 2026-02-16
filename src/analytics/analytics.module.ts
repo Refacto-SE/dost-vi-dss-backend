@@ -3,11 +3,7 @@ import { AnalyticsService } from "@/analytics/analytics.service";
 import { AnalyticsController } from "@/analytics/analytics.controller";
 import { PrismaModule } from "@/prisma/prisma.module";
 import { AnalyticsRepository } from "@/analytics/repositories";
-import {
-  EvaluatedProjectsService,
-  RecommendationsService,
-  DashboardService,
-} from "@/analytics/services";
+import { DashboardService, ReportsService } from "@/analytics/services";
 
 @Module({
   imports: [PrismaModule],
@@ -15,9 +11,8 @@ import {
   providers: [
     AnalyticsService,
     AnalyticsRepository,
-    EvaluatedProjectsService,
-    RecommendationsService,
     DashboardService,
+    ReportsService,
   ],
   exports: [AnalyticsService],
 })
