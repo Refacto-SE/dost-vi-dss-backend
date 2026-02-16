@@ -62,6 +62,11 @@ export class ProjectProposalController {
     return this.projectProposalService.searchProjects(search);
   }
 
+  /**
+   * PATCH /projects/:id
+   * Delete a project proposal by ID
+   */
+
   @Delete(":id")
   @ProjectProposalDocs.delete()
   @ResponseMessage("Project deleted successfully")
