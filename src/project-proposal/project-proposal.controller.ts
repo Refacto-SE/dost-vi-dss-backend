@@ -1,4 +1,12 @@
-import { Controller, Get, Body, Patch, Param, Query } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Body,
+  Patch,
+  Param,
+  Query,
+  Delete,
+} from "@nestjs/common";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { SearchProjectProposalDto } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
@@ -52,6 +60,13 @@ export class ProjectProposalController {
   @ResponseMessage("Search results retrieved successfully")
   searchProjects(@Query() search?: SearchProjectProposalDto) {
     return this.projectProposalService.searchProjects(search);
+  }
+
+  @Delete(":id")
+  @ProjectProposalDocs.delete()
+  @ResponseMessage("Project deleted successfully")
+  deleteProject(@Param("id") id: string) {
+    return this.projectProposalService.deleteProject(id);
   }
 
   /**

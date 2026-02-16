@@ -105,4 +105,9 @@ export class ProjectProposalService {
   async searchProjects(search?: SearchProjectProposalDto) {
     return this.projectRepo.searchProjects(search ?? {});
   }
+
+  async deleteProject(id: string): Promise<void> {
+    await this.validator.validateProjectExists(id);
+    return this.projectRepo.delete(id);
+  }
 }

@@ -3,6 +3,7 @@ import { ApiOperation, ApiQuery } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
 import { ProjectListDto } from "@/project-proposal/dto/project-list.dto";
+import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-project-proposal-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 
 /**
@@ -114,6 +115,29 @@ export class ProjectProposalDocs {
         ],
       ),
       CommonDocs.unauthorizedResponse("/api/v1/projects/search"),
+    );
+  }
+
+  /**
+   * Documentation for DELETE /projects/:id
+   * Delete a project proposal
+   */
+  static delete() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Delete a project",
+        description:
+          "Delete a project proposal by its UUID. Returns a success message if deleted successfully.",
+      }),
+      CommonDocs.standardResponse(
+        DeleteProjectProposalResponseDto,
+        200,
+        "Project deleted successfully",
+        "/api/v1/projects/:id",
+        "Project was successfully deleted",
+      ),
+      CommonDocs.notFoundResponse("Project", "/api/v1/projects/:id"),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:id"),
     );
   }
 
