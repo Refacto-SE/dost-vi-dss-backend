@@ -3,6 +3,7 @@ import { DashboardService } from "@/analytics/services";
 import { DashboardAnalyticsDto } from "@/analytics/dto/dashboard-stats.dto";
 import { ReportsService } from "@/analytics/services";
 import { ReportsAnalyticsDto, SectorAnalyticsDto } from "@/analytics/dto";
+import { PaginationParams } from "@/common/dto/pagination.dto";
 
 /**
  * Orchestrator for analytics operations.
@@ -43,7 +44,10 @@ export class AnalyticsService {
     return this.reportsService.getReportsAnalytics();
   }
 
-  async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDto> {
-    return this.reportsService.getSectorAnalytics(sector);
+  async getSectorAnalytics(
+    pagination: PaginationParams,
+    sector: string,
+  ): Promise<SectorAnalyticsDto> {
+    return this.reportsService.getSectorAnalytics(pagination, sector);
   }
 }

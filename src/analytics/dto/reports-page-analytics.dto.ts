@@ -9,6 +9,7 @@ import {
 import { Type } from "class-transformer";
 import { ApiProperty } from "@nestjs/swagger";
 import { ProjectStatus } from "@/generated/prisma/client";
+import { PaginatedResponseDto } from "@/common/dto/pagination.dto";
 
 export class SectorProjectsDto {
   @ApiProperty({
@@ -105,7 +106,7 @@ export class SectorAnalyticsDto {
     description: "List of projects under this sector",
   })
   @IsArray()
-  projects?: SectorProjectsDto[];
+  projects?: PaginatedResponseDto<SectorProjectsDto>;
 
   @ApiProperty({
     example: 25,
