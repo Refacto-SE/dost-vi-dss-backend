@@ -15,6 +15,10 @@ import {
   ProponentManagementService,
   ProjectUpdateService,
 } from "@/project-proposal/services";
+import {
+  PaginatedResponseDto,
+  PaginationParams,
+} from "@/common/dto/pagination.dto";
 
 /**
  * Orchestrator for project proposal operations.
@@ -40,22 +44,32 @@ export class ProjectProposalService {
   /**
    * Get all projects with optional filtering
    */
-  async findAll(filters?: {
-    status?: ProjectStatus;
-    proponent_id?: string;
-  }): Promise<ProjectListDto[]> {
-    const projects = await this.projectRepo.findManyList(filters);
-    return projects.map((project) => ({
-      id: project.id,
-      project_title: project.project_title,
-      proponent_name: project.proponent.name,
-      sector: project.sector,
-      budget: project.budget,
-      overall_success_rate:
-        project.meta_evaluation?.overall_success_rate ?? null,
-      last_updated: project.updated_at,
-      status: project.status,
-    }));
+  async findAll(
+    pagination: PaginationParams,
+    filters?: {
+      status?: ProjectStatus;
+      proponent_id?: string;
+    },
+  ): Promise<PaginatedResponseDto<ProjectListDto>> {
+    const { data, meta } = await this.projectRepo.findManyList(
+      pagination,
+      filters,
+    );
+
+    return {
+      data: data.map((project) => ({
+        id: project.id,
+        project_title: project.project_title,
+        proponent_name: project.proponent.name,
+        sector: project.sector,
+        budget: project.budget,
+        overall_success_rate:
+          project.meta_evaluation?.overall_success_rate ?? null,
+        last_updated: project.updated_at,
+        status: project.status,
+      })),
+      meta,
+    };
   }
 
   /**

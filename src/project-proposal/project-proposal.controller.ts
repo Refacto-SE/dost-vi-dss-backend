@@ -6,6 +6,7 @@ import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { ProjectProposalDocs } from "@/project-proposal/docs/project-proposal.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
+import { PaginationParams } from "@/common/dto/pagination.dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
@@ -31,15 +32,22 @@ export class ProjectProposalController {
   findAll(
     @Query("status") status?: ProjectStatus,
     @Query("proponent_id") proponent_id?: string,
+    @Query("page") page?: string,
+    @Query("limit") limit?: string,
     @Query("view") view?: string,
   ) {
+    const pagination: PaginationParams = {
+      page: Number(page) || 1,
+      limit: Number(limit) || 10,
+    };
+
+    const filters = { status, proponent_id };
+
     if (view === "minimal") {
-      return this.projectProposalService.findAllMinimal({
-        status,
-        proponent_id,
-      });
+      return this.projectProposalService.findAllMinimal(filters);
     }
-    return this.projectProposalService.findAll({ status, proponent_id });
+
+    return this.projectProposalService.findAll(pagination, filters);
   }
 
   /**

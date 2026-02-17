@@ -35,6 +35,20 @@ export class ProjectProposalDocs {
         example: "770e8400-e29b-41d4-a716-446655440002",
       }),
       ApiQuery({
+        name: "page",
+        required: false,
+        type: Number,
+        description: "Page number for pagination (default: 1)",
+        example: 1,
+      }),
+      ApiQuery({
+        name: "limit",
+        required: false,
+        type: Number,
+        description: "Number of items per page for pagination (default: 10)",
+        example: 10,
+      }),
+      ApiQuery({
         name: "view",
         required: false,
         enum: ["minimal"],
