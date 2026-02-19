@@ -50,7 +50,7 @@ describe("UsersService", () => {
     });
   });
 
-  it("should return all users with evaluatedProjectCount", async () => {
+  it("should return all users with evaluation_count", async () => {
     prismaMock.user.findMany.mockResolvedValue([
       {
         id: "1",
@@ -68,7 +68,7 @@ describe("UsersService", () => {
       },
     ]);
 
-    prismaMock.user.count.mockResolvedValue(2); // 🔥 REQUIRED for pagination
+    prismaMock.user.count.mockResolvedValue(2);
 
     prismaMock.evaluation.groupBy.mockResolvedValue([
       { evaluator_id: "2", _count: { evaluator_id: 5 } },
@@ -77,7 +77,7 @@ describe("UsersService", () => {
     const result = await service.getAllUsers({}, 1, 10);
 
     expect(prismaMock.user.findMany).toHaveBeenCalled();
-    expect(prismaMock.user.count).toHaveBeenCalled(); // 🔥 new assertion
+    expect(prismaMock.user.count).toHaveBeenCalled();
     expect(prismaMock.evaluation.groupBy).toHaveBeenCalled();
 
     expect(result).toEqual({
@@ -100,10 +100,13 @@ describe("UsersService", () => {
         },
       ],
       meta: {
-        total: 2,
         page: 1,
         limit: 10,
-        total_pages: 1,
+        itemCount: 2,
+        totalCount: 2,
+        pageCount: 1,
+        hasPreviousPage: false,
+        hasNextPage: false,
       },
     });
   });

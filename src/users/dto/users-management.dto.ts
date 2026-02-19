@@ -175,3 +175,43 @@ export class GetUsersQueryDto {
   @Min(1)
   limit: number = 10;
 }
+
+export class UserWithEvaluationCountDto {
+  @ApiProperty({
+    example: "5d86a5dc-5a64-40f1-a406-921282927687",
+    description: "Unique identifier of the user (UUID)",
+  })
+  id!: string;
+
+  @ApiProperty({
+    example: "Evaluator User",
+    description: "Full name of the user",
+  })
+  name!: string;
+
+  @ApiProperty({
+    example: "test.evaluator@mail.com",
+    description: "Email address of the user",
+  })
+  email!: string;
+
+  @ApiProperty({
+    example: Role.EVALUATOR,
+    enum: Role,
+    description: "Role assigned to the user",
+  })
+  role!: Role;
+
+  @ApiProperty({
+    example: UserStatus.ACTIVE,
+    enum: UserStatus,
+    description: "Current status of the user account",
+  })
+  status!: UserStatus;
+
+  @ApiProperty({
+    example: 3,
+    description: "Total number of evaluations performed by the user",
+  })
+  evaluation_count!: number;
+}
