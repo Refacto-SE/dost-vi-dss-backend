@@ -38,7 +38,7 @@ export class UsersController {
       (req.user as User).id,
       dto.new_name,
       dto.new_email,
-      dto.new_department,
+      dto.new_office,
       dto.new_position,
     );
   }

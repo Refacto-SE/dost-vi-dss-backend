@@ -49,7 +49,7 @@ export class ChangeProfileInfoDto {
   })
   @IsOptional()
   @IsString()
-  new_department?: string;
+  new_office?: string;
 
   @ApiPropertyOptional({
     example: "Senior Evaluator",

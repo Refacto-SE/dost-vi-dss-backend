@@ -97,7 +97,7 @@ export class UsersService {
     userId: string,
     newName?: string,
     newEmail?: string,
-    newDepartment?: string,
+    newOffice?: string,
     newPosition?: string,
   ) {
     const user = await this.prisma.user.findUnique({
@@ -123,7 +123,7 @@ export class UsersService {
     const isUnchanged =
       user.name === newName &&
       user.email === newEmail &&
-      user.department === newDepartment &&
+      user.office === newOffice &&
       user.position === newPosition;
 
     if (isUnchanged) {
@@ -136,7 +136,7 @@ export class UsersService {
 
     if (newName !== undefined) updateData.new_name = newName;
     if (newEmail !== undefined) updateData.new_email = newEmail;
-    if (newDepartment !== undefined) updateData.new_department = newDepartment;
+    if (newOffice !== undefined) updateData.new_office = newOffice;
     if (newPosition !== undefined) updateData.new_position = newPosition;
 
     if (Object.keys(updateData).length === 0) {
