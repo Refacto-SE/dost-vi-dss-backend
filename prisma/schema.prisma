@@ -33,8 +33,8 @@ model User {
   password_hash String
   role          Role
   status        UserStatus
-  office        String?
-  position      String?
+  office        String
+  position      String
   refresh_token String?
   created_at    DateTime   @default(now())
 
