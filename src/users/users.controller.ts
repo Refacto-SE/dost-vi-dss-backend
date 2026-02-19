@@ -30,6 +30,14 @@ export class UsersController {
   constructor(private usersService: UsersService) {}
 
   @Roles("ADMIN", "EVALUATOR")
+  @Get("profile-info")
+  @UsersDocs.getProfileInfo()
+  @ResponseMessage("Profile information retrieved successfully")
+  getProfileInfo(@Req() req: Request) {
+    return this.usersService.getProfileInfo((req.user as User).id);
+  }
+
+  @Roles("ADMIN", "EVALUATOR")
   @Patch("change-profile-info")
   @UsersDocs.changeProfileInfo()
   @ResponseMessage("Profile updated successfully")

@@ -93,6 +93,18 @@ export class UsersService {
     });
   }
 
+  async getProfileInfo(userId: string) {
+    return this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        email: true,
+        office: true,
+        position: true,
+      },
+    });
+  }
+
   async changeProfileInfo(
     userId: string,
     newName?: string,

@@ -7,6 +7,34 @@ import {
 } from "class-validator";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
+export class UserProfileInfoDto {
+  @ApiProperty({
+    example: "John Doe",
+    description: "Full name of the user",
+  })
+  name!: string;
+
+  @ApiProperty({
+    example: "john.doe@test.com",
+    description: "User email address",
+  })
+  email!: string;
+
+  @ApiProperty({
+    example: "Head Office",
+    description: "Office location of the user",
+    nullable: true,
+  })
+  office!: string;
+
+  @ApiProperty({
+    example: "Senior Evaluator",
+    description: "User position or job title",
+    nullable: true,
+  })
+  position!: string;
+}
+
 export class ChangePasswordDto {
   @ApiProperty({
     example: "oldPassword123",
