@@ -45,7 +45,6 @@ export class UsersController {
     return this.usersService.changeProfileInfo(
       (req.user as User).id,
       dto.new_name,
-      dto.new_email,
       dto.new_office,
       dto.new_position,
     );

@@ -116,7 +116,7 @@ export class UsersDocs {
       ApiOperation({
         summary: "Update profile information",
         description:
-          "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, email, office, or position.",
+          "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, office, or position.",
       }),
       ApiBody({
         type: ChangeProfileInfoDto,
@@ -124,7 +124,6 @@ export class UsersDocs {
           example: {
             value: {
               new_name: "John Doe",
-              new_email: "john.doe@email.com",
               new_office: "IT Office",
               new_position: "Senior Evaluator",
             },

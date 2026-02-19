@@ -114,7 +114,6 @@ export class UsersService {
   async changeProfileInfo(
     userId: string,
     newName?: string,
-    newEmail?: string,
     newOffice?: string,
     newPosition?: string,
   ) {
@@ -126,21 +125,8 @@ export class UsersService {
       throw new NotFoundException("User not found");
     }
 
-    if (newEmail) {
-      if (newEmail !== user.email) {
-        const existingUser = await this.prisma.user.findUnique({
-          where: { email: newEmail },
-        });
-
-        if (existingUser) {
-          throw new ConflictException("Email already in use");
-        }
-      }
-    }
-
     const isUnchanged =
       user.name === newName &&
-      user.email === newEmail &&
       user.office === newOffice &&
       user.position === newPosition;
 
@@ -153,7 +139,6 @@ export class UsersService {
     const updateData: ChangeProfileInfoDto = {};
 
     if (newName !== undefined) updateData.new_name = newName;
-    if (newEmail !== undefined) updateData.new_email = newEmail;
     if (newOffice !== undefined) updateData.new_office = newOffice;
     if (newPosition !== undefined) updateData.new_position = newPosition;
 
