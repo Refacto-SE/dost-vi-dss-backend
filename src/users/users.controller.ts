@@ -83,8 +83,15 @@ export class UsersController {
   @UsersDocs.addNewUser()
   @ResponseMessage("User created successfully")
   addNewUser(@Body() dto: CreateUserDto) {
-    const { name, email, password, role } = dto;
-    return this.usersService.adminAddUser(name, email, password, role);
+    const { name, email, password, role, office, position } = dto;
+    return this.usersService.adminAddUser(
+      name,
+      email,
+      password,
+      role,
+      office,
+      position,
+    );
   }
 
   @Roles("ADMIN")

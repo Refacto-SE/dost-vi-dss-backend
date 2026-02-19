@@ -18,6 +18,8 @@ export class UsersService {
     email: string,
     password: string,
     role: Role,
+    office: string,
+    position: string,
   ) {
     const existingUser = await this.findOneByEmail(email);
     if (existingUser) {
@@ -33,12 +35,21 @@ export class UsersService {
         password_hash: hashedPassword,
         role,
         status: UserStatus.ACTIVE,
+        office,
+        position,
       },
     });
   }
 
-  async createUser(name: string, email: string, password: string, role: Role) {
-    return this.createUserRecord(name, email, password, role);
+  async createUser(
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+    office: string,
+    position: string,
+  ) {
+    return this.createUserRecord(name, email, password, role, office, position);
   }
 
   async adminAddUser(
@@ -46,16 +57,17 @@ export class UsersService {
     email: string,
     password: string,
     role: Role,
+    office: string,
+    position: string,
   ) {
-    const user = await this.createUserRecord(name, email, password, role);
-
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-    };
+    return await this.createUserRecord(
+      name,
+      email,
+      password,
+      role,
+      office,
+      position,
+    );
   }
 
   // FIND BY EMAIL

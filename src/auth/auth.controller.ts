@@ -46,12 +46,14 @@ export class AuthController {
     @Body() signupPayloadDto: SignupPayloadDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const { name, email, password, role } = signupPayloadDto;
+    const { name, email, password, role, office, position } = signupPayloadDto;
     const { access_token, refresh_token } = await this.authService.signup(
       name,
       email,
       password,
       role,
+      office,
+      position,
     );
     this.authService.setRefreshTokenCookie(res, refresh_token);
     return { access_token };
