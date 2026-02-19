@@ -94,7 +94,7 @@ export class UsersService {
   }
 
   async getProfileInfo(userId: string) {
-    return this.prisma.user.findUnique({
+    const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
         name: true,
@@ -103,6 +103,12 @@ export class UsersService {
         position: true,
       },
     });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    return user;
   }
 
   async changeProfileInfo(
