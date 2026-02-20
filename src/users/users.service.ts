@@ -7,7 +7,7 @@ import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
-import { ChangeProfileInfoDto } from "@/users/dto";
+import { Prisma } from "@/generated/prisma/client";
 
 @Injectable()
 export class UsersService {
@@ -137,27 +137,22 @@ export class UsersService {
       throw new NotFoundException("User not found");
     }
 
-    const isUnchanged =
-      user.name === newName &&
-      user.office === newOffice &&
-      user.position === newPosition;
+    const updateData: Prisma.UserUpdateInput = {};
 
-    if (isUnchanged) {
-      return {
-        message: "No changes detected.",
-      };
+    if (newName !== undefined && newName !== user.name) {
+      updateData.name = newName;
     }
 
-    const updateData: ChangeProfileInfoDto = {};
+    if (newOffice !== undefined && newOffice !== user.office) {
+      updateData.office = newOffice;
+    }
 
-    if (newName !== undefined) updateData.new_name = newName;
-    if (newOffice !== undefined) updateData.new_office = newOffice;
-    if (newPosition !== undefined) updateData.new_position = newPosition;
+    if (newPosition !== undefined && newPosition !== user.position) {
+      updateData.position = newPosition;
+    }
 
     if (Object.keys(updateData).length === 0) {
-      return {
-        message: "No changes detected.",
-      };
+      return { message: "No changes detected." };
     }
 
     await this.prisma.user.update({
