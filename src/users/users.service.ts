@@ -7,7 +7,7 @@ import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
-import { ChangeProfileInfoDto, UserWithEvaluationCountDto } from "@/users/dto";
+import { UserWithEvaluationCountDto } from "@/users/dto";
 import { Prisma } from "@/generated/prisma/client";
 import { PaginatedResponseDto } from "@/common/dto/pagination.dto";
 
