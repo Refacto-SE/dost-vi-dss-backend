@@ -78,11 +78,7 @@ export class UsersController {
   getAllUsers(@Query() query: GetUsersQueryDto) {
     const { name, email, page = 1, limit = 10 } = query;
 
-    return this.usersService.getAllUsers(
-      { name, email },
-      Number(page),
-      Number(limit),
-    );
+    return this.usersService.getAllUsers({ name, email }, page, limit);
   }
 
   @Roles("ADMIN")
