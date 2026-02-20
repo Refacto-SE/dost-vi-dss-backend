@@ -30,6 +30,14 @@ export class UsersController {
   constructor(private usersService: UsersService) {}
 
   @Roles("ADMIN", "EVALUATOR")
+  @Get("profile-info")
+  @UsersDocs.getProfileInfo()
+  @ResponseMessage("Profile information retrieved successfully")
+  getProfileInfo(@Req() req: Request) {
+    return this.usersService.getProfileInfo((req.user as User).id);
+  }
+
+  @Roles("ADMIN", "EVALUATOR")
   @Patch("change-profile-info")
   @UsersDocs.changeProfileInfo()
   @ResponseMessage("Profile updated successfully")
@@ -37,8 +45,7 @@ export class UsersController {
     return this.usersService.changeProfileInfo(
       (req.user as User).id,
       dto.new_name,
-      dto.new_email,
-      dto.new_department,
+      dto.new_office,
       dto.new_position,
     );
   }
@@ -76,8 +83,15 @@ export class UsersController {
   @UsersDocs.addNewUser()
   @ResponseMessage("User created successfully")
   addNewUser(@Body() dto: CreateUserDto) {
-    const { name, email, password, role } = dto;
-    return this.usersService.adminAddUser(name, email, password, role);
+    const { name, email, password, role, office, position } = dto;
+    return this.usersService.adminAddUser(
+      name,
+      email,
+      password,
+      role,
+      office,
+      position,
+    );
   }
 
   @Roles("ADMIN")

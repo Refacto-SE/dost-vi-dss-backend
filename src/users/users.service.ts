@@ -7,7 +7,7 @@ import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
-import { ChangeProfileInfoDto } from "@/users/dto";
+import { Prisma } from "@/generated/prisma/client";
 
 @Injectable()
 export class UsersService {
@@ -18,6 +18,8 @@ export class UsersService {
     email: string,
     password: string,
     role: Role,
+    office: string,
+    position: string,
   ) {
     const existingUser = await this.findOneByEmail(email);
     if (existingUser) {
@@ -33,12 +35,21 @@ export class UsersService {
         password_hash: hashedPassword,
         role,
         status: UserStatus.ACTIVE,
+        office,
+        position,
       },
     });
   }
 
-  async createUser(name: string, email: string, password: string, role: Role) {
-    return this.createUserRecord(name, email, password, role);
+  async createUser(
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+    office: string,
+    position: string,
+  ) {
+    return this.createUserRecord(name, email, password, role, office, position);
   }
 
   async adminAddUser(
@@ -46,16 +57,17 @@ export class UsersService {
     email: string,
     password: string,
     role: Role,
+    office: string,
+    position: string,
   ) {
-    const user = await this.createUserRecord(name, email, password, role);
-
-    return {
-      id: user.id,
-      name: user.name,
-      email: user.email,
-      role: user.role,
-      status: user.status,
-    };
+    return await this.createUserRecord(
+      name,
+      email,
+      password,
+      role,
+      office,
+      position,
+    );
   }
 
   // FIND BY EMAIL
@@ -93,11 +105,28 @@ export class UsersService {
     });
   }
 
+  async getProfileInfo(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        email: true,
+        office: true,
+        position: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    return user;
+  }
+
   async changeProfileInfo(
     userId: string,
     newName?: string,
-    newEmail?: string,
-    newDepartment?: string,
+    newOffice?: string,
     newPosition?: string,
   ) {
     const user = await this.prisma.user.findUnique({
@@ -108,41 +137,22 @@ export class UsersService {
       throw new NotFoundException("User not found");
     }
 
-    if (newEmail) {
-      if (newEmail !== user.email) {
-        const existingUser = await this.prisma.user.findUnique({
-          where: { email: newEmail },
-        });
+    const updateData: Prisma.UserUpdateInput = {};
 
-        if (existingUser) {
-          throw new ConflictException("Email already in use");
-        }
-      }
+    if (newName !== undefined && newName !== user.name) {
+      updateData.name = newName;
     }
 
-    const isUnchanged =
-      user.name === newName &&
-      user.email === newEmail &&
-      user.department === newDepartment &&
-      user.position === newPosition;
-
-    if (isUnchanged) {
-      return {
-        message: "No changes detected.",
-      };
+    if (newOffice !== undefined && newOffice !== user.office) {
+      updateData.office = newOffice;
     }
 
-    const updateData: ChangeProfileInfoDto = {};
-
-    if (newName !== undefined) updateData.new_name = newName;
-    if (newEmail !== undefined) updateData.new_email = newEmail;
-    if (newDepartment !== undefined) updateData.new_department = newDepartment;
-    if (newPosition !== undefined) updateData.new_position = newPosition;
+    if (newPosition !== undefined && newPosition !== user.position) {
+      updateData.position = newPosition;
+    }
 
     if (Object.keys(updateData).length === 0) {
-      return {
-        message: "No changes detected.",
-      };
+      return { message: "No changes detected." };
     }
 
     await this.prisma.user.update({

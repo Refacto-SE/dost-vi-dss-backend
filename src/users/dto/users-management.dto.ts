@@ -132,6 +132,22 @@ export class CreateUserDto {
   @IsNotEmpty()
   @IsEnum(Role)
   role!: Role;
+
+  @ApiProperty({
+    description: "Office location of the user",
+    example: "DOST Regional Office VI",
+  })
+  @IsString()
+  @IsNotEmpty()
+  office!: string;
+
+  @ApiProperty({
+    description: "Position or job title of the user",
+    example: "Worker",
+  })
+  @IsString()
+  @IsNotEmpty()
+  position!: string;
 }
 
 export class UpdateUserStatusDto {

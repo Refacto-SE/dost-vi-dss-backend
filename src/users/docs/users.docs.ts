@@ -83,6 +83,31 @@ export class UsersDocs {
       CommonDocs.forbiddenResponse("requires ADMIN role"),
     );
   }
+
+  static getProfileInfo() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Get current user profile",
+        description:
+          "Retrieve the authenticated user's profile information including name, email, office, and position.",
+      }),
+
+      CommonDocs.standardResponse(
+        UserProfileDto,
+        200,
+        "Profile information retrieved successfully",
+        "/api/v1/users/profile-info",
+        "Current user's profile information",
+        {
+          id: "660e8400-e29b-41d4-a716-446655440001",
+          name: "Admin User",
+          email: "admin@mail.com",
+        },
+      ),
+      CommonDocs.badRequestResponse(),
+      CommonDocs.unauthorizedResponse(),
+    );
+  }
   /**
    * PATCH /users/change-profile-info
    */
@@ -91,7 +116,7 @@ export class UsersDocs {
       ApiOperation({
         summary: "Update profile information",
         description:
-          "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, email, department, or position.",
+          "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, office, or position.",
       }),
       ApiBody({
         type: ChangeProfileInfoDto,
@@ -99,8 +124,7 @@ export class UsersDocs {
           example: {
             value: {
               new_name: "John Doe",
-              new_email: "john.doe@email.com",
-              new_department: "IT Department",
+              new_office: "IT Office",
               new_position: "Senior Evaluator",
             },
           },
