@@ -17,7 +17,7 @@ describe("ProjectProposalController", () => {
             findAll: jest.fn(),
             findOne: jest.fn(),
             update: jest.fn(),
-            remove: jest.fn(),
+            deleteProject: jest.fn(),
           },
         },
       ],
@@ -31,5 +31,19 @@ describe("ProjectProposalController", () => {
 
   it("should be defined", () => {
     expect(controller).toBeDefined();
+  });
+
+  describe("deleteProject", () => {
+    it("should call service.deleteProject with correct id", async () => {
+      const id = "123";
+
+      jest.spyOn(service, "deleteProject").mockResolvedValue(undefined);
+
+      const result = await controller.deleteProject(id);
+
+      expect(service.deleteProject).toHaveBeenCalledWith(id);
+      expect(service.deleteProject).toHaveBeenCalledTimes(1);
+      expect(result).toBeUndefined();
+    });
   });
 });

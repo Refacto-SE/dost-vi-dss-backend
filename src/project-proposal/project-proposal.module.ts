@@ -18,6 +18,7 @@ import {
   ProjectCreationService,
   ProponentManagementService,
   ProjectUpdateService,
+  ProjectDeletetionService,
 } from "@/project-proposal/services";
 
 @Module({
@@ -34,6 +35,7 @@ import {
 
     // Services
     ProjectCreationService,
+    ProjectDeletetionService,
     ProponentManagementService,
     ProjectUpdateService,
 
