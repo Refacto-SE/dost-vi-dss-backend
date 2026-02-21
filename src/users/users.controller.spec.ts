@@ -32,9 +32,19 @@ describe("UsersController", () => {
     },
   ];
 
+  const mockPaginatedUsers = {
+    data: mockUsers,
+    meta: {
+      total: 2,
+      page: 1,
+      limit: 10,
+      total_pages: 1,
+    },
+  };
+
   const mockUsersService = {
     getUsersSummary: jest.fn().mockResolvedValue(mockSummary),
-    getAllUsers: jest.fn().mockResolvedValue(mockUsers),
+    getAllUsers: jest.fn().mockResolvedValue(mockPaginatedUsers),
   };
 
   beforeEach(async () => {
@@ -58,8 +68,19 @@ describe("UsersController", () => {
   });
 
   it("should return all users with evaluatedProjectCount", async () => {
-    const result = await controller.getAllUsers();
-    expect(service.getAllUsers).toHaveBeenCalled();
-    expect(result).toEqual(mockUsers);
+    const result = await controller.getAllUsers({
+      name: "test",
+      email: "test.com",
+      page: 1,
+      limit: 10,
+    });
+
+    expect(service.getAllUsers).toHaveBeenCalledWith(
+      { name: "test", email: "test.com" },
+      1,
+      10,
+    );
+
+    expect(result).toEqual(mockPaginatedUsers);
   });
 });

@@ -2,6 +2,10 @@ import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { SUCCESS_THRESHOLD } from "@/analytics/constants";
 import { SectorProjectsDto } from "@/analytics/dto";
+import {
+  PaginatedResponseDto,
+  PaginationParams,
+} from "@/common/dto/pagination.dto";
 
 /**
  * Repository for analytics queries.
@@ -188,27 +192,54 @@ export class AnalyticsRepository {
     return { total_projects, projects };
   }
 
-  async getSectorAnalytics(sector: string): Promise<SectorProjectsDto[]> {
-    const projects = await this.prisma.project.findMany({
-      where: { sector },
-      select: {
-        id: true,
-        proponent_id: true,
-        project_title: true,
-        budget: true,
-        duration: true,
-        status: true,
-        created_at: true,
-        updated_at: true,
-        sector: true,
-        meta_evaluation: {
-          select: {
-            overall_success_rate: true,
+  async getSectorAnalytics(
+    pagination: PaginationParams,
+    sector: string,
+  ): Promise<PaginatedResponseDto<SectorProjectsDto>> {
+    const page = pagination.page ?? 1;
+    const limit = pagination.limit ?? 10;
+    const skip = (page - 1) * limit;
+
+    const [totalCount, projects] = await Promise.all([
+      this.prisma.project.count({
+        where: { sector },
+      }),
+      this.prisma.project.findMany({
+        where: { sector },
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          proponent_id: true,
+          project_title: true,
+          budget: true,
+          duration: true,
+          status: true,
+          created_at: true,
+          updated_at: true,
+          sector: true,
+          meta_evaluation: {
+            select: {
+              overall_success_rate: true,
+            },
           },
         },
-      },
-    });
+      }),
+    ]);
 
-    return projects;
+    const pageCount = Math.ceil(totalCount / limit);
+
+    return {
+      data: projects,
+      meta: {
+        page,
+        limit,
+        itemCount: projects.length,
+        totalCount,
+        pageCount,
+        hasPreviousPage: page > 1,
+        hasNextPage: page < pageCount,
+      },
+    };
   }
 }

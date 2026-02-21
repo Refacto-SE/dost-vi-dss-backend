@@ -8,6 +8,10 @@ import {
   ProjectProposalResponseDto,
 } from "@/project-proposal/dto";
 import { Prisma } from "@/generated/prisma/client";
+import {
+  PaginatedResponseDto,
+  PaginationParams,
+} from "@/common/dto/pagination.dto";
 
 /**
  * Repository for Project entity database operations.
@@ -58,37 +62,81 @@ export class ProjectRepository {
    * Find all projects for list view (optimized query)
    * Returns only fields needed for ProjectListDto
    */
-  async findManyList(filters?: {
-    status?: ProjectStatus;
-    proponent_id?: string;
-  }) {
-    return this.prisma.project.findMany({
-      where: {
-        ...(filters?.status && { status: filters.status }),
-        ...(filters?.proponent_id && { proponent_id: filters.proponent_id }),
-      },
-      select: {
-        id: true,
-        project_title: true,
-        sector: true,
-        budget: true,
-        status: true,
-        updated_at: true,
-        proponent: {
-          select: {
-            name: true,
+  async findManyList(
+    pagination: PaginationParams,
+    filters?: {
+      status?: ProjectStatus;
+      proponent_id?: string;
+    },
+  ): Promise<
+    PaginatedResponseDto<{
+      status: ProjectStatus;
+      id: string;
+      project_title: string;
+      budget: string;
+      updated_at: Date;
+      sector: string;
+      proponent: {
+        name: string;
+      };
+      meta_evaluation: {
+        overall_success_rate: number;
+      } | null;
+    }>
+  > {
+    const page = pagination.page ?? 1;
+    const limit = pagination.limit ?? 10;
+    const skip = (page - 1) * limit;
+
+    const where = {
+      ...(filters?.status && { status: filters.status }),
+      ...(filters?.proponent_id && { proponent_id: filters.proponent_id }),
+    };
+
+    const [totalCount, projects] = await Promise.all([
+      this.prisma.project.count({ where }),
+      this.prisma.project.findMany({
+        where,
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          project_title: true,
+          sector: true,
+          budget: true,
+          status: true,
+          updated_at: true,
+          proponent: {
+            select: {
+              name: true,
+            },
+          },
+          meta_evaluation: {
+            select: {
+              overall_success_rate: true,
+            },
           },
         },
-        meta_evaluation: {
-          select: {
-            overall_success_rate: true,
-          },
+        orderBy: {
+          created_at: "desc",
         },
+      }),
+    ]);
+
+    const pageCount = Math.ceil(totalCount / limit);
+
+    return {
+      data: projects,
+      meta: {
+        page,
+        limit,
+        itemCount: projects.length,
+        totalCount,
+        pageCount,
+        hasPreviousPage: page > 1,
+        hasNextPage: page < pageCount,
       },
-      orderBy: {
-        created_at: "desc",
-      },
-    });
+    };
   }
 
   /**

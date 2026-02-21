@@ -7,7 +7,9 @@ import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
+import { UserWithEvaluationCountDto } from "@/users/dto";
 import { Prisma } from "@/generated/prisma/client";
+import { PaginatedResponseDto } from "@/common/dto/pagination.dto";
 
 @Injectable()
 export class UsersService {
@@ -213,17 +215,38 @@ export class UsersService {
       total_evaluations: totalEvaluations,
     };
   }
-  async getAllUsers(search?: { name?: string; email?: string }) {
+
+  async getAllUsers(
+    search?: { name?: string; email?: string },
+    page: number = 1,
+    limit: number = 10,
+  ): Promise<PaginatedResponseDto<UserWithEvaluationCountDto>> {
     const { name, email } = search || {};
 
-    const users = await this.prisma.user.findMany({
-      where: {
-        role: { in: ["ADMIN", "EVALUATOR"] },
-        ...(name ? { name: { contains: name, mode: "insensitive" } } : {}),
-        ...(email ? { email: { contains: email, mode: "insensitive" } } : {}),
-      },
-      select: { id: true, name: true, email: true, role: true, status: true },
-    });
+    const skip = (page - 1) * limit;
+
+    const where: Prisma.UserWhereInput = {
+      role: { in: ["ADMIN", "EVALUATOR"] },
+      ...(name
+        ? { name: { contains: name, mode: Prisma.QueryMode.insensitive } }
+        : {}),
+      ...(email
+        ? { email: { contains: email, mode: Prisma.QueryMode.insensitive } }
+        : {}),
+    };
+
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take: limit,
+        select: { id: true, name: true, email: true, role: true, status: true },
+        orderBy: { created_at: "desc" },
+      }),
+      this.prisma.user.count({
+        where,
+      }),
+    ]);
 
     const evaluationCounts = await this.prisma.evaluation.groupBy({
       by: ["evaluator_id"],
@@ -234,10 +257,25 @@ export class UsersService {
       evaluationCounts.map((e) => [e.evaluator_id, e._count.evaluator_id]),
     );
 
-    return users.map((user) => ({
+    const data = users.map((user) => ({
       ...user,
       evaluation_count: countMap.get(user.id) ?? 0,
     }));
+
+    const pageCount = Math.ceil(total / limit);
+
+    return {
+      data,
+      meta: {
+        page,
+        limit,
+        itemCount: data.length,
+        totalCount: total,
+        pageCount,
+        hasPreviousPage: page > 1,
+        hasNextPage: page < pageCount,
+      },
+    };
   }
 
   async updateUserStatus(userId: string, updatedStatus: UserStatus) {

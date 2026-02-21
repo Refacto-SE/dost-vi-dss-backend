@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiBody } from "@nestjs/swagger";
+import { ApiOperation, ApiBody, ApiQuery } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { UserProfileDto } from "@/auth/dto/auth-response.dto";
 import {
@@ -8,7 +8,7 @@ import {
   ChangePasswordResponseDto,
   ChangeProfileInfoResponseDto,
 } from "@/users/dto";
-import { AllUsersDto, UsersSummaryDto } from "@/users/dto";
+import { UserWithEvaluationCountDto, UsersSummaryDto } from "@/users/dto";
 
 /**
  * Swagger documentation for Users endpoints
@@ -51,15 +51,50 @@ export class UsersDocs {
   static getAllUsers() {
     return applyDecorators(
       ApiOperation({
-        summary: "Get all users (admin only)",
+        summary: "Get all users (ADMIN only)",
         description:
-          "Retrieve a list of all admin and evaluator users, optionally filtered by name or email",
+          "Retrieve a paginated list of all ADMIN and EVALUATOR users. " +
+          "Supports optional filtering by name or email. " +
+          "Includes evaluation_count per user.",
       }),
+
+      ApiQuery({
+        name: "name",
+        required: false,
+        type: String,
+        description: "Filter users by name (case-insensitive, partial match)",
+        example: "Admin",
+      }),
+
+      ApiQuery({
+        name: "email",
+        required: false,
+        type: String,
+        description: "Filter users by email (case-insensitive, partial match)",
+        example: "test@mail.com",
+      }),
+
+      ApiQuery({
+        name: "page",
+        required: false,
+        type: Number,
+        description: "Page number for pagination (default: 1)",
+        example: 1,
+      }),
+
+      ApiQuery({
+        name: "limit",
+        required: false,
+        type: Number,
+        description: "Number of users per page (default: 10)",
+        example: 10,
+      }),
+
       CommonDocs.paginatedResponse(
-        AllUsersDto,
+        UserWithEvaluationCountDto,
         "Users retrieved successfully",
-        "/api/v1/users/all?name=&email=",
-        "List of all users",
+        "/api/v1/users/all",
+        "Paginated list of admin and evaluator users with evaluation count",
         [
           {
             id: "660e8400-e29b-41d4-a716-446655440001",
@@ -67,7 +102,7 @@ export class UsersDocs {
             email: "admin@test.com",
             role: "ADMIN",
             status: "ACTIVE",
-            evaluatedProjectCount: 0,
+            evaluation_count: 0,
           },
           {
             id: "660e8400-e29b-41d4-a716-446655440002",
@@ -75,12 +110,13 @@ export class UsersDocs {
             email: "eval@test.com",
             role: "EVALUATOR",
             status: "ACTIVE",
-            evaluatedProjectCount: 5,
+            evaluation_count: 5,
           },
         ],
       ),
+
       CommonDocs.unauthorizedResponse(),
-      CommonDocs.forbiddenResponse("requires ADMIN role"),
+      CommonDocs.forbiddenResponse("Requires ADMIN role"),
     );
   }
 
