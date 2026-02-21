@@ -8,9 +8,10 @@ import {
   IsInt,
   Min,
   IsOptional,
+  Max,
 } from "class-validator";
 import { Type } from "class-transformer";
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class UsersSummaryDto {
   @ApiProperty({
@@ -159,21 +160,47 @@ export class UpdateUserStatusDto {
 }
 
 export class GetUsersQueryDto {
+  @ApiPropertyOptional({
+    description: "Filter users by name",
+    example: "John",
+  })
   @IsOptional()
+  @IsString()
   name?: string;
 
+  @ApiPropertyOptional({
+    description: "Filter users by email",
+    example: "john@mail.com",
+  })
   @IsOptional()
+  @IsEmail()
   email?: string;
 
+  @ApiPropertyOptional({
+    description: "Page number",
+    example: 1,
+    default: 1,
+    minimum: 1,
+  })
   @Type(() => Number)
   @IsOptional()
+  @IsInt()
   @Min(1)
   page: number = 1;
 
+  @ApiPropertyOptional({
+    description: "Number of users per page (max 5)",
+    example: 5,
+    default: 5,
+    minimum: 1,
+    maximum: 5,
+  })
   @Type(() => Number)
   @IsOptional()
+  @IsInt()
   @Min(1)
-  limit: number = 10;
+  @Max(5)
+  limit: number = 5;
 }
 
 export class UserWithEvaluationCountDto {

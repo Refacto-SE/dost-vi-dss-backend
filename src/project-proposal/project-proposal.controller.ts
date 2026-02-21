@@ -18,6 +18,7 @@ import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { ProjectProposalDocs } from "@/project-proposal/docs/project-proposal.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { PaginationParams } from "@/common/dto/pagination.dto";
+import { GetProjectsQueryDto } from "@/project-proposal/dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
@@ -40,20 +41,11 @@ export class ProjectProposalController {
   @Get()
   @ProjectProposalDocs.findAll()
   @ResponseMessage("Project proposals retrieved successfully")
-  findAll(
-    @Query("status") status?: ProjectStatus,
-    @Query("proponent_id") proponent_id?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("view") view?: string,
-    @Query("search") search?: string,
-  ) {
-    const pagination: PaginationParams = {
-      page: Number(page) || 1,
-      limit: Number(limit) || 10,
-    };
+  findAll(@Query() query: GetProjectsQueryDto) {
+    const { status, proponent_id, page, limit, view } = query;
 
-    const filters = { status, proponent_id, search };
+    const pagination: PaginationParams = { page, limit };
+    const filters = { status, proponent_id };
 
     if (view === "minimal") {
       return this.projectProposalService.findAllMinimal(filters);
