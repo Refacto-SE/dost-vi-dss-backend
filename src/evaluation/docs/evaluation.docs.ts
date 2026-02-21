@@ -4,6 +4,7 @@ import { CommonDocs } from "@/common/docs/common.docs";
 import { EvaluationResponseDto } from "@/evaluation/dto/evaluation-response.dto";
 import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
 import { RecommendationRecordDto } from "@/evaluation/dto/recommendation-record.dto";
+import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
 
 /**
  * Swagger documentation for Evaluation endpoints
@@ -207,6 +208,104 @@ export class EvaluationDocs {
         "/api/v1/recommendations/:id",
       ),
       CommonDocs.unauthorizedResponse("/api/v1/recommendations/:id"),
+    );
+  }
+
+  /**
+   * Documentation for PATCH /recommendations/:id/action-items
+   * Replace all action items for a recommendation.
+   */
+  static updateRecommendationActionItems() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Replace recommendation action items",
+        description:
+          "Bulk replace all action items for a recommendation. Existing action items are deleted, then the provided list is inserted in a single transaction.",
+      }),
+      ApiParam({
+        name: "id",
+        type: String,
+        description: "UUID of the recommendation",
+        example: "550e8400-e29b-41d4-a716-446655440111",
+      }),
+      ApiBody({
+        type: UpdateRecommendationActionItemsDto,
+        examples: {
+          replaceWithItems: {
+            summary: "Replace with new action items",
+            value: {
+              action_items: [
+                {
+                  description: "Review monthly KPIs",
+                  display_order: 1,
+                },
+                {
+                  description: "Update operations SOP",
+                  display_order: 2,
+                },
+              ],
+            },
+          },
+          clearAllItems: {
+            summary: "Delete all action items",
+            value: {
+              action_items: [],
+            },
+          },
+        },
+      }),
+      ApiResponse({
+        status: 200,
+        description: "Recommendation action items updated successfully",
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: {
+              type: "string",
+              example: "Recommendation action items updated successfully",
+            },
+            timestamp: {
+              type: "string",
+              format: "date-time",
+              example: "2026-02-03T10:00:00.000Z",
+            },
+            path: {
+              type: "string",
+              example: "/api/v1/recommendations/:id/action-items",
+            },
+            correlationId: {
+              type: "string",
+              format: "uuid",
+              example: "550e8400-e29b-41d4-a716-446655440000",
+            },
+            data: {
+              type: "array",
+              items: {
+                type: "object",
+                properties: {
+                  id: { type: "string", format: "uuid" },
+                  recommendation_id: { type: "string", format: "uuid" },
+                  description: { type: "string" },
+                  display_order: { type: "number" },
+                },
+              },
+            },
+          },
+        },
+      }),
+      CommonDocs.badRequestResponse(
+        "Validation failed",
+        "/api/v1/recommendations/:id/action-items",
+      ),
+      CommonDocs.notFoundResponse(
+        "Recommendation",
+        "/api/v1/recommendations/:id/action-items",
+      ),
+      CommonDocs.unauthorizedResponse(
+        "/api/v1/recommendations/:id/action-items",
+      ),
     );
   }
 
