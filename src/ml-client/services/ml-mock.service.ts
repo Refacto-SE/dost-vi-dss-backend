@@ -64,7 +64,7 @@ export class MLMockService {
         recommendations: [
           {
             category: "Technical",
-            impact_level: "High Impact",
+            impact_level: "Critical Impact",
             title: `Improve ${section.name}`,
             description: `Recommendations for improving ${section.name} section`,
             display_order: 1,

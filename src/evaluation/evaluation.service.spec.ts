@@ -11,9 +11,16 @@ import { ModelVersionRepository } from "@/evaluation/repositories";
 import { EvaluatedProjectQueryService } from "@/evaluation/services/evaluated-project-query.service";
 import { FeedbackService } from "@/evaluation/services/feedback.service";
 import { ProjectStatusService } from "@/evaluation/services/project-status.service";
+import { RecommendationService } from "@/evaluation/services/recommendation.service";
+import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
+import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
 
 describe("EvaluationService", () => {
   let service: EvaluationService;
+  const mockRecommendationService = {
+    updateRecommendation: jest.fn(),
+    replaceActionItems: jest.fn(),
+  };
 
   beforeEach(async () => {
     const mockPrismaService = {
@@ -93,6 +100,10 @@ describe("EvaluationService", () => {
           provide: ProjectStatusService,
           useValue: { updateStatus: jest.fn() },
         },
+        {
+          provide: RecommendationService,
+          useValue: mockRecommendationService,
+        },
       ],
     }).compile();
 
@@ -101,5 +112,75 @@ describe("EvaluationService", () => {
 
   it("should be defined", () => {
     expect(service).toBeDefined();
+  });
+
+  describe("updateRecommendation", () => {
+    it("should delegate update to recommendation service", async () => {
+      const recommendationId = "rec-123";
+      const dto: UpdateRecommendationDto = {
+        title: "Updated title",
+        description: "Updated description",
+        impact_level: "Medium Impact",
+      };
+      const expected = {
+        id: recommendationId,
+        evaluation_id: "eval-1",
+        category: "Technical",
+        display_order: 2,
+        ...dto,
+      };
+
+      mockRecommendationService.updateRecommendation.mockResolvedValueOnce(
+        expected,
+      );
+
+      const result = await service.updateRecommendation(recommendationId, dto);
+
+      expect(
+        mockRecommendationService.updateRecommendation,
+      ).toHaveBeenCalledWith(recommendationId, dto);
+      expect(result).toEqual(expected);
+    });
+  });
+
+  describe("replaceRecommendationActionItems", () => {
+    it("should delegate action-item replacement to recommendation service", async () => {
+      const recommendationId = "rec-123";
+      const dto: UpdateRecommendationActionItemsDto = {
+        action_items: [
+          { description: "Review monthly KPIs", display_order: 1 },
+          { description: "Update operations SOP", display_order: 2 },
+        ],
+      };
+      const expected = [
+        {
+          id: "ai-1",
+          recommendation_id: recommendationId,
+          description: "Review monthly KPIs",
+          display_order: 1,
+        },
+        {
+          id: "ai-2",
+          recommendation_id: recommendationId,
+          description: "Update operations SOP",
+          display_order: 2,
+        },
+      ];
+
+      mockRecommendationService.replaceActionItems.mockResolvedValueOnce(
+        expected,
+      );
+
+      const result = await service.replaceRecommendationActionItems(
+        recommendationId,
+        dto,
+      );
+
+      expect(mockRecommendationService.replaceActionItems).toHaveBeenCalledWith(
+        recommendationId,
+        dto.action_items,
+      );
+      expect(result).toEqual(expected);
+    });
   });
 });
