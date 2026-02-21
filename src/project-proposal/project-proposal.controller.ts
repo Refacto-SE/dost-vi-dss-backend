@@ -31,7 +31,7 @@ export class ProjectProposalController {
   /**
    * GET /projects
    * Get all project proposals with optional filters
-   * Query params: status, proponent_id, view
+   * Query params: status, proponent_id, view, page, limit, search
    *
    * View options:
    * - default: Full project data with proponent and sections
