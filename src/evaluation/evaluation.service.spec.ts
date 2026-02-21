@@ -11,9 +11,14 @@ import { ModelVersionRepository } from "@/evaluation/repositories";
 import { EvaluatedProjectQueryService } from "@/evaluation/services/evaluated-project-query.service";
 import { FeedbackService } from "@/evaluation/services/feedback.service";
 import { ProjectStatusService } from "@/evaluation/services/project-status.service";
+import { RecommendationService } from "@/evaluation/services/recommendation.service";
+import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
 
 describe("EvaluationService", () => {
   let service: EvaluationService;
+  const mockRecommendationService = {
+    updateRecommendation: jest.fn(),
+  };
 
   beforeEach(async () => {
     const mockPrismaService = {
@@ -93,6 +98,10 @@ describe("EvaluationService", () => {
           provide: ProjectStatusService,
           useValue: { updateStatus: jest.fn() },
         },
+        {
+          provide: RecommendationService,
+          useValue: mockRecommendationService,
+        },
       ],
     }).compile();
 
@@ -101,5 +110,34 @@ describe("EvaluationService", () => {
 
   it("should be defined", () => {
     expect(service).toBeDefined();
+  });
+
+  describe("updateRecommendation", () => {
+    it("should delegate update to recommendation service", async () => {
+      const recommendationId = "rec-123";
+      const dto: UpdateRecommendationDto = {
+        title: "Updated title",
+        description: "Updated description",
+        impact_level: "Medium Impact",
+      };
+      const expected = {
+        id: recommendationId,
+        evaluation_id: "eval-1",
+        category: "Technical",
+        display_order: 2,
+        ...dto,
+      };
+
+      mockRecommendationService.updateRecommendation.mockResolvedValueOnce(
+        expected,
+      );
+
+      const result = await service.updateRecommendation(recommendationId, dto);
+
+      expect(
+        mockRecommendationService.updateRecommendation,
+      ).toHaveBeenCalledWith(recommendationId, dto);
+      expect(result).toEqual(expected);
+    });
   });
 });
