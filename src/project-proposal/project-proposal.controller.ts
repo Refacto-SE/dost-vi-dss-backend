@@ -46,31 +46,20 @@ export class ProjectProposalController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("view") view?: string,
+    @Query("search") search?: string,
   ) {
     const pagination: PaginationParams = {
       page: Number(page) || 1,
       limit: Number(limit) || 10,
     };
 
-    const filters = { status, proponent_id };
+    const filters = { status, proponent_id, search };
 
     if (view === "minimal") {
       return this.projectProposalService.findAllMinimal(filters);
     }
 
     return this.projectProposalService.findAll(pagination, filters);
-  }
-
-  /**
-   * GET /projects/search?query=searchTerm
-   * Get a project proposals by search term
-   * Query params: project name, sector, date
-   */
-  @Get("search")
-  @ProjectProposalDocs.search()
-  @ResponseMessage("Search results retrieved successfully")
-  searchProjects(@Query() search?: SearchProjectProposalDto) {
-    return this.projectProposalService.searchProjects(search);
   }
 
   /**

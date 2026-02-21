@@ -58,6 +58,14 @@ export class ProjectProposalDocs {
           "Response format: 'minimal' returns only id, project_title, proponent_name, and created_at (ideal for dropdowns). Omit for full project data.",
         example: "minimal",
       }),
+      ApiQuery({
+        name: "search",
+        required: false,
+        type: String,
+        description:
+          "Search projects by project title, company name, or sector",
+        example: "aquaculture",
+      }),
       CommonDocs.paginatedResponse(
         ProjectListDto,
         "Projects list retrieved successfully",
@@ -87,48 +95,6 @@ export class ProjectProposalDocs {
         ],
       ),
       CommonDocs.unauthorizedResponse("/api/v1/projects"),
-    );
-  }
-
-  /**
-   * Documentation for GET /projects/search
-   * Search project proposals
-   */
-  static search() {
-    return applyDecorators(
-      ApiOperation({
-        summary: "Search projects",
-        description:
-          "Search across project proposals by project name, sector, or submission date",
-      }),
-      ApiQuery({
-        name: "query",
-        required: false,
-        type: String,
-        description:
-          "Search across project name, sector, or submission date (YYYY-MM-DD)",
-        example: "Solar",
-      }),
-      CommonDocs.paginatedResponse(
-        ProjectProposalResponseDto,
-        "Search results retrieved successfully",
-        "/api/v1/projects/search",
-        "Projects matching search criteria",
-        [
-          {
-            id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
-            proponent_id: "7f6468ba-80b7-47cc-bd7b-a1ad92e98ab8",
-            project_title: "AI-Powered Agricultural Monitoring System",
-            status: "INPROGRESS",
-            created_at: "2026-01-15T10:13:16.651Z",
-            prediction_summary: null,
-            overall_success_score: 0,
-            budget: "750000",
-            sector: "Agriculture",
-          },
-        ],
-      ),
-      CommonDocs.unauthorizedResponse("/api/v1/projects/search"),
     );
   }
 

@@ -2,7 +2,6 @@ import { Injectable } from "@nestjs/common";
 import {
   ProjectProposalResponseDto,
   UpdateProjectProposalDto,
-  SearchProjectProposalDto,
   ProjectDto,
   ProjectMinimalDto,
   ProjectListDto,
@@ -51,6 +50,7 @@ export class ProjectProposalService {
     filters?: {
       status?: ProjectStatus;
       proponent_id?: string;
+      search?: string;
     },
   ): Promise<PaginatedResponseDto<ProjectListDto>> {
     const { data, meta } = await this.projectRepo.findManyList(
@@ -124,13 +124,6 @@ export class ProjectProposalService {
     status: ProjectStatus,
   ): Promise<ProjectProposalResponseDto> {
     return this.update(projectId, { status });
-  }
-
-  /**
-   * Search projects by key term
-   */
-  async searchProjects(search?: SearchProjectProposalDto) {
-    return this.projectRepo.searchProjects(search ?? {});
   }
 
   async deleteProject(id: string): Promise<void> {
