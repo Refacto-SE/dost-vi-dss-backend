@@ -7,10 +7,7 @@ import {
   Query,
   Delete,
 } from "@nestjs/common";
-import {
-  SearchProjectProposalDto,
-  UpdateProjectSummaryDto,
-} from "@/project-proposal/dto";
+import { UpdateProjectSummaryDto } from "@/project-proposal/dto";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { Roles } from "@/auth/decorator/roles.decorator";
