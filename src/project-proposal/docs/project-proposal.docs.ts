@@ -123,7 +123,7 @@ export class ProjectProposalDocs {
             created_at: "2026-01-15T10:13:16.651Z",
             prediction_summary: null,
             overall_success_score: 0,
-            budget: 750000,
+            budget: "750000",
             sector: "Agriculture",
           },
         ],

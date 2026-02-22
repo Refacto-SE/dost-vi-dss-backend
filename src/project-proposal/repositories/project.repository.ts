@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import {
@@ -211,12 +211,24 @@ export class ProjectRepository {
   }
 
   /**
-   * Update project summary using an atomic transaction
+   * Update project summary and related proponent fields
    */
   async updateSummary(
     id: string,
     data: UpdateProjectSummaryDto,
   ): Promise<ProjectSummaryResponseDto> {
+    const hasAtLeastOneUpdateField =
+      data.project_title !== undefined ||
+      data.budget !== undefined ||
+      data.sector !== undefined ||
+      data.proponent_name !== undefined;
+
+    if (!hasAtLeastOneUpdateField) {
+      throw new BadRequestException(
+        "At least one field must be provided for update",
+      );
+    }
+
     const updated = await this.prisma.project.update({
       where: { id },
       data: {
