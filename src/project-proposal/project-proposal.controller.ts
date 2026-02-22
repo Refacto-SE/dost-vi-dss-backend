@@ -33,7 +33,7 @@ export class ProjectProposalController {
    *
    * View options:
    * - default: Full project data with proponent and sections
-   * - minimal: Only id, title, proponent_name, created_at (for dropdowns)
+   * - minimal: Only id, title, proponent_name, created_at (latest 5 projects)
    */
   @Get()
   @ProjectProposalDocs.findAll()
