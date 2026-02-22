@@ -104,7 +104,6 @@ export class MLMockService {
       project: {
         project_title: "MOCK PROJECT TITLE",
         budget: String(500000 + Math.random() * 500000),
-        duration: String(Math.floor(Math.random() * 24) + 6),
         sector: ["Manufacturing", "Agriculture", "Technology", "Services"][
           Math.floor(Math.random() * 4)
         ],

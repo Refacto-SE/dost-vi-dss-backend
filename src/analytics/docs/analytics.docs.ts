@@ -149,7 +149,6 @@ export class AnalyticsDocs {
               created_at: new Date("2027-01-15T10:13:16.651Z"),
               updated_at: new Date("2027-01-20T08:00:00.000Z"),
               budget: "732555",
-              duration: "11",
               sector: "Agriculture",
               meta_evaluation: {
                 overall_success_rate: 0,

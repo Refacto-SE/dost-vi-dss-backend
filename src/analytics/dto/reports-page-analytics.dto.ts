@@ -41,13 +41,6 @@ export class SectorProjectsDto {
   budget!: string;
 
   @ApiProperty({
-    example: "11",
-    description: "Project duration in months as a string",
-  })
-  @IsString()
-  duration!: string;
-
-  @ApiProperty({
     example: ProjectStatus.INPROGRESS,
     enum: ProjectStatus,
     description: "Current status of the project",

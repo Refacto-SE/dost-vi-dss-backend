@@ -55,7 +55,6 @@ export class EvaluationStorageService {
             proponent_id: proponent.id,
             project_title: mlResponse.project.project_title,
             budget: mlResponse.project.budget,
-            duration: mlResponse.project.duration,
             sector: mlResponse.project.sector,
             status: "INPROGRESS",
           },

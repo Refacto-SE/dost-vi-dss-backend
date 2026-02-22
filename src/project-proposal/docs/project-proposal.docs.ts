@@ -4,6 +4,7 @@ import { CommonDocs } from "@/common/docs/common.docs";
 import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
 import { ProjectListDto } from "@/project-proposal/dto/project-list.dto";
 import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-project-proposal-response.dto";
+import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 
 /**
@@ -123,7 +124,6 @@ export class ProjectProposalDocs {
             prediction_summary: null,
             overall_success_score: 0,
             budget: 750000,
-            duration_months: 18,
             sector: "Agriculture",
           },
         ],
@@ -175,6 +175,29 @@ export class ProjectProposalDocs {
       ),
       CommonDocs.notFoundResponse("Project", "/api/v1/projects/:id/status"),
       CommonDocs.unauthorizedResponse("/api/v1/projects/:id/status"),
+    );
+  }
+
+  /**
+   * Documentation for PATCH /projects/:id/summary
+   * Update project summary data
+   */
+  static updateSummary() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Update project summary",
+        description:
+          "Partially update project title, budget, sector, and proponent name",
+      }),
+      CommonDocs.standardResponse(
+        ProjectSummaryResponseDto,
+        200,
+        "Project summary updated successfully",
+        "/api/v1/projects/:id/summary",
+        "Returns the updated project summary including analysis_date",
+      ),
+      CommonDocs.notFoundResponse("Project", "/api/v1/projects/:id/summary"),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:id/summary"),
     );
   }
 }

@@ -213,7 +213,6 @@ export class AnalyticsRepository {
           proponent_id: true,
           project_title: true,
           budget: true,
-          duration: true,
           status: true,
           created_at: true,
           updated_at: true,

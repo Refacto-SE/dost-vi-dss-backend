@@ -16,10 +16,6 @@ export class UpdateProjectProposalDto extends PartialType(
 
   @IsString()
   @IsOptional()
-  duration?: string;
-
-  @IsString()
-  @IsOptional()
   sector?: string;
 
   @IsEnum(ProjectStatus)

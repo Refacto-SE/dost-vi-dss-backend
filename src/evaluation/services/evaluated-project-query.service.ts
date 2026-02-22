@@ -108,7 +108,6 @@ export class EvaluatedProjectQueryService {
       project_id: project.id,
       project_title: project.project_title,
       budget: parseInt(project.budget),
-      duration_months: parseInt(project.duration),
       sector: project.sector,
       evaluated_at: metaEvaluation.evaluated_at,
       evaluator: evaluation.evaluator

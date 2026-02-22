@@ -49,7 +49,6 @@ model Project {
   proponent_id  String        @db.Uuid
   project_title String
   budget        String
-  duration      String
   status        ProjectStatus
   created_at    DateTime      @default(now())
   updated_at    DateTime      @default(now()) @updatedAt
