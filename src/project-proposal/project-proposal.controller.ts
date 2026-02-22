@@ -42,10 +42,18 @@ export class ProjectProposalController {
   @ProjectProposalDocs.findAll()
   @ResponseMessage("Project proposals retrieved successfully")
   findAll(@Query() query: GetProjectsQueryDto) {
-    const { status, proponent_id, page, limit, view } = query;
+    const { status, proponent_id, page, limit, view, search } = query;
 
-    const pagination: PaginationParams = { page, limit };
-    const filters = { status, proponent_id };
+    const pagination: PaginationParams = {
+      page,
+      limit,
+    };
+
+    const filters = {
+      status,
+      proponent_id,
+      search,
+    };
 
     if (view === "minimal") {
       return this.projectProposalService.findAllMinimal(filters);

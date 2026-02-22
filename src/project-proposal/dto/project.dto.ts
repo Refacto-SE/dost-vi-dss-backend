@@ -78,4 +78,12 @@ export class GetProjectsQueryDto {
   @IsOptional()
   @IsString()
   view?: string;
+
+  @ApiPropertyOptional({
+    description: "Search term to filter projects by title or proponent name",
+    example: "renewable",
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
 }

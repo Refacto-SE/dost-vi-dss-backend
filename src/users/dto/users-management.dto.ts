@@ -161,22 +161,6 @@ export class UpdateUserStatusDto {
 
 export class GetUsersQueryDto {
   @ApiPropertyOptional({
-    description: "Filter users by name",
-    example: "John",
-  })
-  @IsOptional()
-  @IsString()
-  name?: string;
-
-  @ApiPropertyOptional({
-    description: "Filter users by email",
-    example: "john@mail.com",
-  })
-  @IsOptional()
-  @IsEmail()
-  email?: string;
-
-  @ApiPropertyOptional({
     description: "Page number",
     example: 1,
     default: 1,
@@ -201,6 +185,14 @@ export class GetUsersQueryDto {
   @Min(1)
   @Max(5)
   limit: number = 5;
+
+  @ApiPropertyOptional({
+    description: "Search term to filter users by name or email",
+    example: "john",
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
 }
 
 export class UserWithEvaluationCountDto {

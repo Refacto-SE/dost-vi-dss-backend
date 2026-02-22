@@ -23,6 +23,7 @@ import { User } from "@/generated/prisma/client";
 import { UsersDocs } from "@/users/docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { CreateUserDto } from "@/users/dto";
+import { PaginationParams } from "@/common/dto/pagination.dto";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -76,9 +77,10 @@ export class UsersController {
   @UsersDocs.getAllUsers()
   @ResponseMessage("Users retrieved successfully")
   getAllUsers(@Query() query: GetUsersQueryDto) {
-    const { name, email, page = 1, limit = 10 } = query;
+    const { page, limit, search } = query;
+    const pagination: PaginationParams = { page, limit };
 
-    return this.usersService.getAllUsers({ name, email }, page, limit);
+    return this.usersService.getAllUsers(pagination, search);
   }
 
   @Roles("ADMIN")
