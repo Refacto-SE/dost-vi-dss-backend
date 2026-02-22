@@ -7,6 +7,7 @@ describe("ProjectRepository", () => {
   let repository: ProjectRepository;
   const prismaMock = {
     project: {
+      findMany: jest.fn(),
       update: jest.fn(),
     },
   };
@@ -70,6 +71,21 @@ describe("ProjectRepository", () => {
         proponent_name: "Updated Proponent",
         analysis_date: new Date("2026-02-20T00:00:00.000Z"),
       });
+    });
+  });
+
+  describe("findManyMinimal", () => {
+    it("should query only the latest 5 projects in descending created_at order", async () => {
+      prismaMock.project.findMany.mockResolvedValue([]);
+
+      await repository.findManyMinimal();
+
+      expect(prismaMock.project.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: { created_at: "desc" },
+          take: 5,
+        }),
+      );
     });
   });
 });

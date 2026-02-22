@@ -20,7 +20,7 @@ export class ProjectProposalDocs {
       ApiOperation({
         summary: "List all projects",
         description:
-          "Get all project proposals with optional filtering by status or proponent. Use view=minimal for dropdown data (id, title, proponent_name, date only).",
+          "Get all project proposals with optional filtering by status or proponent. Use view=minimal for dropdown data (id, title, proponent_name, date only) limited to the latest 5 projects.",
       }),
       ApiQuery({
         name: "status",
@@ -55,7 +55,7 @@ export class ProjectProposalDocs {
         required: false,
         enum: ["minimal"],
         description:
-          "Response format: 'minimal' returns only id, project_title, proponent_name, and created_at (ideal for dropdowns). Omit for full project data.",
+          "Response format: 'minimal' returns id, project_title, proponent_name, sector, overall_success_rate, overall_confidence, and created_at for the latest 5 projects (ideal for dropdowns). Omit for full project data.",
         example: "minimal",
       }),
       ApiQuery({

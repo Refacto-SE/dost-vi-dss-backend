@@ -173,7 +173,7 @@ export class ProjectRepository {
 
   /**
    * Find all projects in minimal format (for dropdowns/lists)
-   * Returns only: id, project_title, proponent_name, created_at
+   * Returns only: id, project_title, proponent_name, created_at (latest 5)
    */
   async findManyMinimal(filters?: {
     status?: ProjectStatus;
@@ -204,6 +204,7 @@ export class ProjectRepository {
       orderBy: {
         created_at: "desc",
       },
+      take: 5,
     });
   }
 
