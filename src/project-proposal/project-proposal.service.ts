@@ -6,6 +6,8 @@ import {
   ProjectDto,
   ProjectMinimalDto,
   ProjectListDto,
+  ProjectSummaryResponseDto,
+  UpdateProjectSummaryDto,
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { ProjectRepository } from "@/project-proposal/repositories";
@@ -101,6 +103,17 @@ export class ProjectProposalService {
   ): Promise<ProjectProposalResponseDto> {
     await this.validator.validateProjectExists(id);
     return this.updateService.updateProject(id, updateDto);
+  }
+
+  /**
+   * Update project summary data partially (US-33a)
+   */
+  async updateSummary(
+    id: string,
+    updateDto: UpdateProjectSummaryDto,
+  ): Promise<ProjectSummaryResponseDto> {
+    await this.validator.validateProjectExists(id);
+    return this.updateService.updateSummary(id, updateDto);
   }
 
   /**

@@ -42,14 +42,6 @@ export class ProjectProposalResponseDto {
   budget?: string | null;
 
   @ApiProperty({
-    description: "Project duration in months",
-    example: 24,
-    nullable: true,
-    required: false,
-  })
-  duration_months?: number | null;
-
-  @ApiProperty({
     description: "Industry sector classification",
     example: "Agriculture",
     nullable: true,

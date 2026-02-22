@@ -32,9 +32,6 @@ export class ProjectDto {
   budget!: string;
 
   @IsString()
-  duration!: string;
-
-  @IsString()
   sector!: string;
 }
 

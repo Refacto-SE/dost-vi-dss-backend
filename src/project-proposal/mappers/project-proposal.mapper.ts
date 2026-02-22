@@ -17,9 +17,6 @@ export class ProjectProposalMapper {
       ...(updateDto.budget !== undefined && {
         budget: String(updateDto.budget),
       }),
-      ...(updateDto.duration !== undefined && {
-        duration: updateDto.duration,
-      }),
       ...(updateDto.sector && { sector: updateDto.sector }),
     };
   }

@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import {
@@ -6,6 +6,8 @@ import {
   ProjectDto,
   UpdateProjectProposalDto,
   ProjectProposalResponseDto,
+  UpdateProjectSummaryDto,
+  ProjectSummaryResponseDto,
 } from "@/project-proposal/dto";
 import { Prisma } from "@/generated/prisma/client";
 import {
@@ -206,6 +208,59 @@ export class ProjectRepository {
         proponent: true,
       },
     });
+  }
+
+  /**
+   * Update project summary and related proponent fields
+   */
+  async updateSummary(
+    id: string,
+    data: UpdateProjectSummaryDto,
+  ): Promise<ProjectSummaryResponseDto> {
+    const hasAtLeastOneUpdateField =
+      data.project_title !== undefined ||
+      data.budget !== undefined ||
+      data.sector !== undefined ||
+      data.proponent_name !== undefined;
+
+    if (!hasAtLeastOneUpdateField) {
+      throw new BadRequestException(
+        "At least one field must be provided for update",
+      );
+    }
+
+    const updated = await this.prisma.project.update({
+      where: { id },
+      data: {
+        ...(data.project_title && { project_title: data.project_title }),
+        ...(data.budget && { budget: data.budget }),
+        ...(data.sector && { sector: data.sector }),
+        ...(data.proponent_name && {
+          proponent: {
+            update: {
+              name: data.proponent_name,
+            },
+          },
+        }),
+      },
+      select: {
+        id: true,
+        project_title: true,
+        sector: true,
+        budget: true,
+        proponent: { select: { name: true } },
+        meta_evaluation: { select: { evaluated_at: true } },
+      },
+    });
+
+    return {
+      id: updated.id,
+      project_title: updated.project_title,
+      budget: updated.budget,
+      sector: updated.sector,
+      proponent_name: updated.proponent.name,
+      analysis_date: updated.meta_evaluation?.evaluated_at ?? null,
+    };
   }
 
   /**

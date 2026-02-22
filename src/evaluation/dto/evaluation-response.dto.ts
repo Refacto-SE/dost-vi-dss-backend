@@ -95,12 +95,6 @@ export class EvaluationResponseDto {
   budget?: number;
 
   @ApiProperty({
-    description: "Project duration in months",
-    example: 24,
-  })
-  duration_months?: number;
-
-  @ApiProperty({
     description: "Industry sector",
     example: "Agriculture",
   })
