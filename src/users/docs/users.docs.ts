@@ -59,22 +59,6 @@ export class UsersDocs {
       }),
 
       ApiQuery({
-        name: "name",
-        required: false,
-        type: String,
-        description: "Filter users by name (case-insensitive, partial match)",
-        example: "Admin",
-      }),
-
-      ApiQuery({
-        name: "email",
-        required: false,
-        type: String,
-        description: "Filter users by email (case-insensitive, partial match)",
-        example: "test@mail.com",
-      }),
-
-      ApiQuery({
         name: "page",
         required: false,
         type: Number,
@@ -88,6 +72,14 @@ export class UsersDocs {
         type: Number,
         description: "Number of users per page (default: 10)",
         example: 10,
+      }),
+
+      ApiQuery({
+        name: "search",
+        required: false,
+        type: String,
+        description: "Search term to filter users by name or email",
+        example: "john",
       }),
 
       CommonDocs.paginatedResponse(

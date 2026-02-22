@@ -7,10 +7,7 @@ import {
   Query,
   Delete,
 } from "@nestjs/common";
-import {
-  SearchProjectProposalDto,
-  UpdateProjectSummaryDto,
-} from "@/project-proposal/dto";
+import { UpdateProjectSummaryDto } from "@/project-proposal/dto";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { Roles } from "@/auth/decorator/roles.decorator";
@@ -18,6 +15,7 @@ import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { ProjectProposalDocs } from "@/project-proposal/docs/project-proposal.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { PaginationParams } from "@/common/dto/pagination.dto";
+import { GetProjectsQueryDto } from "@/project-proposal/dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
@@ -31,7 +29,7 @@ export class ProjectProposalController {
   /**
    * GET /projects
    * Get all project proposals with optional filters
-   * Query params: status, proponent_id, view
+   * Query params: status, proponent_id, view, page, limit, search
    *
    * View options:
    * - default: Full project data with proponent and sections
@@ -40,37 +38,25 @@ export class ProjectProposalController {
   @Get()
   @ProjectProposalDocs.findAll()
   @ResponseMessage("Project proposals retrieved successfully")
-  findAll(
-    @Query("status") status?: ProjectStatus,
-    @Query("proponent_id") proponent_id?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("view") view?: string,
-  ) {
+  findAll(@Query() query: GetProjectsQueryDto) {
+    const { status, proponent_id, page, limit, view, search } = query;
+
     const pagination: PaginationParams = {
-      page: Number(page) || 1,
-      limit: Number(limit) || 10,
+      page,
+      limit,
     };
 
-    const filters = { status, proponent_id };
+    const filters = {
+      status,
+      proponent_id,
+      search,
+    };
 
     if (view === "minimal") {
       return this.projectProposalService.findAllMinimal(filters);
     }
 
     return this.projectProposalService.findAll(pagination, filters);
-  }
-
-  /**
-   * GET /projects/search?query=searchTerm
-   * Get a project proposals by search term
-   * Query params: project name, sector, date
-   */
-  @Get("search")
-  @ProjectProposalDocs.search()
-  @ResponseMessage("Search results retrieved successfully")
-  searchProjects(@Query() search?: SearchProjectProposalDto) {
-    return this.projectProposalService.searchProjects(search);
   }
 
   /**

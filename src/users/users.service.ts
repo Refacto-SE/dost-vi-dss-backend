@@ -9,7 +9,10 @@ import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
 import { UserWithEvaluationCountDto } from "@/users/dto";
 import { Prisma } from "@/generated/prisma/client";
-import { PaginatedResponseDto } from "@/common/dto/pagination.dto";
+import {
+  PaginatedResponseDto,
+  PaginationParams,
+} from "@/common/dto/pagination.dto";
 
 @Injectable()
 export class UsersService {
@@ -217,22 +220,35 @@ export class UsersService {
   }
 
   async getAllUsers(
-    search?: { name?: string; email?: string },
-    page: number = 1,
-    limit: number = 10,
+    pagination: PaginationParams,
+    search?: string,
   ): Promise<PaginatedResponseDto<UserWithEvaluationCountDto>> {
-    const { name, email } = search || {};
+    const page = pagination.page ?? 1;
+    const limit = pagination.limit ?? 5;
 
     const skip = (page - 1) * limit;
 
+    const query = search?.trim();
+
     const where: Prisma.UserWhereInput = {
       role: { in: ["ADMIN", "EVALUATOR"] },
-      ...(name
-        ? { name: { contains: name, mode: Prisma.QueryMode.insensitive } }
-        : {}),
-      ...(email
-        ? { email: { contains: email, mode: Prisma.QueryMode.insensitive } }
-        : {}),
+
+      ...(query && {
+        OR: [
+          {
+            name: {
+              contains: query,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          },
+          {
+            email: {
+              contains: query,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          },
+        ],
+      }),
     };
 
     const [users, total] = await Promise.all([
@@ -240,9 +256,18 @@ export class UsersService {
         where,
         skip,
         take: limit,
-        select: { id: true, name: true, email: true, role: true, status: true },
-        orderBy: { created_at: "desc" },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          status: true,
+        },
+        orderBy: {
+          created_at: "desc",
+        },
       }),
+
       this.prisma.user.count({
         where,
       }),
@@ -250,7 +275,9 @@ export class UsersService {
 
     const evaluationCounts = await this.prisma.evaluation.groupBy({
       by: ["evaluator_id"],
-      _count: { evaluator_id: true },
+      _count: {
+        evaluator_id: true,
+      },
     });
 
     const countMap = new Map(

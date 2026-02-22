@@ -5,9 +5,13 @@ import {
   ValidateNested,
   IsEnum,
   IsDate,
+  IsOptional,
+  IsInt,
+  Min,
+  Max,
 } from "class-validator";
 import { Type } from "class-transformer";
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { ProjectStatus } from "@/generated/prisma/client";
 import { PaginatedResponseDto } from "@/common/dto/pagination.dto";
 
@@ -159,4 +163,29 @@ export class ReportsAnalyticsDto {
   })
   @IsArray()
   sectors!: SectorAnalyticsDto[];
+}
+
+export class GetSectorAnalyticsQueryDto {
+  @ApiPropertyOptional({
+    description: "Page number",
+    example: 1,
+    default: 1,
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @ApiPropertyOptional({
+    description: "Number of projects per page (maximum 5)",
+    example: 5,
+    default: 5,
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  limit: number = 5;
 }

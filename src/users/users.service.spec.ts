@@ -33,15 +33,17 @@ describe("UsersService", () => {
 
   it("should return users summary", async () => {
     prismaMock.user.count
-      .mockResolvedValueOnce(10) // totalUsers
-      .mockResolvedValueOnce(3) // totalAdministrators
-      .mockResolvedValueOnce(7); // totalEvaluators
+      .mockResolvedValueOnce(10)
+      .mockResolvedValueOnce(3)
+      .mockResolvedValueOnce(7);
+
     prismaMock.evaluation.count.mockResolvedValue(15);
 
     const result = await service.getUsersSummary();
 
     expect(prismaMock.user.count).toHaveBeenCalledTimes(3);
     expect(prismaMock.evaluation.count).toHaveBeenCalledTimes(1);
+
     expect(result).toEqual({
       total_users: 10,
       total_administrators: 3,
@@ -71,10 +73,13 @@ describe("UsersService", () => {
     prismaMock.user.count.mockResolvedValue(2);
 
     prismaMock.evaluation.groupBy.mockResolvedValue([
-      { evaluator_id: "2", _count: { evaluator_id: 5 } },
+      {
+        evaluator_id: "2",
+        _count: { evaluator_id: 5 },
+      },
     ]);
 
-    const result = await service.getAllUsers({}, 1, 10);
+    const result = await service.getAllUsers({ page: 1, limit: 10 }, "admin");
 
     expect(prismaMock.user.findMany).toHaveBeenCalled();
     expect(prismaMock.user.count).toHaveBeenCalled();

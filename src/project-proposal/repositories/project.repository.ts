@@ -2,7 +2,6 @@ import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import {
-  SearchProjectProposalDto,
   ProjectDto,
   UpdateProjectProposalDto,
   ProjectProposalResponseDto,
@@ -69,6 +68,7 @@ export class ProjectRepository {
     filters?: {
       status?: ProjectStatus;
       proponent_id?: string;
+      search?: string;
     },
   ): Promise<
     PaginatedResponseDto<{
@@ -87,12 +87,42 @@ export class ProjectRepository {
     }>
   > {
     const page = pagination.page ?? 1;
-    const limit = pagination.limit ?? 10;
+    const limit = pagination.limit ?? 5;
     const skip = (page - 1) * limit;
+
+    const search = filters?.search?.trim();
+
+    const searchConditions: Prisma.ProjectWhereInput[] = search
+      ? [
+          {
+            project_title: {
+              contains: search,
+              mode: "insensitive",
+            },
+          },
+          {
+            sector: {
+              contains: search,
+              mode: "insensitive",
+            },
+          },
+          {
+            proponent: {
+              name: {
+                contains: search,
+                mode: "insensitive",
+              },
+            },
+          },
+        ]
+      : [];
 
     const where = {
       ...(filters?.status && { status: filters.status }),
       ...(filters?.proponent_id && { proponent_id: filters.proponent_id }),
+      ...(search && {
+        OR: searchConditions,
+      }),
     };
 
     const [totalCount, projects] = await Promise.all([
@@ -269,76 +299,6 @@ export class ProjectRepository {
   async delete(id: string): Promise<void> {
     await this.prisma.project.delete({
       where: { id },
-    });
-  }
-
-  /**
-   * Search project by name, sector, date
-   */
-
-  async searchProjects(searchParams: SearchProjectProposalDto) {
-    const query = searchParams.query?.trim();
-
-    if (!query) {
-      return await this.prisma.project.findMany({
-        include: {
-          proponent: true,
-          project_sections: {
-            include: {
-              section: true,
-            },
-          },
-        },
-      });
-    }
-
-    const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
-
-    const isValidISODate = (dateString: string): boolean => {
-      if (!ISO_DATE_REGEX.test(dateString)) return false;
-
-      const date = new Date(dateString + "T00:00:00.000Z");
-      if (!isNaN(date.getTime())) {
-        const [year, month, day] = dateString.split("-").map(Number);
-        return (
-          date.getUTCFullYear() === year &&
-          date.getUTCMonth() === month - 1 &&
-          date.getUTCDate() === day
-        );
-      }
-      return false;
-    };
-
-    const parsedDate = isValidISODate(query)
-      ? new Date(query + "T00:00:00.000Z")
-      : null;
-
-    const searchConditions: Prisma.ProjectWhereInput[] = [
-      { project_title: { contains: query, mode: "insensitive" } },
-      { sector: { contains: query, mode: "insensitive" } },
-    ];
-
-    if (parsedDate) {
-      searchConditions.push({
-        created_at: {
-          gte: parsedDate,
-          lt: new Date(parsedDate.getTime() + 24 * 60 * 60 * 1000),
-        },
-      });
-    }
-
-    return await this.prisma.project.findMany({
-      where: {
-        OR: searchConditions,
-      },
-      include: {
-        proponent: true,
-        project_sections: {
-          include: {
-            section: true,
-          },
-        },
-      },
     });
   }
 }
