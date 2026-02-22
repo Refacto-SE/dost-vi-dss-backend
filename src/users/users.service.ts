@@ -65,7 +65,7 @@ export class UsersService {
     office: string,
     position: string,
   ) {
-    return await this.createUserRecord(
+    const user = await this.createUserRecord(
       name,
       email,
       password,
@@ -73,6 +73,16 @@ export class UsersService {
       office,
       position,
     );
+
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      status: user.status,
+      office: user.office,
+      position: user.position,
+    };
   }
 
   // FIND BY EMAIL
