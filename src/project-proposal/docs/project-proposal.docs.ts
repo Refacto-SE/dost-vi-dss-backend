@@ -55,7 +55,7 @@ export class ProjectProposalDocs {
         required: false,
         enum: ["minimal"],
         description:
-          "Response format: 'minimal' returns only id, project_title, proponent_name, and created_at for the latest 5 projects (ideal for dropdowns). Omit for full project data.",
+          "Response format: 'minimal' returns id, project_title, proponent_name, sector, overall_success_rate, overall_confidence, and created_at for the latest 5 projects (ideal for dropdowns). Omit for full project data.",
         example: "minimal",
       }),
       ApiQuery({
