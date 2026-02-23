@@ -66,13 +66,13 @@ export class AnalyticsRepository {
     }[]
   > {
     const now = new Date();
-    const twelveMonthsAgo = new Date();
-    twelveMonthsAgo.setMonth(now.getMonth() - 12);
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(now.getMonth() - 6);
 
     const projects = await this.prisma.project.findMany({
       where: {
         created_at: {
-          gte: twelveMonthsAgo,
+          gte: sixMonthsAgo,
           lte: now,
         },
       },
