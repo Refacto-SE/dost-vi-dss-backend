@@ -138,15 +138,16 @@ export class AnalyticsRepository {
       };
     }[]
   > {
-    const now = new Date();
-    const twelveMonthsAgo = new Date();
-    twelveMonthsAgo.setMonth(now.getMonth() - 12);
-
     const factors = await this.prisma.evaluation.findMany({
       where: {
-        evaluated_at: {
-          gte: twelveMonthsAgo,
-          lte: now,
+        project_section: {
+          project: {
+            meta_evaluation: {
+              overall_success_rate: {
+                gte: SUCCESS_THRESHOLD,
+              },
+            },
+          },
         },
       },
       select: {
