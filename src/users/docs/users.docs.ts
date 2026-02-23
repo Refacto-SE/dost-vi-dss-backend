@@ -195,7 +195,7 @@ export class UsersDocs {
       CommonDocs.standardResponse(
         ChangePasswordResponseDto,
         200,
-        "Password changed successfully",
+        "Password updated successfully",
         "/api/v1/users/change-password",
         "Password updated successfully",
       ),
@@ -320,12 +320,6 @@ export class UsersDocs {
         "User deleted successfully",
         "/api/v1/users/{userId}/delete",
         "Remove user from the system",
-        {
-          id: "c5ceea6c-f537-48f8-9f73-fbc67a9639f0",
-          name: "Sean Ashton",
-          email: "sean@test.com",
-          role: "ADMIN",
-        },
       ),
       CommonDocs.unauthorizedResponse(),
       CommonDocs.forbiddenResponse("requires ADMIN role"),
