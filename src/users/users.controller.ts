@@ -105,7 +105,7 @@ export class UsersController {
   @ResponseMessage("User status updated successfully")
   updateUserStatus(
     @Param("userId") userId: string,
-    @Body("status") dto: UpdateUserStatusDto,
+    @Body() dto: UpdateUserStatusDto,
   ) {
     return this.usersService.updateUserStatus(userId, dto.status);
   }
