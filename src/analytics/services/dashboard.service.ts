@@ -75,6 +75,7 @@ export class DashboardService {
     };
 
     const recentEvaluations: RecentEvaluationsDto[] = projects.map((p) => ({
+      project_id: p.id,
       project_title: p.project_title,
       proponent: p.proponent?.name ?? "Unknown",
       created_at: p.created_at.toISOString(),

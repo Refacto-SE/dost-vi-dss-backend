@@ -91,6 +91,7 @@ export class AnalyticsRepository {
 
   async getRecentEvaluations(): Promise<
     {
+      id: string;
       project_title: string;
       created_at: Date;
       proponent: {
@@ -103,6 +104,7 @@ export class AnalyticsRepository {
   > {
     const projects = await this.prisma.project.findMany({
       select: {
+        id: true,
         project_title: true,
         created_at: true,
         meta_evaluation: {
