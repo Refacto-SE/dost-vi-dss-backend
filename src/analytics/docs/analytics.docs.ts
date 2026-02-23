@@ -53,6 +53,7 @@ export class AnalyticsDocs {
           ],
           recent_evaluations: [
             {
+              project_id: "4r22v7ui-ml09-497e-98d7-4fred4a2e45d8",
               project_title: "AI-Powered Inventory System",
               proponent: "Tech Innovations Inc.",
               created_at: "2026-02-04T07:52:46.902Z",
@@ -60,6 +61,7 @@ export class AnalyticsDocs {
               evaluation_status: "Successful",
             },
             {
+              project_id: "9a8b7c6d-5e4f-3210-9a8b-7c6d5e4f3210",
               project_title: "Smart Agriculture Platform",
               proponent: "GreenFields Corp.",
               created_at: "2026-02-03T10:15:21.331Z",
