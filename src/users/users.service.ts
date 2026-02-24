@@ -2,6 +2,7 @@ import {
   ConflictException,
   Injectable,
   BadRequestException,
+  UnauthorizedException,
 } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
@@ -167,15 +168,13 @@ export class UsersService {
     }
 
     if (Object.keys(updateData).length === 0) {
-      return { message: "No changes detected." };
+      throw new BadRequestException("No fields were changed");
     }
 
     await this.prisma.user.update({
       where: { id: userId },
       data: updateData,
     });
-
-    return { message: "Profile updated successfully" };
   }
 
   async changePassword(
@@ -200,7 +199,7 @@ export class UsersService {
     const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
 
     if (!isMatch) {
-      throw new BadRequestException("Current password is incorrect");
+      throw new UnauthorizedException("Current password is incorrect");
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -209,8 +208,6 @@ export class UsersService {
       where: { id: userId },
       data: { password_hash: hashedPassword },
     });
-
-    return { message: "Password updated successfully" };
   }
 
   async getUsersSummary() {
@@ -357,7 +354,7 @@ export class UsersService {
       throw new NotFoundException("User not found");
     }
 
-    return this.prisma.user.delete({
+    await this.prisma.user.delete({
       where: { id: userId },
       select: {
         id: true,
