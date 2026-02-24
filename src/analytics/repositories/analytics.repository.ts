@@ -22,7 +22,7 @@ export class AnalyticsRepository {
     total: number;
     evaluated: number;
     successful: number;
-    successRate: number | null;
+    averageSuccessRate: number | null;
   }> {
     const [total, evaluated, successful, avgSuccessRate] = await Promise.all([
       this.prisma.project.count(),
@@ -56,7 +56,7 @@ export class AnalyticsRepository {
       total,
       evaluated,
       successful,
-      successRate: avgSuccessRate._avg.overall_success_rate ?? null,
+      averageSuccessRate: avgSuccessRate._avg.overall_success_rate ?? null,
     };
   }
 
@@ -171,8 +171,8 @@ export class AnalyticsRepository {
   }
 
   async getReportsAnalytics(): Promise<{
-    total_projects: number;
-    overall_success_rate: number | null;
+    totalProjects: number;
+    averageSuccessRate: number | null;
     projects: {
       budget: string;
       sector: string;
@@ -181,7 +181,7 @@ export class AnalyticsRepository {
       } | null;
     }[];
   }> {
-    const [total_projects, projects, avgSuccessRate] = await Promise.all([
+    const [totalProjects, projects, avgSuccessRate] = await Promise.all([
       this.prisma.project.count(),
 
       this.prisma.project.findMany({
@@ -204,9 +204,9 @@ export class AnalyticsRepository {
     ]);
 
     return {
-      total_projects,
+      totalProjects,
       projects,
-      overall_success_rate:
+      averageSuccessRate:
         avgSuccessRate._avg.overall_success_rate === null
           ? null
           : avgSuccessRate._avg.overall_success_rate,

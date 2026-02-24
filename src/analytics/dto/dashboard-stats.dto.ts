@@ -116,7 +116,7 @@ export class DashboardStatsDto {
   })
   @IsInt()
   @Min(0)
-  success_rate!: number | null;
+  average_success_rate!: number | null;
 }
 
 export class DashboardAnalyticsDto {

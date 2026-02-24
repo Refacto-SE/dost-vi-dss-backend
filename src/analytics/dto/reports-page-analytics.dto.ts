@@ -155,7 +155,7 @@ export class ReportsAnalyticsDto {
       "Overall success rate calculated as (successful / evaluated) * 100",
   })
   @IsNumber()
-  overall_success_rate!: number | null;
+  average_success_rate!: number | null;
 
   @ApiProperty({
     type: () => [SectorAnalyticsDto],
