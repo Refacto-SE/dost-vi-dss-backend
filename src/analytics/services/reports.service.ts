@@ -14,7 +14,7 @@ export class ReportsService {
 
   async getReportsAnalytics(): Promise<ReportsAnalyticsDto> {
     const data = await this.repo.getReportsAnalytics();
-    const { total_projects, projects } = data;
+    const { total_projects, projects, overall_success_rate } = data;
 
     const evaluatedProjects = projects.filter(
       (p) => p.meta_evaluation?.overall_success_rate != null,
@@ -25,9 +25,6 @@ export class ReportsService {
     const successful_count = evaluatedProjects.filter(
       (p) => p.meta_evaluation!.overall_success_rate >= SUCCESS_THRESHOLD,
     ).length;
-
-    const overall_success_rate =
-      evaluated_count === 0 ? 0 : (successful_count / evaluated_count) * 100;
 
     const grouped: Record<
       string,
@@ -79,7 +76,7 @@ export class ReportsService {
       total_projects,
       evaluated_projects: evaluated_count,
       successful_projects: successful_count,
-      overall_success_rate,
+      overall_success_rate: overall_success_rate,
       sectors,
     };
   }
@@ -108,8 +105,8 @@ export class ReportsService {
           },
         },
         total_projects: 0,
-        average_budget: 0,
-        average_success_rate: 0,
+        average_budget: null,
+        average_success_rate: null,
       };
     }
 

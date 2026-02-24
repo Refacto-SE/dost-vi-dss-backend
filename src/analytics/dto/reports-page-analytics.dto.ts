@@ -117,14 +117,14 @@ export class SectorAnalyticsDto {
     description: "Average budget of projects in this sector",
   })
   @IsNumber()
-  average_budget!: number;
+  average_budget!: number | null;
 
   @ApiProperty({
     example: 82.5,
     description: "Average success score of evaluated projects in this sector",
   })
   @IsNumber()
-  average_success_rate!: number;
+  average_success_rate!: number | null;
 }
 
 export class ReportsAnalyticsDto {
@@ -155,7 +155,7 @@ export class ReportsAnalyticsDto {
       "Overall success rate calculated as (successful / evaluated) * 100",
   })
   @IsNumber()
-  overall_success_rate!: number;
+  overall_success_rate!: number | null;
 
   @ApiProperty({
     type: () => [SectorAnalyticsDto],
