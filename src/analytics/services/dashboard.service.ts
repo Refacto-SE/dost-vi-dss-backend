@@ -77,12 +77,10 @@ export class DashboardService {
     const recentEvaluations: RecentEvaluationsDto[] = projects.map((p) => ({
       project_id: p.id,
       project_title: p.project_title,
-      proponent: p.proponent?.name ?? "Unknown",
-      created_at: p.created_at.toISOString(),
-      success_rate: p.meta_evaluation?.overall_success_rate ?? null,
-      evaluation_status: determineStatus(
-        p.meta_evaluation?.overall_success_rate,
-      ),
+      proponent: p.proponent?.name,
+      evaluated_at: p.evaluated_at.toISOString(),
+      success_rate: p.overall_success_rate ?? null,
+      evaluation_status: determineStatus(p.overall_success_rate),
     }));
 
     return recentEvaluations;

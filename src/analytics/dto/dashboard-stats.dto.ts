@@ -51,7 +51,7 @@ export class RecentEvaluationsDto {
   })
   @IsString()
   @IsNotEmpty()
-  created_at!: string;
+  evaluated_at!: string;
 
   @ApiProperty({
     description: "Overall success rate of the project",

@@ -93,39 +93,34 @@ export class AnalyticsRepository {
     {
       id: string;
       project_title: string;
-      created_at: Date;
-      proponent: {
-        name: string;
-      };
-      meta_evaluation: {
-        overall_success_rate: number;
-      } | null;
+      evaluated_at: Date;
+      proponent: { name: string };
+      overall_success_rate: number;
     }[]
   > {
-    const projects = await this.prisma.project.findMany({
-      select: {
-        id: true,
-        project_title: true,
-        created_at: true,
-        meta_evaluation: {
-          select: {
-            overall_success_rate: true,
-          },
-        },
-        proponent: {
-          select: {
-            name: true,
-          },
-        },
-      },
-
-      orderBy: {
-        created_at: "desc",
-      },
+    const evaluations = await this.prisma.metaEvaluation.findMany({
+      orderBy: { evaluated_at: "desc" },
       take: 5,
+      select: {
+        overall_success_rate: true,
+        project: {
+          select: {
+            id: true,
+            project_title: true,
+            proponent: { select: { name: true } },
+          },
+        },
+        evaluated_at: true,
+      },
     });
 
-    return projects;
+    return evaluations.map((e) => ({
+      id: e.project.id,
+      project_title: e.project.project_title,
+      proponent: e.project.proponent,
+      evaluated_at: e.evaluated_at,
+      overall_success_rate: e.overall_success_rate,
+    }));
   }
 
   async getTopSuccessFactors(): Promise<
