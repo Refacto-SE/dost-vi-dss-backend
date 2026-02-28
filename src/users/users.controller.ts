@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Query,
+  ForbiddenException,
 } from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
@@ -114,7 +115,13 @@ export class UsersController {
   @Delete(":userId/delete")
   @UsersDocs.removeUser()
   @ResponseMessage("User deleted successfully")
-  removeUser(@Param("userId") userId: string) {
+  removeUser(@Param("userId") userId: string, @Req() req: Request) {
+    const currentUser = req.user as User;
+
+    if (currentUser.id === userId) {
+      throw new ForbiddenException("You cannot delete your own account");
+    }
+
     return this.usersService.removeUser(userId);
   }
 }
