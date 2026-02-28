@@ -33,7 +33,7 @@ export class AnalyticsDocs {
             total_projects: 20,
             evaluated_projects: 15,
             successful_projects: 10,
-            success_rate: 66.7,
+            average_success_rate: 66.7,
           },
           monthly_success_rate: [
             {
@@ -96,7 +96,7 @@ export class AnalyticsDocs {
           total_projects: 120,
           evaluated_projects: 95,
           successful_projects: 72,
-          overall_success_rate: 75.8, // (72 / 95) * 100
+          average_success_rate: 75.8,
 
           sectors: [
             {
@@ -153,13 +153,13 @@ export class AnalyticsDocs {
               budget: "732555",
               sector: "Agriculture",
               meta_evaluation: {
-                overall_success_rate: 0,
+                overall_success_rate: 75,
               },
             },
           ],
           total_projects: 1,
           average_budget: 732555,
-          average_success_rate: 0,
+          average_success_rate: 75,
         },
       ),
       CommonDocs.unauthorizedResponse("/api/v1/analytics/reports/:sector"),

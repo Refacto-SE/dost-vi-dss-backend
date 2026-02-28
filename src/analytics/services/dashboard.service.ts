@@ -27,7 +27,7 @@ export class DashboardService {
       total_projects: counts.total,
       evaluated_projects: counts.evaluated,
       successful_projects: counts.successful,
-      success_rate: counts.successRate,
+      average_success_rate: counts.averageSuccessRate,
     };
 
     return dto;

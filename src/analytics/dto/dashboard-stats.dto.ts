@@ -112,12 +112,11 @@ export class DashboardStatsDto {
 
   @ApiProperty({
     example: 94,
-    description:
-      "Success rate percentage calculated as (successful / evaluated) × 100",
+    description: "Average success rate across all evaluated projects",
   })
   @IsInt()
   @Min(0)
-  success_rate!: number;
+  average_success_rate!: number | null;
 }
 
 export class DashboardAnalyticsDto {

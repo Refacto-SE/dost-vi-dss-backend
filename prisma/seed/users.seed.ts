@@ -19,6 +19,8 @@ export async function seedUsers(
       password_hash: adminPassword,
       role: "ADMIN",
       status: "ACTIVE",
+      office: "DOST Regional Office",
+      position: "Senior Science Research Specialist",
     },
   });
 
@@ -31,6 +33,8 @@ export async function seedUsers(
       password_hash: evaluatorPassword,
       role: "EVALUATOR",
       status: "ACTIVE",
+      office: "DOST Regional Office",
+      position: "Senior Science Research Specialist",
     },
   });
 
