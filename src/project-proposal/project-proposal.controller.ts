@@ -61,6 +61,13 @@ export class ProjectProposalController {
     return this.projectProposalService.findAll(pagination, filters);
   }
 
+  @Get("status-counts")
+  @ProjectProposalDocs.getStatusCounts()
+  @ResponseMessage("Project status counts retrieved successfully")
+  getStatusCounts() {
+    return this.projectProposalService.getStatusCounts();
+  }
+
   /**
    * DELETE /projects/:id
    * Delete a project proposal by ID

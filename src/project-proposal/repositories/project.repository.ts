@@ -172,6 +172,19 @@ export class ProjectRepository {
   }
 
   /**
+   * Get status counts for all projects
+   * Returns an object with status as key and count as value, e.g.: {"ONGOING": 10, "COMPLETED": 5}
+   */
+
+  async getStatusCounts() {
+    const counts = await this.prisma.project.groupBy({
+      by: ["status"],
+      _count: { status: true },
+    });
+
+    return counts;
+  }
+  /**
    * Find all projects in minimal format (for dropdowns/lists)
    * Returns only: id, project_title, proponent_name, created_at (latest 5)
    */

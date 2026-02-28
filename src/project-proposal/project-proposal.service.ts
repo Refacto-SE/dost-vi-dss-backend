@@ -7,6 +7,7 @@ import {
   ProjectListDto,
   ProjectSummaryResponseDto,
   UpdateProjectSummaryDto,
+  StatusCountsDto,
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { ProjectRepository } from "@/project-proposal/repositories";
@@ -72,6 +73,24 @@ export class ProjectProposalService {
       })),
       meta,
     };
+  }
+  /**
+   * Get status counts for all projects
+   * Returns an object with status as key and count as value, e.g.: {"INPROGRESS":5,"GRADUATED":0,"TERMINATED":1,"WITHDRAWN":0}
+   */
+  async getStatusCounts(): Promise<StatusCountsDto> {
+    const counts = await this.projectRepo.getStatusCounts();
+    const defaultCounts: StatusCountsDto = {
+      INPROGRESS: 0,
+      GRADUATED: 0,
+      TERMINATED: 0,
+      WITHDRAWN: 0,
+    };
+
+    return counts.reduce((acc, { status, _count }) => {
+      acc[status] = _count.status;
+      return acc;
+    }, defaultCounts);
   }
 
   /**
