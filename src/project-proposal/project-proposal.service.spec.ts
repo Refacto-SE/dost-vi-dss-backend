@@ -1,4 +1,5 @@
 import { Test, TestingModule } from "@nestjs/testing";
+import { NotFoundException } from "@nestjs/common";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { PrismaService } from "@/prisma/prisma.service";
 import {
@@ -14,7 +15,8 @@ import {
 
 describe("ProjectProposalService", () => {
   let service: ProjectProposalService;
-  let prismaService: PrismaService;
+  let validator: ProjectValidator;
+  let updateService: ProjectUpdateService;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -91,16 +93,58 @@ describe("ProjectProposalService", () => {
         },
         {
           provide: ProjectUpdateService,
-          useValue: { updateProject: jest.fn() },
+          useValue: { updateProject: jest.fn(), updateSummary: jest.fn() },
         },
       ],
     }).compile();
 
     service = module.get<ProjectProposalService>(ProjectProposalService);
-    prismaService = module.get<PrismaService>(PrismaService);
+    validator = module.get<ProjectValidator>(ProjectValidator);
+    updateService = module.get<ProjectUpdateService>(ProjectUpdateService);
   });
 
   it("should be defined", () => {
     expect(service).toBeDefined();
+  });
+
+  describe("updateSummary", () => {
+    it("should validate existence then update summary", async () => {
+      const projectId = "project-123";
+      const dto = {
+        project_title: "Updated Project",
+        proponent_name: "Updated Proponent",
+      };
+      const expected = {
+        id: projectId,
+        project_title: "Updated Project",
+        budget: "900000",
+        sector: "Agriculture",
+        proponent_name: "Updated Proponent",
+        analysis_date: null,
+      };
+
+      jest.spyOn(validator, "validateProjectExists").mockResolvedValue();
+      jest.spyOn(updateService, "updateSummary").mockResolvedValue(expected);
+
+      const result = await service.updateSummary(projectId, dto);
+
+      expect(validator.validateProjectExists).toHaveBeenCalledWith(projectId);
+      expect(updateService.updateSummary).toHaveBeenCalledWith(projectId, dto);
+      expect(result).toEqual(expected);
+    });
+
+    it("should throw when project does not exist", async () => {
+      const projectId = "missing-project";
+      const dto = { project_title: "Updated Project" };
+
+      jest
+        .spyOn(validator, "validateProjectExists")
+        .mockRejectedValue(new NotFoundException("Project not found"));
+
+      await expect(service.updateSummary(projectId, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(updateService.updateSummary).not.toHaveBeenCalled();
+    });
   });
 });

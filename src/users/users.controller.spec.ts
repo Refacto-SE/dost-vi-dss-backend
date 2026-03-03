@@ -7,10 +7,10 @@ describe("UsersController", () => {
   let service: UsersService;
 
   const mockSummary = {
-    totalUsers: 10,
-    totalAdministrators: 3,
-    totalEvaluators: 7,
-    totalEvaluations: 15,
+    total_users: 10,
+    total_administrators: 3,
+    total_evaluators: 7,
+    total_evaluations: 15,
   };
 
   const mockUsers = [
@@ -20,7 +20,7 @@ describe("UsersController", () => {
       email: "admin@test.com",
       role: "ADMIN",
       status: "ACTIVE",
-      evaluatedProjectCount: 0,
+      evaluation_count: 0,
     },
     {
       id: "2",
@@ -28,13 +28,26 @@ describe("UsersController", () => {
       email: "eval@test.com",
       role: "EVALUATOR",
       status: "ACTIVE",
-      evaluatedProjectCount: 5,
+      evaluation_count: 5,
     },
   ];
 
+  const mockPaginatedUsers = {
+    data: mockUsers,
+    meta: {
+      page: 1,
+      limit: 10,
+      itemCount: 2,
+      totalCount: 2,
+      pageCount: 1,
+      hasPreviousPage: false,
+      hasNextPage: false,
+    },
+  };
+
   const mockUsersService = {
     getUsersSummary: jest.fn().mockResolvedValue(mockSummary),
-    getAllUsers: jest.fn().mockResolvedValue(mockUsers),
+    getAllUsers: jest.fn().mockResolvedValue(mockPaginatedUsers),
   };
 
   beforeEach(async () => {
@@ -53,13 +66,24 @@ describe("UsersController", () => {
 
   it("should return users summary", async () => {
     const result = await controller.getUsersSummary();
+
     expect(service.getUsersSummary).toHaveBeenCalled();
+
     expect(result).toEqual(mockSummary);
   });
 
-  it("should return all users with evaluatedProjectCount", async () => {
-    const result = await controller.getAllUsers();
-    expect(service.getAllUsers).toHaveBeenCalled();
-    expect(result).toEqual(mockUsers);
+  it("should return all users with evaluation_count", async () => {
+    const result = await controller.getAllUsers({
+      page: 1,
+      limit: 10,
+      search: "admin",
+    });
+
+    expect(service.getAllUsers).toHaveBeenCalledWith(
+      { page: 1, limit: 10 },
+      "admin",
+    );
+
+    expect(result).toEqual(mockPaginatedUsers);
   });
 });

@@ -73,12 +73,21 @@ export class AuthService {
     return tokens;
   }
 
-  async signup(name: string, email: string, password: string, role: Role) {
+  async signup(
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+    office: string,
+    position: string,
+  ) {
     const newUser = await this.usersService.createUser(
       name,
       email,
       password,
       role,
+      office,
+      position,
     );
     const { password_hash: _password_hash, ...userWithoutPassword } = newUser;
     return this.login(userWithoutPassword);

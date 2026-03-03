@@ -3,6 +3,8 @@ import { ApiOperation, ApiQuery } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { ProjectProposalResponseDto } from "@/project-proposal/dto/project-proposal-response.dto";
 import { ProjectListDto } from "@/project-proposal/dto/project-list.dto";
+import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-project-proposal-response.dto";
+import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 
 /**
@@ -18,7 +20,7 @@ export class ProjectProposalDocs {
       ApiOperation({
         summary: "List all projects",
         description:
-          "Get all project proposals with optional filtering by status or proponent. Use view=minimal for dropdown data (id, title, proponent_name, date only).",
+          "Get all project proposals with optional filtering by status or proponent. Use view=minimal for dropdown data (id, title, proponent_name, date only) limited to the latest 5 projects.",
       }),
       ApiQuery({
         name: "status",
@@ -35,12 +37,34 @@ export class ProjectProposalDocs {
         example: "770e8400-e29b-41d4-a716-446655440002",
       }),
       ApiQuery({
+        name: "page",
+        required: false,
+        type: Number,
+        description: "Page number for pagination (default: 1)",
+        example: 1,
+      }),
+      ApiQuery({
+        name: "limit",
+        required: false,
+        type: Number,
+        description: "Number of items per page for pagination (default: 10)",
+        example: 10,
+      }),
+      ApiQuery({
         name: "view",
         required: false,
         enum: ["minimal"],
         description:
-          "Response format: 'minimal' returns only id, project_title, proponent_name, and created_at (ideal for dropdowns). Omit for full project data.",
+          "Response format: 'minimal' returns id, project_title, proponent_name, sector, overall_success_rate, overall_confidence, and created_at for the latest 5 projects (ideal for dropdowns). Omit for full project data.",
         example: "minimal",
+      }),
+      ApiQuery({
+        name: "search",
+        required: false,
+        type: String,
+        description:
+          "Search projects by project title, company name, or sector",
+        example: "aquaculture",
       }),
       CommonDocs.paginatedResponse(
         ProjectListDto,
@@ -75,45 +99,25 @@ export class ProjectProposalDocs {
   }
 
   /**
-   * Documentation for GET /projects/search
-   * Search project proposals
+   * Documentation for DELETE /projects/:id
+   * Delete a project proposal
    */
-  static search() {
+  static delete() {
     return applyDecorators(
       ApiOperation({
-        summary: "Search projects",
+        summary: "Delete a project",
         description:
-          "Search across project proposals by project name, sector, or submission date",
+          "Delete a project proposal by its UUID. Returns a success message if deleted successfully.",
       }),
-      ApiQuery({
-        name: "query",
-        required: false,
-        type: String,
-        description:
-          "Search across project name, sector, or submission date (YYYY-MM-DD)",
-        example: "Solar",
-      }),
-      CommonDocs.paginatedResponse(
-        ProjectProposalResponseDto,
-        "Search results retrieved successfully",
-        "/api/v1/projects/search",
-        "Projects matching search criteria",
-        [
-          {
-            id: "8e82a6cb-b82d-497e-98d7-3bec4a2e45d8",
-            proponent_id: "7f6468ba-80b7-47cc-bd7b-a1ad92e98ab8",
-            project_title: "AI-Powered Agricultural Monitoring System",
-            status: "INPROGRESS",
-            created_at: "2026-01-15T10:13:16.651Z",
-            prediction_summary: null,
-            overall_success_score: 0,
-            budget: 750000,
-            duration_months: 18,
-            sector: "Agriculture",
-          },
-        ],
+      CommonDocs.standardResponse(
+        DeleteProjectProposalResponseDto,
+        200,
+        "Project deleted successfully",
+        "/api/v1/projects/:id",
+        "Project was successfully deleted",
       ),
-      CommonDocs.unauthorizedResponse("/api/v1/projects/search"),
+      CommonDocs.notFoundResponse("Project", "/api/v1/projects/:id"),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:id"),
     );
   }
 
@@ -137,6 +141,29 @@ export class ProjectProposalDocs {
       ),
       CommonDocs.notFoundResponse("Project", "/api/v1/projects/:id/status"),
       CommonDocs.unauthorizedResponse("/api/v1/projects/:id/status"),
+    );
+  }
+
+  /**
+   * Documentation for PATCH /projects/:id/summary
+   * Update project summary data
+   */
+  static updateSummary() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Update project summary",
+        description:
+          "Partially update project title, budget, sector, and proponent name",
+      }),
+      CommonDocs.standardResponse(
+        ProjectSummaryResponseDto,
+        200,
+        "Project summary updated successfully",
+        "/api/v1/projects/:id/summary",
+        "Returns the updated project summary including analysis_date",
+      ),
+      CommonDocs.notFoundResponse("Project", "/api/v1/projects/:id/summary"),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:id/summary"),
     );
   }
 }

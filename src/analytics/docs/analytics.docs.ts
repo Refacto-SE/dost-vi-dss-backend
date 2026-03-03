@@ -33,7 +33,7 @@ export class AnalyticsDocs {
             total_projects: 20,
             evaluated_projects: 15,
             successful_projects: 10,
-            success_rate: 66.7,
+            average_success_rate: 66.7,
           },
           monthly_success_rate: [
             {
@@ -53,6 +53,7 @@ export class AnalyticsDocs {
           ],
           recent_evaluations: [
             {
+              project_id: "4r22v7ui-ml09-497e-98d7-4fred4a2e45d8",
               project_title: "AI-Powered Inventory System",
               proponent: "Tech Innovations Inc.",
               created_at: "2026-02-04T07:52:46.902Z",
@@ -60,6 +61,7 @@ export class AnalyticsDocs {
               evaluation_status: "Successful",
             },
             {
+              project_id: "9a8b7c6d-5e4f-3210-9a8b-7c6d5e4f3210",
               project_title: "Smart Agriculture Platform",
               proponent: "GreenFields Corp.",
               created_at: "2026-02-03T10:15:21.331Z",
@@ -94,7 +96,7 @@ export class AnalyticsDocs {
           total_projects: 120,
           evaluated_projects: 95,
           successful_projects: 72,
-          overall_success_rate: 75.8, // (72 / 95) * 100
+          average_success_rate: 75.8,
 
           sectors: [
             {
@@ -149,16 +151,15 @@ export class AnalyticsDocs {
               created_at: new Date("2027-01-15T10:13:16.651Z"),
               updated_at: new Date("2027-01-20T08:00:00.000Z"),
               budget: "732555",
-              duration: "11",
               sector: "Agriculture",
               meta_evaluation: {
-                overall_success_rate: 0,
+                overall_success_rate: 75,
               },
             },
           ],
           total_projects: 1,
           average_budget: 732555,
-          average_success_rate: 0,
+          average_success_rate: 75,
         },
       ),
       CommonDocs.unauthorizedResponse("/api/v1/analytics/reports/:sector"),

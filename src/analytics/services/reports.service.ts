@@ -6,6 +6,7 @@ import {
 } from "@/analytics/dto/reports-page-analytics.dto";
 import { SUCCESS_THRESHOLD } from "@/analytics/constants";
 import { average } from "@/analytics/utils";
+import { PaginationParams } from "@/common/dto/pagination.dto";
 
 @Injectable()
 export class ReportsService {
@@ -13,20 +14,17 @@ export class ReportsService {
 
   async getReportsAnalytics(): Promise<ReportsAnalyticsDto> {
     const data = await this.repo.getReportsAnalytics();
-    const { total_projects, projects } = data;
+    const { totalProjects, projects, averageSuccessRate } = data;
 
     const evaluatedProjects = projects.filter(
       (p) => p.meta_evaluation?.overall_success_rate != null,
     );
 
-    const evaluated_count = evaluatedProjects.length;
+    const evaluatedCount = evaluatedProjects.length;
 
-    const successful_count = evaluatedProjects.filter(
+    const successfulCount = evaluatedProjects.filter(
       (p) => p.meta_evaluation!.overall_success_rate >= SUCCESS_THRESHOLD,
     ).length;
-
-    const overall_success_rate =
-      evaluated_count === 0 ? 0 : (successful_count / evaluated_count) * 100;
 
     const grouped: Record<
       string,
@@ -75,32 +73,46 @@ export class ReportsService {
     });
 
     return {
-      total_projects,
-      evaluated_projects: evaluated_count,
-      successful_projects: successful_count,
-      overall_success_rate,
+      total_projects: totalProjects,
+      evaluated_projects: evaluatedCount,
+      successful_projects: successfulCount,
+      average_success_rate: averageSuccessRate,
       sectors,
     };
   }
 
-  async getSectorAnalytics(sector: string): Promise<SectorAnalyticsDto> {
-    const projects = await this.repo.getSectorAnalytics(sector);
+  async getSectorAnalytics(
+    pagination: PaginationParams,
+    sector: string,
+  ): Promise<SectorAnalyticsDto> {
+    const projects = await this.repo.getSectorAnalytics(pagination, sector);
 
-    const sectorProjects = projects.filter((p) => p.sector === sector);
+    const sectorProjects = projects.data.filter((p) => p.sector === sector);
 
     if (sectorProjects?.length === 0) {
       return {
         sector,
-        projects: [],
+        projects: {
+          data: [],
+          meta: {
+            page: pagination.page ?? 1,
+            limit: pagination.limit ?? 10,
+            itemCount: 0,
+            pageCount: 0,
+            totalCount: 0,
+            hasPreviousPage: false,
+            hasNextPage: false,
+          },
+        },
         total_projects: 0,
-        average_budget: 0,
-        average_success_rate: 0,
+        average_budget: null,
+        average_success_rate: null,
       };
     }
 
     return {
       sector,
-      projects: sectorProjects,
+      projects: { data: sectorProjects, meta: projects.meta },
       total_projects: sectorProjects.length,
       average_budget: average(sectorProjects.map((p) => Number(p.budget))),
       average_success_rate: average(

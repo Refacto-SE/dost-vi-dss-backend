@@ -1,9 +1,17 @@
-import { Controller, Get, Param, BadRequestException } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Param,
+  BadRequestException,
+  Query,
+} from "@nestjs/common";
 import { AnalyticsService } from "@/analytics/analytics.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { AnalyticsDocs } from "@/analytics/docs/analytics.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
+import { PaginationParams } from "@/common/dto/pagination.dto";
+import { GetSectorAnalyticsQueryDto } from "@/analytics/dto";
 
 @ApiTags("analytics")
 @ApiBearerAuth("JWT-auth")
@@ -40,11 +48,21 @@ export class AnalyticsController {
   @Get("reports/:sector")
   @AnalyticsDocs.getSectorAnalytics()
   @ResponseMessage("Sector analytics retrieved successfully")
-  getSectorAnalytics(@Param("sector") sector: string) {
+  getSectorAnalytics(
+    @Param("sector") sector: string,
+    @Query() query: GetSectorAnalyticsQueryDto,
+  ) {
     if (!sector) {
       throw new BadRequestException("Sector parameter is required");
     }
 
-    return this.analyticsService.getSectorAnalytics(sector);
+    const { page, limit } = query;
+
+    const pagination: PaginationParams = {
+      page,
+      limit,
+    };
+
+    return this.analyticsService.getSectorAnalytics(pagination, sector);
   }
 }

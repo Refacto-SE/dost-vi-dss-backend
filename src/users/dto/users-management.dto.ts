@@ -7,8 +7,11 @@ import {
   MinLength,
   IsInt,
   Min,
+  IsOptional,
+  Max,
 } from "class-validator";
-import { ApiProperty } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 export class UsersSummaryDto {
   @ApiProperty({
@@ -132,10 +135,102 @@ export class CreateUserDto {
   @IsNotEmpty()
   @IsEnum(Role)
   role!: Role;
+
+  @ApiProperty({
+    description: "Office location of the user",
+    example: "DOST Regional Office VI",
+  })
+  @IsString()
+  @IsNotEmpty()
+  office!: string;
+
+  @ApiProperty({
+    description: "Position or job title of the user",
+    example: "Worker",
+  })
+  @IsString()
+  @IsNotEmpty()
+  position!: string;
 }
 
 export class UpdateUserStatusDto {
   @ApiProperty({ enum: UserStatus })
   @IsEnum(UserStatus, { message: "Invalid user status value" })
   status!: UserStatus;
+}
+
+export class GetUsersQueryDto {
+  @ApiPropertyOptional({
+    description: "Page number",
+    example: 1,
+    default: 1,
+    minimum: 1,
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @ApiPropertyOptional({
+    description: "Number of users per page (max 5)",
+    example: 5,
+    default: 5,
+    minimum: 1,
+    maximum: 5,
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  limit: number = 5;
+
+  @ApiPropertyOptional({
+    description: "Search term to filter users by name or email",
+    example: "john",
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
+}
+
+export class UserWithEvaluationCountDto {
+  @ApiProperty({
+    example: "5d86a5dc-5a64-40f1-a406-921282927687",
+    description: "Unique identifier of the user (UUID)",
+  })
+  id!: string;
+
+  @ApiProperty({
+    example: "Evaluator User",
+    description: "Full name of the user",
+  })
+  name!: string;
+
+  @ApiProperty({
+    example: "test.evaluator@mail.com",
+    description: "Email address of the user",
+  })
+  email!: string;
+
+  @ApiProperty({
+    example: Role.EVALUATOR,
+    enum: Role,
+    description: "Role assigned to the user",
+  })
+  role!: Role;
+
+  @ApiProperty({
+    example: UserStatus.ACTIVE,
+    enum: UserStatus,
+    description: "Current status of the user account",
+  })
+  status!: UserStatus;
+
+  @ApiProperty({
+    example: 3,
+    description: "Total number of evaluations performed by the user",
+  })
+  evaluation_count!: number;
 }

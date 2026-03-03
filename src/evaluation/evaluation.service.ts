@@ -2,6 +2,8 @@ import { Injectable, Logger } from "@nestjs/common";
 import { FileHandlingService } from "@/file-handling/file-handling.service";
 import { MLClientService } from "@/ml-client/ml-client.service";
 import { CreateEvaluationDto } from "@/evaluation/dto/create-evaluation.dto";
+import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
+import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
 import { EvaluationResponseDto } from "@/evaluation/dto/evaluation-response.dto";
 import { EvaluationPrerequisitesValidator } from "@/evaluation/validators";
 import {
@@ -9,9 +11,11 @@ import {
   EvaluatedProjectQueryService,
   FeedbackService,
   ProjectStatusService,
+  RecommendationService,
 } from "@/evaluation/services";
 import { MLRequestMapper } from "@/evaluation/mappers";
 import { MLHealthResponse } from "@/ml-client/dto";
+import { ActionItem, Recommendation } from "@/generated/prisma/client";
 
 /**
  * Orchestrator for evaluation workflow.
@@ -34,6 +38,7 @@ export class EvaluationService {
     private evaluatedProjectQuery: EvaluatedProjectQueryService,
     private feedbackService: FeedbackService,
     private projectStatusService: ProjectStatusService,
+    private recommendationService: RecommendationService,
   ) {}
 
   /**
@@ -133,6 +138,26 @@ export class EvaluationService {
     status: "GRADUATED" | "TERMINATED" | "WITHDRAWN" | "INPROGRESS",
   ): Promise<{ message: string; retraining_triggered?: boolean }> {
     return this.projectStatusService.updateStatus(projectId, status);
+  }
+
+  async updateRecommendation(
+    recommendationId: string,
+    dto: UpdateRecommendationDto,
+  ): Promise<Recommendation> {
+    return this.recommendationService.updateRecommendation(
+      recommendationId,
+      dto,
+    );
+  }
+
+  async replaceRecommendationActionItems(
+    recommendationId: string,
+    dto: UpdateRecommendationActionItemsDto,
+  ): Promise<ActionItem[]> {
+    return this.recommendationService.replaceActionItems(
+      recommendationId,
+      dto.action_items,
+    );
   }
 
   /**

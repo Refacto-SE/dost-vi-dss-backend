@@ -2,6 +2,10 @@ import { Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { SUCCESS_THRESHOLD } from "@/analytics/constants";
 import { SectorProjectsDto } from "@/analytics/dto";
+import {
+  PaginatedResponseDto,
+  PaginationParams,
+} from "@/common/dto/pagination.dto";
 
 /**
  * Repository for analytics queries.
@@ -18,9 +22,9 @@ export class AnalyticsRepository {
     total: number;
     evaluated: number;
     successful: number;
-    successRate: number;
+    averageSuccessRate: number | null;
   }> {
-    const [total, evaluated, successful] = await Promise.all([
+    const [total, evaluated, successful, avgSuccessRate] = await Promise.all([
       this.prisma.project.count(),
 
       this.prisma.project.count({
@@ -40,16 +44,19 @@ export class AnalyticsRepository {
           },
         },
       }),
-    ]);
 
-    const successRate =
-      evaluated > 0 ? Math.round((successful / evaluated) * 100) : 0;
+      this.prisma.metaEvaluation.aggregate({
+        _avg: {
+          overall_success_rate: true,
+        },
+      }),
+    ]);
 
     return {
       total,
       evaluated,
       successful,
-      successRate,
+      averageSuccessRate: avgSuccessRate._avg.overall_success_rate ?? null,
     };
   }
 
@@ -62,13 +69,13 @@ export class AnalyticsRepository {
     }[]
   > {
     const now = new Date();
-    const twelveMonthsAgo = new Date();
-    twelveMonthsAgo.setMonth(now.getMonth() - 12);
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(now.getMonth() - 6);
 
     const projects = await this.prisma.project.findMany({
       where: {
         created_at: {
-          gte: twelveMonthsAgo,
+          gte: sixMonthsAgo,
           lte: now,
         },
       },
@@ -87,6 +94,7 @@ export class AnalyticsRepository {
 
   async getRecentEvaluations(): Promise<
     {
+      id: string;
       project_title: string;
       created_at: Date;
       proponent: {
@@ -99,6 +107,7 @@ export class AnalyticsRepository {
   > {
     const projects = await this.prisma.project.findMany({
       select: {
+        id: true,
         project_title: true,
         created_at: true,
         meta_evaluation: {
@@ -132,15 +141,16 @@ export class AnalyticsRepository {
       };
     }[]
   > {
-    const now = new Date();
-    const twelveMonthsAgo = new Date();
-    twelveMonthsAgo.setMonth(now.getMonth() - 12);
-
     const factors = await this.prisma.evaluation.findMany({
       where: {
-        evaluated_at: {
-          gte: twelveMonthsAgo,
-          lte: now,
+        project_section: {
+          project: {
+            meta_evaluation: {
+              overall_success_rate: {
+                gte: SUCCESS_THRESHOLD,
+              },
+            },
+          },
         },
       },
       select: {
@@ -161,7 +171,8 @@ export class AnalyticsRepository {
   }
 
   async getReportsAnalytics(): Promise<{
-    total_projects: number;
+    totalProjects: number;
+    averageSuccessRate: number | null;
     projects: {
       budget: string;
       sector: string;
@@ -170,8 +181,9 @@ export class AnalyticsRepository {
       } | null;
     }[];
   }> {
-    const [total_projects, projects] = await Promise.all([
+    const [totalProjects, projects, avgSuccessRate] = await Promise.all([
       this.prisma.project.count(),
+
       this.prisma.project.findMany({
         select: {
           sector: true,
@@ -183,32 +195,71 @@ export class AnalyticsRepository {
           },
         },
       }),
+
+      this.prisma.metaEvaluation.aggregate({
+        _avg: {
+          overall_success_rate: true,
+        },
+      }),
     ]);
 
-    return { total_projects, projects };
+    return {
+      totalProjects,
+      projects,
+      averageSuccessRate:
+        avgSuccessRate._avg.overall_success_rate === null
+          ? null
+          : avgSuccessRate._avg.overall_success_rate,
+    };
   }
 
-  async getSectorAnalytics(sector: string): Promise<SectorProjectsDto[]> {
-    const projects = await this.prisma.project.findMany({
-      where: { sector },
-      select: {
-        id: true,
-        proponent_id: true,
-        project_title: true,
-        budget: true,
-        duration: true,
-        status: true,
-        created_at: true,
-        updated_at: true,
-        sector: true,
-        meta_evaluation: {
-          select: {
-            overall_success_rate: true,
+  async getSectorAnalytics(
+    pagination: PaginationParams,
+    sector: string,
+  ): Promise<PaginatedResponseDto<SectorProjectsDto>> {
+    const page = pagination.page ?? 1;
+    const limit = pagination.limit ?? 5;
+    const skip = (page - 1) * limit;
+
+    const [totalCount, projects] = await Promise.all([
+      this.prisma.project.count({
+        where: { sector },
+      }),
+      this.prisma.project.findMany({
+        where: { sector },
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          proponent_id: true,
+          project_title: true,
+          budget: true,
+          status: true,
+          created_at: true,
+          updated_at: true,
+          sector: true,
+          meta_evaluation: {
+            select: {
+              overall_success_rate: true,
+            },
           },
         },
-      },
-    });
+      }),
+    ]);
 
-    return projects;
+    const pageCount = Math.ceil(totalCount / limit);
+
+    return {
+      data: projects,
+      meta: {
+        page,
+        limit,
+        itemCount: projects.length,
+        totalCount,
+        pageCount,
+        hasPreviousPage: page > 1,
+        hasNextPage: page < pageCount,
+      },
+    };
   }
 }

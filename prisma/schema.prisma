@@ -33,8 +33,8 @@ model User {
   password_hash String
   role          Role
   status        UserStatus
-  department    String?
-  position      String?
+  office        String
+  position      String
   refresh_token String?
   created_at    DateTime   @default(now())
 
@@ -49,7 +49,6 @@ model Project {
   proponent_id  String        @db.Uuid
   project_title String
   budget        String
-  duration      String
   status        ProjectStatus
   created_at    DateTime      @default(now())
   updated_at    DateTime      @default(now()) @updatedAt
@@ -128,7 +127,7 @@ model Recommendation {
   evaluation_id String @unique @db.Uuid
 
   category      String // Maps to section: "Financial", "Technical", "Team", "Market", "Operations"
-  impact_level  String // "High Impact", "Medium Impact", "Low Impact"
+  impact_level  String // "Critical Impact", "High Impact", "Medium Impact", "Low Impact"
   title         String
   description   String @db.Text
   display_order Int

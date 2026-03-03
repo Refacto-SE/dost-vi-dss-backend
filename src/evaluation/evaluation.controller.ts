@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Body, Param } from "@nestjs/common";
+import { Controller, Post, Get, Body, Param, Patch } from "@nestjs/common";
 import { EvaluationService } from "@/evaluation/evaluation.service";
 import { PrismaService } from "@/prisma/prisma.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
@@ -7,6 +7,8 @@ import { Public } from "@/auth/decorator/public.decorator";
 import { EvaluationDocs } from "@/evaluation/docs/evaluation.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { CreateEvaluationDto } from "@/evaluation/dto/create-evaluation.dto";
+import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
+import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
 
 @ApiTags("evaluation")
 @ApiBearerAuth("JWT-auth")
@@ -37,6 +39,34 @@ export class EvaluationController {
   @ResponseMessage("Evaluation results retrieved successfully")
   async getEvaluation(@Param("projectId") projectId: string) {
     return this.evaluationService.getEvaluatedProject(projectId);
+  }
+
+  /**
+   * PATCH /recommendations/:id
+   * Update editable fields of a recommendation.
+   */
+  @Patch("recommendations/:id")
+  @EvaluationDocs.updateRecommendation()
+  @ResponseMessage("Recommendation updated successfully")
+  async updateRecommendation(
+    @Param("id") id: string,
+    @Body() dto: UpdateRecommendationDto,
+  ) {
+    return this.evaluationService.updateRecommendation(id, dto);
+  }
+
+  /**
+   * PATCH /recommendations/:id/action-items
+   * Replace all action items for a recommendation.
+   */
+  @Patch("recommendations/:id/action-items")
+  @EvaluationDocs.updateRecommendationActionItems()
+  @ResponseMessage("Recommendation action items updated successfully")
+  async replaceRecommendationActionItems(
+    @Param("id") id: string,
+    @Body() dto: UpdateRecommendationActionItemsDto,
+  ) {
+    return this.evaluationService.replaceRecommendationActionItems(id, dto);
   }
 }
 

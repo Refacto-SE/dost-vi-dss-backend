@@ -28,7 +28,6 @@ export async function seedProjects(
       project_title: "AI-Powered Agricultural Monitoring System",
       status: "INPROGRESS",
       budget: "750000",
-      duration: "18",
       sector: "Agriculture",
     },
   });
@@ -63,7 +62,6 @@ export async function seedProjects(
       project_title: "Solar-Powered Community Water System",
       status: "INPROGRESS",
       budget: "1200000",
-      duration: "24",
       sector: "Renewable Energy",
     },
   });

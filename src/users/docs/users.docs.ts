@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiBody } from "@nestjs/swagger";
+import { ApiOperation, ApiBody, ApiQuery } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { UserProfileDto } from "@/auth/dto/auth-response.dto";
 import {
@@ -8,7 +8,7 @@ import {
   ChangePasswordResponseDto,
   ChangeProfileInfoResponseDto,
 } from "@/users/dto";
-import { AllUsersDto, UsersSummaryDto } from "@/users/dto";
+import { UserWithEvaluationCountDto, UsersSummaryDto } from "@/users/dto";
 
 /**
  * Swagger documentation for Users endpoints
@@ -51,15 +51,42 @@ export class UsersDocs {
   static getAllUsers() {
     return applyDecorators(
       ApiOperation({
-        summary: "Get all users (admin only)",
+        summary: "Get all users (ADMIN only)",
         description:
-          "Retrieve a list of all admin and evaluator users, optionally filtered by name or email",
+          "Retrieve a paginated list of all ADMIN and EVALUATOR users. " +
+          "Supports optional filtering by name or email. " +
+          "Includes evaluation_count per user.",
       }),
+
+      ApiQuery({
+        name: "page",
+        required: false,
+        type: Number,
+        description: "Page number for pagination (default: 1)",
+        example: 1,
+      }),
+
+      ApiQuery({
+        name: "limit",
+        required: false,
+        type: Number,
+        description: "Number of users per page (default: 10)",
+        example: 10,
+      }),
+
+      ApiQuery({
+        name: "search",
+        required: false,
+        type: String,
+        description: "Search term to filter users by name or email",
+        example: "john",
+      }),
+
       CommonDocs.paginatedResponse(
-        AllUsersDto,
+        UserWithEvaluationCountDto,
         "Users retrieved successfully",
-        "/api/v1/users/all?name=&email=",
-        "List of all users",
+        "/api/v1/users/all",
+        "Paginated list of admin and evaluator users with evaluation count",
         [
           {
             id: "660e8400-e29b-41d4-a716-446655440001",
@@ -67,7 +94,7 @@ export class UsersDocs {
             email: "admin@test.com",
             role: "ADMIN",
             status: "ACTIVE",
-            evaluatedProjectCount: 0,
+            evaluation_count: 0,
           },
           {
             id: "660e8400-e29b-41d4-a716-446655440002",
@@ -75,12 +102,38 @@ export class UsersDocs {
             email: "eval@test.com",
             role: "EVALUATOR",
             status: "ACTIVE",
-            evaluatedProjectCount: 5,
+            evaluation_count: 5,
           },
         ],
       ),
+
       CommonDocs.unauthorizedResponse(),
-      CommonDocs.forbiddenResponse("requires ADMIN role"),
+      CommonDocs.forbiddenResponse("Requires ADMIN role"),
+    );
+  }
+
+  static getProfileInfo() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Get current user profile",
+        description:
+          "Retrieve the authenticated user's profile information including name, email, office, and position.",
+      }),
+
+      CommonDocs.standardResponse(
+        UserProfileDto,
+        200,
+        "Profile information retrieved successfully",
+        "/api/v1/users/profile-info",
+        "Current user's profile information",
+        {
+          id: "660e8400-e29b-41d4-a716-446655440001",
+          name: "Admin User",
+          email: "admin@mail.com",
+        },
+      ),
+      CommonDocs.badRequestResponse(),
+      CommonDocs.unauthorizedResponse(),
     );
   }
   /**
@@ -91,7 +144,7 @@ export class UsersDocs {
       ApiOperation({
         summary: "Update profile information",
         description:
-          "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, email, department, or position.",
+          "Allows an authenticated user (ADMIN or EVALUATOR) to update their name, office, or position.",
       }),
       ApiBody({
         type: ChangeProfileInfoDto,
@@ -99,8 +152,7 @@ export class UsersDocs {
           example: {
             value: {
               new_name: "John Doe",
-              new_email: "john.doe@email.com",
-              new_department: "IT Department",
+              new_office: "IT Office",
               new_position: "Senior Evaluator",
             },
           },
@@ -143,7 +195,7 @@ export class UsersDocs {
       CommonDocs.standardResponse(
         ChangePasswordResponseDto,
         200,
-        "Password changed successfully",
+        "Password updated successfully",
         "/api/v1/users/change-password",
         "Password updated successfully",
       ),
@@ -176,8 +228,10 @@ export class UsersDocs {
               enum: ["ADMIN", "EVALUATOR"],
               example: "EVALUATOR",
             },
+            office: { type: "string", example: "IT Office" },
+            position: { type: "string", example: "Senior Evaluator" },
           },
-          required: ["name", "email", "password", "role"],
+          required: ["name", "email", "password", "role", "office", "position"],
         },
       }),
       CommonDocs.standardResponse(
@@ -192,6 +246,8 @@ export class UsersDocs {
           email: "sean@test.com",
           role: "EVALUATOR",
           status: "ACTIVE",
+          office: "IT Office",
+          position: "Senior Evaluator",
         },
       ),
       CommonDocs.unauthorizedResponse(),
@@ -264,12 +320,6 @@ export class UsersDocs {
         "User deleted successfully",
         "/api/v1/users/{userId}/delete",
         "Remove user from the system",
-        {
-          id: "c5ceea6c-f537-48f8-9f73-fbc67a9639f0",
-          name: "Sean Ashton",
-          email: "sean@test.com",
-          role: "ADMIN",
-        },
       ),
       CommonDocs.unauthorizedResponse(),
       CommonDocs.forbiddenResponse("requires ADMIN role"),

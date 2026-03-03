@@ -1,11 +1,21 @@
-import { Controller, Get, Body, Patch, Param, Query } from "@nestjs/common";
+import {
+  Controller,
+  Get,
+  Body,
+  Patch,
+  Param,
+  Query,
+  Delete,
+} from "@nestjs/common";
+import { UpdateProjectSummaryDto } from "@/project-proposal/dto";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
-import { SearchProjectProposalDto } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { ProjectProposalDocs } from "@/project-proposal/docs/project-proposal.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
+import { PaginationParams } from "@/common/dto/pagination.dto";
+import { GetProjectsQueryDto } from "@/project-proposal/dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
@@ -19,39 +29,48 @@ export class ProjectProposalController {
   /**
    * GET /projects
    * Get all project proposals with optional filters
-   * Query params: status, proponent_id, view
+   * Query params: status, proponent_id, view, page, limit, search
    *
    * View options:
    * - default: Full project data with proponent and sections
-   * - minimal: Only id, title, proponent_name, created_at (for dropdowns)
+   * - minimal: Lightweight project data (latest 5 projects) including:
+   *   id, title, proponent_name, created_at, sector,
+   *   overall_success_rate, overall_confidence
    */
   @Get()
   @ProjectProposalDocs.findAll()
   @ResponseMessage("Project proposals retrieved successfully")
-  findAll(
-    @Query("status") status?: ProjectStatus,
-    @Query("proponent_id") proponent_id?: string,
-    @Query("view") view?: string,
-  ) {
+  findAll(@Query() query: GetProjectsQueryDto) {
+    const { status, proponent_id, page, limit, view, search } = query;
+
+    const pagination: PaginationParams = {
+      page,
+      limit,
+    };
+
+    const filters = {
+      status,
+      proponent_id,
+      search,
+    };
+
     if (view === "minimal") {
-      return this.projectProposalService.findAllMinimal({
-        status,
-        proponent_id,
-      });
+      return this.projectProposalService.findAllMinimal(filters);
     }
-    return this.projectProposalService.findAll({ status, proponent_id });
+
+    return this.projectProposalService.findAll(pagination, filters);
   }
 
   /**
-   * GET /projects/search?query=searchTerm
-   * Get a project proposals by search term
-   * Query params: project name, sector, date
+   * DELETE /projects/:id
+   * Delete a project proposal by ID
    */
-  @Get("search")
-  @ProjectProposalDocs.search()
-  @ResponseMessage("Search results retrieved successfully")
-  searchProjects(@Query() search?: SearchProjectProposalDto) {
-    return this.projectProposalService.searchProjects(search);
+
+  @Delete(":id")
+  @ProjectProposalDocs.delete()
+  @ResponseMessage("Project deleted successfully")
+  deleteProject(@Param("id") id: string) {
+    return this.projectProposalService.deleteProject(id);
   }
 
   /**
@@ -63,5 +82,19 @@ export class ProjectProposalController {
   @ResponseMessage("Project status updated successfully")
   updateStatus(@Param("id") id: string, @Body("status") status: ProjectStatus) {
     return this.projectProposalService.updateStatus(id, status);
+  }
+
+  /**
+   * PATCH /projects/:id/summary
+   * Update project summary (title, budget, sector, proponent_name)
+   */
+  @Patch(":id/summary")
+  @ProjectProposalDocs.updateSummary()
+  @ResponseMessage("Project summary updated successfully")
+  updateSummary(
+    @Param("id") id: string,
+    @Body() updateDto: UpdateProjectSummaryDto,
+  ) {
+    return this.projectProposalService.updateSummary(id, updateDto);
   }
 }

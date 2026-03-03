@@ -20,6 +20,7 @@ import {
   ProjectSectionRepository,
   EvaluationAggregateRepository,
   TrainingDataRepository,
+  RecommendationRepository,
 } from "@/evaluation/repositories";
 
 // Import validators
@@ -32,6 +33,7 @@ import {
   FeedbackService,
   ProjectStatusService,
   TrainingDataService,
+  RecommendationService,
 } from "@/evaluation/services";
 
 @Module({
@@ -53,6 +55,7 @@ import {
     ProjectSectionRepository, // Used by query service
     EvaluationAggregateRepository, // Used by storage service
     TrainingDataRepository, // Used by training data service
+    RecommendationRepository,
 
     // Validators
     EvaluationPrerequisitesValidator,
@@ -63,6 +66,7 @@ import {
     FeedbackService,
     ProjectStatusService,
     TrainingDataService,
+    RecommendationService,
 
     // Main service
     EvaluationService,

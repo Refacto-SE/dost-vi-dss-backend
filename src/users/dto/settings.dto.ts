@@ -1,11 +1,33 @@
-import {
-  IsNotEmpty,
-  IsOptional,
-  MinLength,
-  IsEmail,
-  IsString,
-} from "class-validator";
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { IsNotEmpty, IsOptional, MinLength, IsString } from "class-validator";
+import { ApiProperty } from "@nestjs/swagger";
+
+export class UserProfileInfoDto {
+  @ApiProperty({
+    example: "John Doe",
+    description: "Full name of the user",
+  })
+  name!: string;
+
+  @ApiProperty({
+    example: "john.doe@test.com",
+    description: "User email address",
+  })
+  email!: string;
+
+  @ApiProperty({
+    example: "Head Office",
+    description: "Office location of the user",
+    nullable: true,
+  })
+  office!: string;
+
+  @ApiProperty({
+    example: "Senior Evaluator",
+    description: "User position or job title",
+    nullable: true,
+  })
+  position!: string;
+}
 
 export class ChangePasswordDto {
   @ApiProperty({
@@ -27,35 +49,21 @@ export class ChangePasswordDto {
 }
 
 export class ChangeProfileInfoDto {
-  @ApiPropertyOptional({
-    example: "John Doe",
-    description: "New full name of the user",
-  })
+  @ApiProperty({ required: false, example: "John Doe" })
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   new_name?: string;
 
-  @ApiPropertyOptional({
-    example: "john.doe@email.com",
-    description: "New email address",
-  })
-  @IsOptional()
-  @IsEmail()
-  new_email?: string;
-
-  @ApiPropertyOptional({
-    example: "IT Department",
-    description: "New department name",
-  })
+  @ApiProperty({ required: false, example: "DOST Regional Office VI" })
   @IsOptional()
   @IsString()
-  new_department?: string;
+  @IsNotEmpty()
+  new_office?: string;
 
-  @ApiPropertyOptional({
-    example: "Senior Evaluator",
-    description: "New job position",
-  })
+  @ApiProperty({ required: false, example: "Adviser" })
   @IsOptional()
   @IsString()
+  @IsNotEmpty()
   new_position?: string;
 }

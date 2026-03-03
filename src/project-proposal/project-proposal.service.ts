@@ -2,10 +2,11 @@ import { Injectable } from "@nestjs/common";
 import {
   ProjectProposalResponseDto,
   UpdateProjectProposalDto,
-  SearchProjectProposalDto,
   ProjectDto,
   ProjectMinimalDto,
   ProjectListDto,
+  ProjectSummaryResponseDto,
+  UpdateProjectSummaryDto,
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { ProjectRepository } from "@/project-proposal/repositories";
@@ -15,6 +16,10 @@ import {
   ProponentManagementService,
   ProjectUpdateService,
 } from "@/project-proposal/services";
+import {
+  PaginatedResponseDto,
+  PaginationParams,
+} from "@/common/dto/pagination.dto";
 
 /**
  * Orchestrator for project proposal operations.
@@ -40,27 +45,38 @@ export class ProjectProposalService {
   /**
    * Get all projects with optional filtering
    */
-  async findAll(filters?: {
-    status?: ProjectStatus;
-    proponent_id?: string;
-  }): Promise<ProjectListDto[]> {
-    const projects = await this.projectRepo.findManyList(filters);
-    return projects.map((project) => ({
-      id: project.id,
-      project_title: project.project_title,
-      proponent_name: project.proponent.name,
-      sector: project.sector,
-      budget: project.budget,
-      overall_success_rate:
-        project.meta_evaluation?.overall_success_rate ?? null,
-      last_updated: project.updated_at,
-      status: project.status,
-    }));
+  async findAll(
+    pagination: PaginationParams,
+    filters?: {
+      status?: ProjectStatus;
+      proponent_id?: string;
+      search?: string;
+    },
+  ): Promise<PaginatedResponseDto<ProjectListDto>> {
+    const { data, meta } = await this.projectRepo.findManyList(
+      pagination,
+      filters,
+    );
+
+    return {
+      data: data.map((project) => ({
+        id: project.id,
+        project_title: project.project_title,
+        proponent_name: project.proponent.name,
+        sector: project.sector,
+        budget: project.budget,
+        overall_success_rate:
+          project.meta_evaluation?.overall_success_rate ?? null,
+        last_updated: project.updated_at,
+        status: project.status,
+      })),
+      meta,
+    };
   }
 
   /**
    * Get all projects in minimal format (for dropdowns/lists)
-   * Returns only: id, project_title, proponent_name, created_at
+   * Returns only: id, project_title, proponent_name, created_at (latest 5)
    */
   async findAllMinimal(filters?: {
     status?: ProjectStatus;
@@ -90,6 +106,17 @@ export class ProjectProposalService {
   }
 
   /**
+   * Update project summary data partially (US-33a)
+   */
+  async updateSummary(
+    id: string,
+    updateDto: UpdateProjectSummaryDto,
+  ): Promise<ProjectSummaryResponseDto> {
+    await this.validator.validateProjectExists(id);
+    return this.updateService.updateSummary(id, updateDto);
+  }
+
+  /**
    * Update project status (helper method for workflow)
    */
   async updateStatus(
@@ -99,10 +126,8 @@ export class ProjectProposalService {
     return this.update(projectId, { status });
   }
 
-  /**
-   * Search projects by key term
-   */
-  async searchProjects(search?: SearchProjectProposalDto) {
-    return this.projectRepo.searchProjects(search ?? {});
+  async deleteProject(id: string): Promise<void> {
+    await this.validator.validateProjectExists(id);
+    return this.projectRepo.delete(id);
   }
 }

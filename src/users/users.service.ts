@@ -2,12 +2,18 @@ import {
   ConflictException,
   Injectable,
   BadRequestException,
+  UnauthorizedException,
 } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
-import { ChangeProfileInfoDto } from "@/users/dto";
+import { UserWithEvaluationCountDto } from "@/users/dto";
+import { Prisma } from "@/generated/prisma/client";
+import {
+  PaginatedResponseDto,
+  PaginationParams,
+} from "@/common/dto/pagination.dto";
 
 @Injectable()
 export class UsersService {
@@ -18,6 +24,8 @@ export class UsersService {
     email: string,
     password: string,
     role: Role,
+    office: string,
+    position: string,
   ) {
     const existingUser = await this.findOneByEmail(email);
     if (existingUser) {
@@ -33,12 +41,21 @@ export class UsersService {
         password_hash: hashedPassword,
         role,
         status: UserStatus.ACTIVE,
+        office,
+        position,
       },
     });
   }
 
-  async createUser(name: string, email: string, password: string, role: Role) {
-    return this.createUserRecord(name, email, password, role);
+  async createUser(
+    name: string,
+    email: string,
+    password: string,
+    role: Role,
+    office: string,
+    position: string,
+  ) {
+    return this.createUserRecord(name, email, password, role, office, position);
   }
 
   async adminAddUser(
@@ -46,8 +63,17 @@ export class UsersService {
     email: string,
     password: string,
     role: Role,
+    office: string,
+    position: string,
   ) {
-    const user = await this.createUserRecord(name, email, password, role);
+    const user = await this.createUserRecord(
+      name,
+      email,
+      password,
+      role,
+      office,
+      position,
+    );
 
     return {
       id: user.id,
@@ -55,6 +81,8 @@ export class UsersService {
       email: user.email,
       role: user.role,
       status: user.status,
+      office: user.office,
+      position: user.position,
     };
   }
 
@@ -93,11 +121,28 @@ export class UsersService {
     });
   }
 
+  async getProfileInfo(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        name: true,
+        email: true,
+        office: true,
+        position: true,
+      },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    return user;
+  }
+
   async changeProfileInfo(
     userId: string,
     newName?: string,
-    newEmail?: string,
-    newDepartment?: string,
+    newOffice?: string,
     newPosition?: string,
   ) {
     const user = await this.prisma.user.findUnique({
@@ -108,49 +153,28 @@ export class UsersService {
       throw new NotFoundException("User not found");
     }
 
-    if (newEmail) {
-      if (newEmail !== user.email) {
-        const existingUser = await this.prisma.user.findUnique({
-          where: { email: newEmail },
-        });
+    const updateData: Prisma.UserUpdateInput = {};
 
-        if (existingUser) {
-          throw new ConflictException("Email already in use");
-        }
-      }
+    if (newName !== undefined && newName !== user.name) {
+      updateData.name = newName;
     }
 
-    const isUnchanged =
-      user.name === newName &&
-      user.email === newEmail &&
-      user.department === newDepartment &&
-      user.position === newPosition;
-
-    if (isUnchanged) {
-      return {
-        message: "No changes detected.",
-      };
+    if (newOffice !== undefined && newOffice !== user.office) {
+      updateData.office = newOffice;
     }
 
-    const updateData: ChangeProfileInfoDto = {};
-
-    if (newName !== undefined) updateData.new_name = newName;
-    if (newEmail !== undefined) updateData.new_email = newEmail;
-    if (newDepartment !== undefined) updateData.new_department = newDepartment;
-    if (newPosition !== undefined) updateData.new_position = newPosition;
+    if (newPosition !== undefined && newPosition !== user.position) {
+      updateData.position = newPosition;
+    }
 
     if (Object.keys(updateData).length === 0) {
-      return {
-        message: "No changes detected.",
-      };
+      throw new BadRequestException("No fields were changed");
     }
 
     await this.prisma.user.update({
       where: { id: userId },
       data: updateData,
     });
-
-    return { message: "Profile updated successfully" };
   }
 
   async changePassword(
@@ -175,7 +199,7 @@ export class UsersService {
     const isMatch = await bcrypt.compare(currentPassword, user.password_hash);
 
     if (!isMatch) {
-      throw new BadRequestException("Current password is incorrect");
+      throw new UnauthorizedException("Current password is incorrect");
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
@@ -184,8 +208,6 @@ export class UsersService {
       where: { id: userId },
       data: { password_hash: hashedPassword },
     });
-
-    return { message: "Password updated successfully" };
   }
 
   async getUsersSummary() {
@@ -203,31 +225,91 @@ export class UsersService {
       total_evaluations: totalEvaluations,
     };
   }
-  async getAllUsers(search?: { name?: string; email?: string }) {
-    const { name, email } = search || {};
 
-    const users = await this.prisma.user.findMany({
-      where: {
-        role: { in: ["ADMIN", "EVALUATOR"] },
-        ...(name ? { name: { contains: name, mode: "insensitive" } } : {}),
-        ...(email ? { email: { contains: email, mode: "insensitive" } } : {}),
-      },
-      select: { id: true, name: true, email: true, role: true, status: true },
-    });
+  async getAllUsers(
+    pagination: PaginationParams,
+    search?: string,
+  ): Promise<PaginatedResponseDto<UserWithEvaluationCountDto>> {
+    const page = pagination.page ?? 1;
+    const limit = pagination.limit ?? 5;
+
+    const skip = (page - 1) * limit;
+
+    const query = search?.trim();
+
+    const where: Prisma.UserWhereInput = {
+      role: { in: ["ADMIN", "EVALUATOR"] },
+
+      ...(query && {
+        OR: [
+          {
+            name: {
+              contains: query,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          },
+          {
+            email: {
+              contains: query,
+              mode: Prisma.QueryMode.insensitive,
+            },
+          },
+        ],
+      }),
+    };
+
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          status: true,
+        },
+        orderBy: {
+          created_at: "desc",
+        },
+      }),
+
+      this.prisma.user.count({
+        where,
+      }),
+    ]);
 
     const evaluationCounts = await this.prisma.evaluation.groupBy({
       by: ["evaluator_id"],
-      _count: { evaluator_id: true },
+      _count: {
+        evaluator_id: true,
+      },
     });
 
     const countMap = new Map(
       evaluationCounts.map((e) => [e.evaluator_id, e._count.evaluator_id]),
     );
 
-    return users.map((user) => ({
+    const data = users.map((user) => ({
       ...user,
       evaluation_count: countMap.get(user.id) ?? 0,
     }));
+
+    const pageCount = Math.ceil(total / limit);
+
+    return {
+      data,
+      meta: {
+        page,
+        limit,
+        itemCount: data.length,
+        totalCount: total,
+        pageCount,
+        hasPreviousPage: page > 1,
+        hasNextPage: page < pageCount,
+      },
+    };
   }
 
   async updateUserStatus(userId: string, updatedStatus: UserStatus) {
@@ -272,7 +354,7 @@ export class UsersService {
       throw new NotFoundException("User not found");
     }
 
-    return this.prisma.user.delete({
+    await this.prisma.user.delete({
       where: { id: userId },
       select: {
         id: true,

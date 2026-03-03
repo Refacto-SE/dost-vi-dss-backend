@@ -5,10 +5,15 @@ import {
   ValidateNested,
   IsEnum,
   IsDate,
+  IsOptional,
+  IsInt,
+  Min,
+  Max,
 } from "class-validator";
 import { Type } from "class-transformer";
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { ProjectStatus } from "@/generated/prisma/client";
+import { PaginatedResponseDto } from "@/common/dto/pagination.dto";
 
 export class SectorProjectsDto {
   @ApiProperty({
@@ -38,13 +43,6 @@ export class SectorProjectsDto {
   })
   @IsString()
   budget!: string;
-
-  @ApiProperty({
-    example: "11",
-    description: "Project duration in months as a string",
-  })
-  @IsString()
-  duration!: string;
 
   @ApiProperty({
     example: ProjectStatus.INPROGRESS,
@@ -105,7 +103,7 @@ export class SectorAnalyticsDto {
     description: "List of projects under this sector",
   })
   @IsArray()
-  projects?: SectorProjectsDto[];
+  projects?: PaginatedResponseDto<SectorProjectsDto>;
 
   @ApiProperty({
     example: 25,
@@ -119,14 +117,14 @@ export class SectorAnalyticsDto {
     description: "Average budget of projects in this sector",
   })
   @IsNumber()
-  average_budget!: number;
+  average_budget!: number | null;
 
   @ApiProperty({
     example: 82.5,
     description: "Average success score of evaluated projects in this sector",
   })
   @IsNumber()
-  average_success_rate!: number;
+  average_success_rate!: number | null;
 }
 
 export class ReportsAnalyticsDto {
@@ -157,7 +155,7 @@ export class ReportsAnalyticsDto {
       "Overall success rate calculated as (successful / evaluated) * 100",
   })
   @IsNumber()
-  overall_success_rate!: number;
+  average_success_rate!: number | null;
 
   @ApiProperty({
     type: () => [SectorAnalyticsDto],
@@ -165,4 +163,29 @@ export class ReportsAnalyticsDto {
   })
   @IsArray()
   sectors!: SectorAnalyticsDto[];
+}
+
+export class GetSectorAnalyticsQueryDto {
+  @ApiPropertyOptional({
+    description: "Page number",
+    example: 1,
+    default: 1,
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  page: number = 1;
+
+  @ApiPropertyOptional({
+    description: "Number of projects per page (maximum 5)",
+    example: 5,
+    default: 5,
+  })
+  @Type(() => Number)
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  limit: number = 5;
 }

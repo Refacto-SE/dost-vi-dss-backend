@@ -32,9 +32,6 @@ export class ProjectDto {
   budget!: string;
 
   @IsString()
-  duration!: string;
-
-  @IsString()
   sector!: string;
 }
 
@@ -53,7 +50,7 @@ export class RecommendationDto {
   category!: string;
 
   @IsString()
-  @IsIn(["High Impact", "Medium Impact", "Low Impact"])
+  @IsIn(["Critical Impact", "High Impact", "Medium Impact", "Low Impact"])
   impact_level!: string;
 
   @IsString()

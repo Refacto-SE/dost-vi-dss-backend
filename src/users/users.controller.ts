@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Query,
+  ForbiddenException,
 } from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
@@ -15,6 +16,7 @@ import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import {
   ChangePasswordDto,
   ChangeProfileInfoDto,
+  GetUsersQueryDto,
   UpdateUserStatusDto,
 } from "@/users/dto";
 import { Request } from "express";
@@ -22,12 +24,21 @@ import { User } from "@/generated/prisma/client";
 import { UsersDocs } from "@/users/docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { CreateUserDto } from "@/users/dto";
+import { PaginationParams } from "@/common/dto/pagination.dto";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
 @Controller({ path: "users", version: "1" })
 export class UsersController {
   constructor(private usersService: UsersService) {}
+
+  @Roles("ADMIN", "EVALUATOR")
+  @Get("profile-info")
+  @UsersDocs.getProfileInfo()
+  @ResponseMessage("Profile information retrieved successfully")
+  getProfileInfo(@Req() req: Request) {
+    return this.usersService.getProfileInfo((req.user as User).id);
+  }
 
   @Roles("ADMIN", "EVALUATOR")
   @Patch("change-profile-info")
@@ -37,8 +48,7 @@ export class UsersController {
     return this.usersService.changeProfileInfo(
       (req.user as User).id,
       dto.new_name,
-      dto.new_email,
-      dto.new_department,
+      dto.new_office,
       dto.new_position,
     );
   }
@@ -67,8 +77,11 @@ export class UsersController {
   @Get("all")
   @UsersDocs.getAllUsers()
   @ResponseMessage("Users retrieved successfully")
-  getAllUsers(@Query("name") name?: string, @Query("email") email?: string) {
-    return this.usersService.getAllUsers({ name, email });
+  getAllUsers(@Query() query: GetUsersQueryDto) {
+    const { page, limit, search } = query;
+    const pagination: PaginationParams = { page, limit };
+
+    return this.usersService.getAllUsers(pagination, search);
   }
 
   @Roles("ADMIN")
@@ -76,8 +89,15 @@ export class UsersController {
   @UsersDocs.addNewUser()
   @ResponseMessage("User created successfully")
   addNewUser(@Body() dto: CreateUserDto) {
-    const { name, email, password, role } = dto;
-    return this.usersService.adminAddUser(name, email, password, role);
+    const { name, email, password, role, office, position } = dto;
+    return this.usersService.adminAddUser(
+      name,
+      email,
+      password,
+      role,
+      office,
+      position,
+    );
   }
 
   @Roles("ADMIN")
@@ -86,7 +106,7 @@ export class UsersController {
   @ResponseMessage("User status updated successfully")
   updateUserStatus(
     @Param("userId") userId: string,
-    @Body("status") dto: UpdateUserStatusDto,
+    @Body() dto: UpdateUserStatusDto,
   ) {
     return this.usersService.updateUserStatus(userId, dto.status);
   }
@@ -95,7 +115,13 @@ export class UsersController {
   @Delete(":userId/delete")
   @UsersDocs.removeUser()
   @ResponseMessage("User deleted successfully")
-  removeUser(@Param("userId") userId: string) {
+  removeUser(@Param("userId") userId: string, @Req() req: Request) {
+    const currentUser = req.user as User;
+
+    if (currentUser.id === userId) {
+      throw new ForbiddenException("You cannot delete your own account");
+    }
+
     return this.usersService.removeUser(userId);
   }
 }
