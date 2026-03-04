@@ -18,58 +18,38 @@ export class AnalyticsDocs {
   static getDashboardAnalytics() {
     return applyDecorators(
       ApiOperation({
-        summary: "Dashboard analytics",
+        summary: "Dashboard analytics (detailed)",
         description:
-          "Combined dashboard analytics including statistics, monthly updates, success rates, top success factors, and recent evaluations",
+          "Returns detailed dashboard analytics including project evaluation results and section factor scores",
       }),
       CommonDocs.standardResponse(
         DashboardAnalyticsDto,
         200,
         "Dashboard analytics retrieved successfully",
         "/api/v1/analytics/dashboard",
-        "Combined dashboard analytics",
-        {
-          dashboard_stats: {
-            total_projects: 20,
-            evaluated_projects: 15,
-            successful_projects: 10,
-            average_success_rate: 66.7,
+        "Detailed dashboard analytics",
+        [
+          {
+            project_id: "4r22v7ui-ml09-497e-98d7-4fred4a2e45d8",
+            project_title: "AI-Powered Inventory System",
+            proponent_name: "Tech Innovations Inc.",
+            sector: "Information Technology",
+            success_score: 82.5,
+            confidence_score: 90,
+            status_label: "APPROVED",
+            evaluated_at: "2026-03-04T14:30:00.000Z",
+            section_factors: [
+              {
+                factor_name: "Technical Viability",
+                score: 85,
+              },
+              {
+                factor_name: "Market Potential",
+                score: 88,
+              },
+            ],
           },
-          monthly_success_rate: [
-            {
-              month: "2026-02",
-              average_success_rate: 78.5,
-            },
-          ],
-          top_success_factors: [
-            {
-              factor: "Technical Viability",
-              impact_score: 82.4,
-            },
-            {
-              factor: "Market Potential",
-              impact_score: 88.1,
-            },
-          ],
-          recent_evaluations: [
-            {
-              project_id: "4r22v7ui-ml09-497e-98d7-4fred4a2e45d8",
-              project_title: "AI-Powered Inventory System",
-              proponent: "Tech Innovations Inc.",
-              created_at: "2026-02-04T07:52:46.902Z",
-              success_rate: 78.5,
-              evaluation_status: "Successful",
-            },
-            {
-              project_id: "9a8b7c6d-5e4f-3210-9a8b-7c6d5e4f3210",
-              project_title: "Smart Agriculture Platform",
-              proponent: "GreenFields Corp.",
-              created_at: "2026-02-03T10:15:21.331Z",
-              success_rate: null,
-              evaluation_status: "Pending",
-            },
-          ],
-        },
+        ],
       ),
       CommonDocs.unauthorizedResponse("/api/v1/analytics/dashboard"),
     );
