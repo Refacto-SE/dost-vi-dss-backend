@@ -6,6 +6,7 @@ import { ProjectListDto } from "@/project-proposal/dto/project-list.dto";
 import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-project-proposal-response.dto";
 import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
+import { StatusCountsDto } from "@/project-proposal/dto";
 
 /**
  * Swagger documentation for Project Proposal endpoints
@@ -95,6 +96,24 @@ export class ProjectProposalDocs {
         ],
       ),
       CommonDocs.unauthorizedResponse("/api/v1/projects"),
+    );
+  }
+
+  static getStatusCounts() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Get project status counts",
+        description:
+          'Get counts of projects by status. Returns an object with status as key and count as value, e.g.: {"INPROGRESS":5,"GRADUATED":0,"TERMINATED":1,"WITHDRAWN":0}',
+      }),
+      CommonDocs.standardResponse(
+        StatusCountsDto,
+        200,
+        "Project status counts retrieved successfully",
+        "/api/v1/projects/status-counts",
+        'Returns an object with project status counts, e.g.: {"INPROGRESS":5,"GRADUATED":0,"TERMINATED":1,"WITHDRAWN":0}',
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/status-counts"),
     );
   }
 
