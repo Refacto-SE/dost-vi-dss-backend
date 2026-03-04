@@ -12,26 +12,6 @@ export class ProponentRepository {
   constructor(private prisma: PrismaService) {}
 
   /**
-   * Find proponent by email
-   */
-  async findByEmail(email: string, tx?: Prisma.TransactionClient) {
-    const client = tx || this.prisma;
-    return client.proponent.findFirst({
-      where: { email },
-    });
-  }
-
-  /**
-   * Find proponent by email (transaction-aware alias for findUnique)
-   */
-  async findUniqueByEmail(email: string, tx?: Prisma.TransactionClient) {
-    const client = tx || this.prisma;
-    return client.proponent.findUnique({
-      where: { email },
-    });
-  }
-
-  /**
    * Create a new proponent
    */
   async create(data: ProponentDto, tx?: Prisma.TransactionClient) {
