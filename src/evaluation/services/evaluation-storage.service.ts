@@ -30,24 +30,17 @@ export class EvaluationStorageService {
   ): Promise<{ projectId: string; message: string }> {
     return await this.prisma.$transaction(
       async (tx) => {
-        // Step 1: Create or find Proponent
-        let proponent = await this.proponentRepo.findUniqueByEmail(
-          mlResponse.proponent.email,
+        // Step 1: Create isolated Proponent instance per upload
+        const proponent = await this.proponentRepo.create(
+          {
+            name: mlResponse.proponent.name,
+            email: mlResponse.proponent.email,
+            address: mlResponse.proponent.address,
+            contact_number: mlResponse.proponent.contact_number,
+          },
           tx,
         );
-
-        if (!proponent) {
-          proponent = await this.proponentRepo.create(
-            {
-              name: mlResponse.proponent.name,
-              email: mlResponse.proponent.email,
-              address: mlResponse.proponent.address,
-              contact_number: mlResponse.proponent.contact_number,
-            },
-            tx,
-          );
-          this.logger.log(`Created new proponent: ${proponent.email}`);
-        }
+        this.logger.log(`Created proponent instance: ${proponent.id}`);
 
         // Step 2: Create Project
         const project = await this.projectRepo.create(
