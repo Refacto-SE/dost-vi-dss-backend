@@ -269,6 +269,9 @@ export class UsersService {
           email: true,
           role: true,
           status: true,
+          created_at: true,
+          office: true,
+          position: true,
         },
         orderBy: {
           created_at: "desc",
