@@ -1,6 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { DashboardService } from "@/analytics/services";
-import { DashboardAnalyticsDto } from "@/analytics/dto/dashboard-stats.dto";
+import {
+  DashboardAnalyticsDto,
+  DashboardAnalyticsDto1,
+} from "@/analytics/dto/dashboard-stats.dto";
 import { ReportsService } from "@/analytics/services";
 import { ReportsAnalyticsDto, SectorAnalyticsDto } from "@/analytics/dto";
 import { PaginationParams } from "@/common/dto/pagination.dto";
@@ -19,7 +22,7 @@ export class AnalyticsService {
   /**
    * Get dashboard analytics
    */
-  async getDashboardAnalytics(): Promise<DashboardAnalyticsDto> {
+  async getDashboardAnalytics1(): Promise<DashboardAnalyticsDto1> {
     const [
       dashboardStats,
       monthlySuccessRates,
@@ -49,5 +52,9 @@ export class AnalyticsService {
     sector: string,
   ): Promise<SectorAnalyticsDto> {
     return this.reportsService.getSectorAnalytics(pagination, sector);
+  }
+
+  async getDashboardAnalytics(): Promise<DashboardAnalyticsDto[]> {
+    return this.dashboardService.getDashboardAnalytics();
   }
 }

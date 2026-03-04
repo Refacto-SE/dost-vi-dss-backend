@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { AnalyticsRepository } from "@/analytics/repositories";
 import {
+  DashboardAnalyticsDto,
   DashboardStatsDto,
   MonthlySuccessRateDto,
   RecentEvaluationsDto,
@@ -110,5 +111,32 @@ export class DashboardService {
       factor,
       impact_score: average(score),
     }));
+  }
+
+  async getDashboardAnalytics(): Promise<DashboardAnalyticsDto[]> {
+    const projects = await this.repo.getDashboardAnalytics();
+
+    const transformProjects = projects.map((project) => {
+      const meta = project.meta_evaluation!;
+
+      return {
+        project_id: meta.project_id,
+        project_title: project.project_title,
+        proponent_name: project.proponent.name,
+        sector: project.sector,
+        success_score: meta.overall_success_rate,
+        confidence_score: meta.overall_confidence,
+        status_label: meta.status_label,
+        evaluated_at: meta.evaluated_at.toISOString(),
+        section_factors: project.project_sections.flatMap((project_section) =>
+          project_section.evaluations.map((evaluation) => ({
+            factor_name: evaluation.project_section.section.name,
+            score: evaluation.success_score,
+          })),
+        ),
+      };
+    });
+
+    return transformProjects;
   }
 }

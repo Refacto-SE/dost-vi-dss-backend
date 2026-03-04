@@ -24,10 +24,14 @@ export class AnalyticsController {
    * GET /analytics/dashboard
    * Get dashboard analytics
    */
-  @Get("dashboard")
+  @Get("dashboard1")
   @AnalyticsDocs.getDashboardAnalytics()
   @ResponseMessage("Dashboard analytics retrieved successfully")
   getDashboardAnalytics() {
+    return this.analyticsService.getDashboardAnalytics();
+  }
+  @Get("dashboard")
+  getDashboardAnalytics1() {
     return this.analyticsService.getDashboardAnalytics();
   }
   /**
