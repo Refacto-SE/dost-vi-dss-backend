@@ -8,7 +8,7 @@ import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
-import { UserWithEvaluationCountDto } from "@/users/dto";
+import { AllUsersDto } from "@/users/dto";
 import { Prisma } from "@/generated/prisma/client";
 import {
   PaginatedResponseDto,
@@ -229,7 +229,7 @@ export class UsersService {
   async getAllUsers(
     pagination: PaginationParams,
     search?: string,
-  ): Promise<PaginatedResponseDto<UserWithEvaluationCountDto>> {
+  ): Promise<PaginatedResponseDto<AllUsersDto>> {
     const page = pagination.page ?? 1;
     const limit = pagination.limit ?? 5;
 
@@ -297,6 +297,7 @@ export class UsersService {
     const data = users.map((user) => ({
       ...user,
       evaluation_count: countMap.get(user.id) ?? 0,
+      created_at: user.created_at.toISOString(),
     }));
 
     const pageCount = Math.ceil(total / limit);

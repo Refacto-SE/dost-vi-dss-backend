@@ -60,6 +60,9 @@ describe("UsersService", () => {
         email: "admin@test.com",
         role: "ADMIN",
         status: "ACTIVE",
+        created_at: new Date("2024-01-01T10:00:00.000Z"),
+        office: "Head Office",
+        position: "Administrator",
       },
       {
         id: "2",
@@ -67,6 +70,9 @@ describe("UsersService", () => {
         email: "eval@test.com",
         role: "EVALUATOR",
         status: "ACTIVE",
+        created_at: new Date("2024-01-02T10:00:00.000Z"),
+        office: "Field Office",
+        position: "Evaluator",
       },
     ]);
 
@@ -93,7 +99,10 @@ describe("UsersService", () => {
           email: "admin@test.com",
           role: "ADMIN",
           status: "ACTIVE",
+          office: "Head Office",
+          position: "Administrator",
           evaluation_count: 0,
+          created_at: "2024-01-01T10:00:00.000Z",
         },
         {
           id: "2",
@@ -101,7 +110,10 @@ describe("UsersService", () => {
           email: "eval@test.com",
           role: "EVALUATOR",
           status: "ACTIVE",
+          office: "Field Office",
+          position: "Evaluator",
           evaluation_count: 5,
+          created_at: "2024-01-02T10:00:00.000Z",
         },
       ],
       meta: {

@@ -9,6 +9,7 @@ import {
   Min,
   IsOptional,
   Max,
+  IsDateString,
 } from "class-validator";
 import { Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
@@ -89,6 +90,30 @@ export class AllUsersDto {
   @IsNotEmpty()
   @IsEnum(UserStatus)
   status!: UserStatus;
+
+  @ApiProperty({
+    example: "2024-01-15T10:30:00.000Z",
+    description: "Date the user account was created (ISO string)",
+  })
+  @IsNotEmpty()
+  @IsDateString()
+  created_at!: string;
+
+  @ApiProperty({
+    example: "Planning Office",
+    description: "Office where the user is assigned",
+  })
+  @IsNotEmpty()
+  @IsString()
+  office!: string;
+
+  @ApiProperty({
+    example: "Senior Evaluator",
+    description: "Position or job title of the user",
+  })
+  @IsNotEmpty()
+  @IsString()
+  position!: string;
 
   @ApiProperty({
     example: 15,
@@ -193,44 +218,4 @@ export class GetUsersQueryDto {
   @IsOptional()
   @IsString()
   search?: string;
-}
-
-export class UserWithEvaluationCountDto {
-  @ApiProperty({
-    example: "5d86a5dc-5a64-40f1-a406-921282927687",
-    description: "Unique identifier of the user (UUID)",
-  })
-  id!: string;
-
-  @ApiProperty({
-    example: "Evaluator User",
-    description: "Full name of the user",
-  })
-  name!: string;
-
-  @ApiProperty({
-    example: "test.evaluator@mail.com",
-    description: "Email address of the user",
-  })
-  email!: string;
-
-  @ApiProperty({
-    example: Role.EVALUATOR,
-    enum: Role,
-    description: "Role assigned to the user",
-  })
-  role!: Role;
-
-  @ApiProperty({
-    example: UserStatus.ACTIVE,
-    enum: UserStatus,
-    description: "Current status of the user account",
-  })
-  status!: UserStatus;
-
-  @ApiProperty({
-    example: 3,
-    description: "Total number of evaluations performed by the user",
-  })
-  evaluation_count!: number;
 }
