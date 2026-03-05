@@ -7,6 +7,7 @@ import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-
 import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { StatusCountsDto } from "@/project-proposal/dto";
+import { ExportResponseDto } from "../dto/export.dto";
 
 /**
  * Swagger documentation for Project Proposal endpoints
@@ -183,6 +184,76 @@ export class ProjectProposalDocs {
       ),
       CommonDocs.notFoundResponse("Project", "/api/v1/projects/:id/summary"),
       CommonDocs.unauthorizedResponse("/api/v1/projects/:id/summary"),
+    );
+  }
+
+  /**
+   * GET /projects/export
+   * Export all projects with optional date filters
+   */
+  static exportAllProjects() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Export all projects",
+        description:
+          "Export all projects with optional date filters. Supports predefined ranges (quarterly, semiannual, annual) or custom date range (startDate and endDate).",
+      }),
+      CommonDocs.standardResponse(
+        ExportResponseDto,
+        200,
+        "Projects exported successfully",
+        "/api/v1/projects/export",
+        "Returns a list of projects with full details ready for export",
+        [
+          {
+            project_title: "AI-Powered Inventory System",
+            company_name: "Tech Innovations Inc.",
+            sector: "Technology",
+            budget: "500000",
+            success_score: 78.5,
+            status_label: "Successful",
+            evaluated_at: "2026-02-04T07:52:46.902Z",
+            project_status: "Completed",
+          },
+        ],
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/export"),
+    );
+  }
+
+  /**
+   * GET /projects/:projectId/export
+   * Export single project by ID
+   */
+  static exportOneProject() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Export single project",
+        description:
+          "Export a single project by its ID. Returns full project details ready for PDF export.",
+      }),
+      CommonDocs.standardResponse(
+        ExportResponseDto,
+        200,
+        "Project exported successfully",
+        "/api/v1/projects/:projectId/export",
+        "Returns the requested project details",
+        {
+          project_title: "AI-Powered Inventory System",
+          company_name: "Tech Innovations Inc.",
+          sector: "Technology",
+          budget: "500000",
+          success_score: 78.5,
+          status_label: "Successful",
+          evaluated_at: "2026-02-04T07:52:46.902Z",
+          project_status: "Completed",
+        },
+      ),
+      CommonDocs.notFoundResponse(
+        "Project",
+        "/api/v1/projects/:projectId/export",
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/:projectId/export"),
     );
   }
 }

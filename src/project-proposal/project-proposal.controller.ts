@@ -75,6 +75,8 @@ export class ProjectProposalController {
    */
 
   @Get("export")
+  @ProjectProposalDocs.exportAllProjects()
+  @ResponseMessage("Projects exported successfully")
   getExportAllProjects(@Query() filter?: ExportQueryDto) {
     return this.projectProposalService.exportAllProject(filter);
   }
@@ -85,6 +87,8 @@ export class ProjectProposalController {
    */
 
   @Get("export/:projectId")
+  @ProjectProposalDocs.exportOneProject()
+  @ResponseMessage("Project exported successfully")
   getExportOneProject(@Param("projectId") projectId: string) {
     return this.projectProposalService.exportOneProject(projectId);
   }
