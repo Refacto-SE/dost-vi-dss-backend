@@ -1,4 +1,8 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import {
@@ -13,6 +17,8 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
+import { ExportQueryDto, ExportRange } from "../dto/export.dto";
+import { ProjectWhereInput } from "@/generated/prisma/models";
 
 /**
  * Repository for Project entity database operations.
@@ -314,5 +320,102 @@ export class ProjectRepository {
     await this.prisma.project.delete({
       where: { id },
     });
+  }
+
+  /**
+   * Export all projects with optional date filters
+   */
+  async exportAllProject(filter?: ExportQueryDto) {
+    const now = new Date();
+    const where: ProjectWhereInput = {};
+
+    if (
+      (filter?.startDate && !filter?.endDate) ||
+      (!filter?.startDate && filter?.endDate)
+    ) {
+      throw new BadRequestException(
+        "startDate and endDate must be provided together",
+      );
+    }
+
+    if (filter?.startDate && filter?.endDate) {
+      const startDate = new Date(filter.startDate);
+      const endDate = new Date(filter.endDate);
+
+      where.meta_evaluation = {
+        evaluated_at: {
+          gte: startDate,
+          lte: endDate,
+        },
+      };
+    } else if (filter?.range && filter.range !== ExportRange.ALL) {
+      const start = new Date(now);
+
+      const rangeMap = {
+        quarterly: () => start.setMonth(start.getMonth() - 3),
+        semiannual: () => start.setMonth(start.getMonth() - 6),
+        annual: () => start.setFullYear(start.getFullYear() - 1),
+      };
+
+      rangeMap[filter.range]?.();
+
+      where.meta_evaluation = {
+        evaluated_at: {
+          gte: start,
+          lte: now,
+        },
+      };
+    }
+
+    return this.prisma.project.findMany({
+      where,
+      select: {
+        project_title: true,
+        proponent: { select: { name: true } },
+        sector: true,
+        budget: true,
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+            status_label: true,
+            evaluated_at: true,
+          },
+        },
+        status: true,
+      },
+    });
+  }
+
+  /**
+   * Export single project by ID
+   */
+  async exportOneProject(projectId: string) {
+    const project = await this.prisma.project.findUnique({
+      where: {
+        id: projectId,
+      },
+      select: {
+        project_title: true,
+        proponent: {
+          select: { name: true },
+        },
+        sector: true,
+        budget: true,
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+            status_label: true,
+            evaluated_at: true,
+          },
+        },
+        status: true,
+      },
+    });
+
+    if (!project) {
+      throw new NotFoundException("Project not found");
+    }
+
+    return project;
   }
 }

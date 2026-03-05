@@ -21,6 +21,7 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
+import { ExportQueryDto, ExportResponseDto } from "./dto/export.dto";
 
 /**
  * Orchestrator for project proposal operations.
@@ -148,5 +149,51 @@ export class ProjectProposalService {
   async deleteProject(id: string): Promise<void> {
     await this.validator.validateProjectExists(id);
     return this.projectRepo.delete(id);
+  }
+
+  /**
+   * Export all projects with optional date filters
+   */
+  async exportAllProject(
+    filter?: ExportQueryDto,
+  ): Promise<ExportResponseDto[]> {
+    const projects = await this.projectRepo.exportAllProject(filter);
+
+    const transformProjects = projects.map((project) => {
+      const meta = project.meta_evaluation!;
+
+      return {
+        project_title: project.project_title,
+        company_name: project.proponent.name,
+        sector: project.sector,
+        budget: project.budget,
+        success_score: meta.overall_success_rate,
+        status_label: meta.status_label,
+        evaluated_at: meta.evaluated_at.toISOString(),
+        project_status: project.status,
+      };
+    });
+
+    return transformProjects;
+  }
+
+  /**
+   * Export single project by ID
+   */
+  async exportOneProject(projectId: string): Promise<ExportResponseDto> {
+    const project = await this.projectRepo.exportOneProject(projectId);
+
+    const meta = project.meta_evaluation!;
+
+    return {
+      project_title: project.project_title,
+      company_name: project.proponent.name,
+      sector: project.sector,
+      budget: project.budget,
+      success_score: meta.overall_success_rate,
+      status_label: meta.status_label,
+      evaluated_at: meta.evaluated_at.toISOString(),
+      project_status: project.status,
+    };
   }
 }
