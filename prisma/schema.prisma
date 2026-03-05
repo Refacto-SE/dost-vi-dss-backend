@@ -245,8 +245,7 @@ enum Role {
 
 enum UserStatus {
   ACTIVE
-  INACTIVE
-  SUSPENDED
+  DEACTIVATED
 }
 
 enum ProjectStatus {
