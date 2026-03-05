@@ -17,7 +17,7 @@ export class DashboardService {
   async getDashboard(): Promise<DashboardDto[]> {
     const projects = await this.repo.getDashboard();
 
-    const transformProjects = projects.map((project) => {
+    return projects.map((project) => {
       const meta = project.meta_evaluation!;
 
       return {
@@ -31,13 +31,11 @@ export class DashboardService {
         evaluated_at: meta.evaluated_at.toISOString(),
         section_factors: project.project_sections.flatMap((project_section) =>
           project_section.evaluations.map((evaluation) => ({
-            factor_name: evaluation.project_section.section.name,
+            factor_name: project_section.section.name,
             score: evaluation.success_score,
           })),
         ),
       };
     });
-
-    return transformProjects;
   }
 }

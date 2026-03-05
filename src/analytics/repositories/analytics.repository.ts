@@ -13,7 +13,7 @@ export class AnalyticsRepository {
    * Get dashboard data
    */
   async getDashboard() {
-    return await this.prisma.project.findMany({
+    return this.prisma.project.findMany({
       where: {
         meta_evaluation: {
           isNot: null,
@@ -22,6 +22,7 @@ export class AnalyticsRepository {
       select: {
         project_title: true,
         sector: true,
+        status: true,
         proponent: {
           select: {
             name: true,
@@ -38,21 +39,22 @@ export class AnalyticsRepository {
         },
         project_sections: {
           select: {
+            section: {
+              select: {
+                name: true,
+              },
+            },
             evaluations: {
               select: {
                 success_score: true,
-                project_section: {
-                  select: {
-                    section: {
-                      select: {
-                        name: true,
-                      },
-                    },
-                  },
-                },
               },
             },
           },
+        },
+      },
+      orderBy: {
+        meta_evaluation: {
+          evaluated_at: "desc",
         },
       },
     });

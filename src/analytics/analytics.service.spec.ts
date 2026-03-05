@@ -22,7 +22,7 @@ describe("AnalyticsService", () => {
         },
         {
           provide: DashboardService,
-          useValue: { getDashboardStats: jest.fn() },
+          useValue: { getDashboard: jest.fn() },
         },
       ],
     }).compile();

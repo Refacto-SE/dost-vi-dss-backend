@@ -2,7 +2,7 @@ import { Controller, Get } from "@nestjs/common";
 import { AnalyticsService } from "@/analytics/analytics.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
-import { AnalyticsDocs } from "./docs/analytics.docs";
+import { AnalyticsDocs } from "@/analytics/docs/analytics.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 
 @ApiTags("analytics")

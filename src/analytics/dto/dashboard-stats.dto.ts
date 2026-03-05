@@ -8,7 +8,7 @@ import {
 } from "class-validator";
 import { Type } from "class-transformer";
 
-export class SectionFactors {
+export class SectionFactorDto {
   @ApiProperty({
     example: "Financial Viability",
     description: "Name of the evaluation factor/section",
@@ -85,11 +85,11 @@ export class DashboardDto {
   evaluated_at!: string;
 
   @ApiProperty({
-    type: [SectionFactors],
+    type: [SectionFactorDto],
     description: "List of evaluation section factors and their scores",
   })
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => SectionFactors)
-  section_factors!: SectionFactors[];
+  @Type(() => SectionFactorDto)
+  section_factors!: SectionFactorDto[];
 }
