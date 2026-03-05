@@ -3,143 +3,93 @@ import {
   IsNumber,
   IsString,
   IsArray,
-  IsOptional,
-  IsNotEmpty,
   Min,
-  IsInt,
   ValidateNested,
 } from "class-validator";
 import { Type } from "class-transformer";
 
-export class MonthlySuccessRateDto {
+export class SectionFactorDto {
   @ApiProperty({
-    description: "Month in YYYY-MM format",
-    example: "2026-02",
+    example: "Financial Viability",
+    description: "Name of the evaluation factor/section",
   })
   @IsString()
-  @IsNotEmpty()
-  month!: string;
+  factor_name!: string;
 
   @ApiProperty({
-    description: "Average success rate for the month",
-    example: 78.5,
+    example: 85,
+    description: "Success score given for this factor",
   })
   @IsNumber()
-  average_success_rate!: number;
+  @Min(0)
+  score!: number;
 }
 
-export class RecentEvaluationsDto {
+export class DashboardDto {
   @ApiProperty({
-    description: "Project title",
-    example: "AI-Powered Inventory System",
+    example: "a3f1c8e2-8b1c-4b5f-9d4a-123456789abc",
+    description: "Unique identifier of the project",
   })
   @IsString()
-  @IsNotEmpty()
+  project_id!: string;
+
+  @ApiProperty({
+    example: "Sustainable Agriculture Initiative",
+    description: "Title of the project",
+  })
+  @IsString()
   project_title!: string;
 
   @ApiProperty({
-    description: "Name of project proponent",
-    example: "Tech Innovations Inc.",
+    example: "Juan Bakery",
+    description: "Name of the project proponent",
   })
   @IsString()
-  @IsNotEmpty()
-  proponent!: string;
+  proponent_name!: string;
 
   @ApiProperty({
-    description: "Date the project was evaluated or created",
-    example: "2026-02-04T07:52:46.902Z",
+    example: "Agriculture",
+    description: "Sector classification of the project",
   })
   @IsString()
-  @IsNotEmpty()
-  created_at!: string;
+  sector!: string;
 
   @ApiProperty({
-    description: "Overall success rate of the project",
-    example: 78.5,
-    nullable: true,
-  })
-  @IsOptional()
-  @IsNumber()
-  success_rate!: number | null;
-
-  @ApiProperty({ description: "Evaluation status", example: "Successful" })
-  @IsString()
-  @IsNotEmpty()
-  evaluation_status!: string;
-}
-
-export class TopSuccessFactorsDto {
-  @ApiProperty({
-    description: "Name of the success factor",
-    example: "Technical Viability",
-  })
-  @IsString()
-  @IsNotEmpty()
-  factor!: string;
-
-  @ApiProperty({
-    description: "Average impact score for this factor",
-    example: 82.4,
+    example: 82.5,
+    description: "Overall computed success score of the project",
   })
   @IsNumber()
-  impact_score!: number;
-}
-
-export class DashboardStatsDto {
-  @ApiProperty({
-    example: 247,
-    description: "Total number of projects in the system",
-  })
-  @IsInt()
   @Min(0)
-  total_projects!: number;
+  success_score!: number;
 
   @ApiProperty({
-    example: 230,
-    description: "Total number of evaluated projects",
+    example: 90,
+    description: "Overall evaluator confidence score",
   })
-  @IsInt()
+  @IsNumber()
   @Min(0)
-  evaluated_projects!: number;
+  confidence_score!: number;
 
   @ApiProperty({
-    example: 217,
-    description: "Number of successful projects (score ≥ 75)",
+    example: "APPROVED",
+    description: "Final evaluation status label of the project",
   })
-  @IsInt()
-  @Min(0)
-  successful_projects!: number;
+  @IsString()
+  status_label!: string;
 
   @ApiProperty({
-    example: 94,
-    description: "Average success rate across all evaluated projects",
+    example: "2026-03-04T14:30:00.000Z",
+    description: "Date and time when the project was evaluated (ISO format)",
   })
-  @IsInt()
-  @Min(0)
-  average_success_rate!: number | null;
-}
+  @IsString()
+  evaluated_at!: string;
 
-export class DashboardAnalyticsDto {
-  @ApiProperty({ type: DashboardStatsDto })
-  @ValidateNested()
-  @Type(() => DashboardStatsDto)
-  dashboard_stats!: DashboardStatsDto;
-
-  @ApiProperty({ type: [MonthlySuccessRateDto] })
+  @ApiProperty({
+    type: [SectionFactorDto],
+    description: "List of evaluation section factors and their scores",
+  })
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => MonthlySuccessRateDto)
-  monthly_success_rate!: MonthlySuccessRateDto[];
-
-  @ApiProperty({ type: [TopSuccessFactorsDto] })
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => TopSuccessFactorsDto)
-  top_success_factors!: TopSuccessFactorsDto[];
-
-  @ApiProperty({ type: [RecentEvaluationsDto] })
-  @IsArray()
-  @ValidateNested({ each: true })
-  @Type(() => RecentEvaluationsDto)
-  recent_evaluations!: RecentEvaluationsDto[];
+  @Type(() => SectionFactorDto)
+  section_factors!: SectionFactorDto[];
 }
