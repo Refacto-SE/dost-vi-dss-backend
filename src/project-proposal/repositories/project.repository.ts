@@ -17,7 +17,7 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
-import { ExportQueryDto, ExportRange } from "../dto/export.dto";
+import { ExportQueryDto, ExportRange } from "@/project-proposal/dto";
 import { ProjectWhereInput } from "@/generated/prisma/models";
 
 /**

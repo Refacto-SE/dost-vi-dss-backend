@@ -16,7 +16,7 @@ import { ProjectProposalDocs } from "@/project-proposal/docs/project-proposal.do
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { PaginationParams } from "@/common/dto/pagination.dto";
 import { GetProjectsQueryDto } from "@/project-proposal/dto";
-import { ExportQueryDto } from "./dto/export.dto";
+import { ExportQueryDto } from "@/project-proposal/dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")

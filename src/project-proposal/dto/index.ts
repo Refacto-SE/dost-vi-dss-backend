@@ -9,3 +9,4 @@ export { DeleteProjectProposalResponseDto } from "./delete-project-proposal-resp
 export { UpdateProjectSummaryDto } from "./update-project-summary.dto";
 export { ProjectSummaryResponseDto } from "./project-summary-response.dto";
 export { StatusCountsDto } from "./status-counts.dto";
+export { ExportQueryDto, ExportResponseDto, ExportRange } from "./export.dto";

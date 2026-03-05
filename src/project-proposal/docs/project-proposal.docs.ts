@@ -7,7 +7,7 @@ import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-
 import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { StatusCountsDto } from "@/project-proposal/dto";
-import { ExportResponseDto } from "../dto/export.dto";
+import { ExportResponseDto } from "@/project-proposal/dto";
 
 /**
  * Swagger documentation for Project Proposal endpoints

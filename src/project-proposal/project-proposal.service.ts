@@ -21,7 +21,7 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
-import { ExportQueryDto, ExportResponseDto } from "./dto/export.dto";
+import { ExportQueryDto, ExportResponseDto } from "@/project-proposal/dto";
 
 /**
  * Orchestrator for project proposal operations.
