@@ -7,8 +7,6 @@ import {
   IsDateString,
   IsString,
   IsNumber,
-  IsInt,
-  Min,
   ValidateNested,
   IsArray,
 } from "class-validator";
@@ -27,14 +25,6 @@ export class ActionItemDto {
   })
   @IsString()
   description!: string;
-
-  @ApiProperty({
-    example: 1,
-    description: "Order of the action item in the recommendation list",
-  })
-  @IsInt()
-  @Min(1)
-  display_order!: number;
 }
 
 export class RecommendationDto {

@@ -475,7 +475,6 @@ export class ProjectRepository {
         action_items: {
           select: {
             description: true,
-            display_order: true,
           },
           orderBy: {
             display_order: "asc",
