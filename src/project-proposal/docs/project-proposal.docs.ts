@@ -7,7 +7,7 @@ import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-
 import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { StatusCountsDto } from "@/project-proposal/dto";
-import { ExportResponseDto } from "@/project-proposal/dto";
+import { ExportAllProjectDto } from "@/project-proposal/dto";
 
 /**
  * Swagger documentation for Project Proposal endpoints
@@ -199,7 +199,7 @@ export class ProjectProposalDocs {
           "Export all projects with optional date filters. Supports predefined ranges (quarterly, semiannual, annual) or custom date range (startDate and endDate).",
       }),
       CommonDocs.standardResponse(
-        ExportResponseDto,
+        ExportAllProjectDto,
         200,
         "Projects exported successfully",
         "/api/v1/projects/export",
@@ -233,7 +233,7 @@ export class ProjectProposalDocs {
           "Export a single project by its ID. Returns full project details ready for PDF export.",
       }),
       CommonDocs.standardResponse(
-        ExportResponseDto,
+        ExportAllProjectDto,
         200,
         "Project exported successfully",
         "/api/v1/projects/:projectId/export",

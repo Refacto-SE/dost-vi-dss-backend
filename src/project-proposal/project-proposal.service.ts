@@ -21,7 +21,11 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
-import { ExportQueryDto, ExportResponseDto } from "@/project-proposal/dto";
+import {
+  ExportQueryDto,
+  ExportAllProjectDto,
+  ExportOneProjectDto,
+} from "@/project-proposal/dto";
 
 /**
  * Orchestrator for project proposal operations.
@@ -156,7 +160,7 @@ export class ProjectProposalService {
    */
   async exportAllProject(
     filter?: ExportQueryDto,
-  ): Promise<ExportResponseDto[]> {
+  ): Promise<ExportAllProjectDto[]> {
     const projects = await this.projectRepo.exportAllProject(filter);
 
     const transformProjects = projects.map((project) => {
@@ -180,20 +184,33 @@ export class ProjectProposalService {
   /**
    * Export single project by ID
    */
-  async exportOneProject(projectId: string): Promise<ExportResponseDto> {
-    const project = await this.projectRepo.exportOneProject(projectId);
+  async exportOneProject(projectId: string): Promise<ExportOneProjectDto> {
+    const project = await this.projectRepo.exportProjectBase(projectId);
+    const sections = await this.projectRepo.exportProjectSections(projectId);
+    const recommendations =
+      await this.projectRepo.exportRecommendations(projectId);
 
-    const meta = project.meta_evaluation!;
+    const meta = project!.meta_evaluation!;
+    const analysisSummary = project!.meta_evaluation!.analysis_summary!;
 
     return {
-      project_title: project.project_title,
-      company_name: project.proponent.name,
-      sector: project.sector,
-      budget: project.budget,
+      project_title: project!.project_title,
+      company_name: project!.proponent.name,
+      sector: project!.sector,
+      budget: project!.budget,
+      project_status: project!.status,
       success_score: meta.overall_success_rate,
+      confidence_score: meta.overall_confidence,
       status_label: meta.status_label,
       evaluated_at: meta.evaluated_at.toISOString(),
-      project_status: project.status,
+      analysis_summary: analysisSummary,
+      section_factors: sections.flatMap((section) =>
+        section.evaluations.map((evaluation) => ({
+          factor_name: section.section.name,
+          score: evaluation.success_score,
+        })),
+      ),
+      recommendations,
     };
   }
 }

@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import {
@@ -329,6 +325,7 @@ export class ProjectRepository {
     const now = new Date();
     const where: ProjectWhereInput = {};
 
+    // Ensure startDate and endDate are provided together
     if (
       (filter?.startDate && !filter?.endDate) ||
       (!filter?.startDate && filter?.endDate)
@@ -338,23 +335,31 @@ export class ProjectRepository {
       );
     }
 
-    if (filter?.startDate && filter?.endDate) {
-      const startDate = new Date(filter.startDate);
-      const endDate = new Date(filter.endDate);
+    // Ensure either custom dates or range is provided, not both
+    if (filter?.range && (filter?.startDate || filter?.endDate)) {
+      throw new BadRequestException(
+        "Provide either a range or custom dates, not both",
+      );
+    }
 
+    // Custom date range
+    if (filter?.startDate && filter?.endDate) {
       where.meta_evaluation = {
         evaluated_at: {
-          gte: startDate,
-          lte: endDate,
+          gte: new Date(filter.startDate),
+          lte: new Date(filter.endDate),
         },
       };
-    } else if (filter?.range && filter.range !== ExportRange.ALL) {
+    }
+    // Predefined range
+    else if (filter?.range && filter.range !== ExportRange.ALL) {
       const start = new Date(now);
 
-      const rangeMap = {
-        quarterly: () => start.setMonth(start.getMonth() - 3),
-        semiannual: () => start.setMonth(start.getMonth() - 6),
-        annual: () => start.setFullYear(start.getFullYear() - 1),
+      const rangeMap: Record<ExportRange, () => void> = {
+        [ExportRange.QUARTERLY]: () => start.setMonth(start.getMonth() - 3),
+        [ExportRange.SEMIANNUAL]: () => start.setMonth(start.getMonth() - 6),
+        [ExportRange.ANNUAL]: () => start.setFullYear(start.getFullYear() - 1),
+        [ExportRange.ALL]: () => {},
       };
 
       rangeMap[filter.range]?.();
@@ -387,35 +392,96 @@ export class ProjectRepository {
   }
 
   /**
-   * Export single project by ID
+   * Export project base
    */
-  async exportOneProject(projectId: string) {
-    const project = await this.prisma.project.findUnique({
+  async exportProjectBase(projectId: string) {
+    return this.prisma.project.findUnique({
       where: {
         id: projectId,
       },
       select: {
+        id: true,
         project_title: true,
+        sector: true,
+        budget: true,
+        status: true,
         proponent: {
           select: { name: true },
         },
-        sector: true,
-        budget: true,
         meta_evaluation: {
           select: {
             overall_success_rate: true,
+            overall_confidence: true,
             status_label: true,
             evaluated_at: true,
+            analysis_summary: {
+              select: {
+                strengths: true,
+                areas_for_attention: true,
+                market_assessment: true,
+              },
+            },
           },
         },
-        status: true,
       },
     });
+  }
 
-    if (!project) {
-      throw new NotFoundException("Project not found");
-    }
+  /**
+   * Export project section
+   */
+  async exportProjectSections(projectId: string) {
+    return this.prisma.project_Section.findMany({
+      where: {
+        project_id: projectId,
+      },
+      select: {
+        section: {
+          select: {
+            name: true,
+          },
+        },
+        evaluations: {
+          select: {
+            success_score: true,
+          },
+        },
+      },
+      orderBy: {
+        section: {
+          display_order: "asc",
+        },
+      },
+    });
+  }
 
-    return project;
+  /**
+   * Export project recommendations
+   */
+  async exportRecommendations(projectId: string) {
+    return this.prisma.recommendation.findMany({
+      where: {
+        evaluation: {
+          project_section: {
+            project_id: projectId,
+          },
+        },
+      },
+      select: {
+        category: true,
+        description: true,
+        impact_level: true,
+        title: true,
+        action_items: {
+          select: {
+            description: true,
+            display_order: true,
+          },
+          orderBy: {
+            display_order: "asc",
+          },
+        },
+      },
+    });
   }
 }
