@@ -6,7 +6,7 @@ import { ProjectListDto } from "@/project-proposal/dto/project-list.dto";
 import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-project-proposal-response.dto";
 import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
-import { StatusCountsDto } from "@/project-proposal/dto";
+import { ExportOneProjectDto, StatusCountsDto } from "@/project-proposal/dto";
 import { ExportAllProjectDto } from "@/project-proposal/dto";
 
 /**
@@ -230,23 +230,52 @@ export class ProjectProposalDocs {
       ApiOperation({
         summary: "Export single project",
         description:
-          "Export a single project by its ID. Returns full project details ready for PDF export.",
+          "Export a single project by its ID. Returns complete project evaluation data including section scores, analysis summary, and recommendations. This endpoint is used for generating a full PDF export.",
       }),
       CommonDocs.standardResponse(
-        ExportAllProjectDto,
+        ExportOneProjectDto,
         200,
         "Project exported successfully",
         "/api/v1/projects/:projectId/export",
-        "Returns the requested project details",
+        "Returns the full project export data",
         {
-          project_title: "AI-Powered Inventory System",
-          company_name: "Tech Innovations Inc.",
-          sector: "Technology",
-          budget: "500000",
+          project_title: "Solar-Powered Community Water System",
+          company_name: "Green Energy Solutions Ltd.",
+          sector: "Renewable Energy",
+          budget: "1200000",
+          project_status: "INPROGRESS",
           success_score: 78.5,
-          status_label: "Successful",
-          evaluated_at: "2026-02-04T07:52:46.902Z",
-          project_status: "Completed",
+          confidence_score: 85,
+          status_label: "Recommended for Approval",
+          evaluated_at: "2026-03-04T04:20:45.441Z",
+          analysis_summary: {
+            strengths: "Strong technical foundation with experienced team.",
+            areas_for_attention:
+              "Timeline may need adjustment for procurement phase.",
+            market_assessment: "Growing demand for renewable energy solutions.",
+          },
+          section_factors: [
+            {
+              factor_name: "Technical Viability",
+              score: 79.99,
+            },
+          ],
+          recommendations: [
+            {
+              category: "Technical",
+              title: "Strengthen Technical Viability Implementation",
+              description:
+                "Focus on strengthening key areas identified during evaluation.",
+              impact_level: "High Impact",
+              action_items: [
+                {
+                  description:
+                    "Strengthen monitoring and evaluation framework with clear KPIs",
+                  display_order: 1,
+                },
+              ],
+            },
+          ],
         },
       ),
       CommonDocs.notFoundResponse(
