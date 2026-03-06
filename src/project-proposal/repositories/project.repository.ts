@@ -373,7 +373,12 @@ export class ProjectRepository {
     }
 
     return this.prisma.project.findMany({
-      where,
+      where: {
+        ...where,
+        meta_evaluation: {
+          isNot: null,
+        },
+      },
       select: {
         project_title: true,
         proponent: { select: { name: true } },
