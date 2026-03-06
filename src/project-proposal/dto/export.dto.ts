@@ -144,9 +144,9 @@ export class ExportOneProjectDto {
 
   @ApiProperty({
     example: "2026-03-04T04:20:45.441Z",
-    description: "Date when the evaluation was completed",
+    description: "Date when the evaluation happened",
   })
-  @IsString()
+  @IsDateString()
   evaluated_at!: string;
 
   @ApiProperty({
@@ -251,9 +251,9 @@ export class ExportAllProjectDto {
   evaluated_at!: string;
 
   @ApiProperty({
-    example: "Completed",
+    example: "INPROGRESS",
     description: "Current lifecycle status of the project",
   })
-  @IsString()
-  project_status!: string;
+  @IsEnum(ProjectStatus)
+  project_status!: ProjectStatus;
 }

@@ -6,7 +6,11 @@ import { ProjectListDto } from "@/project-proposal/dto/project-list.dto";
 import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-project-proposal-response.dto";
 import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
-import { ExportOneProjectDto, StatusCountsDto } from "@/project-proposal/dto";
+import {
+  ExportOneProjectDto,
+  ExportRange,
+  StatusCountsDto,
+} from "@/project-proposal/dto";
 import { ExportAllProjectDto } from "@/project-proposal/dto";
 
 /**
@@ -175,6 +179,32 @@ export class ProjectProposalDocs {
         description:
           "Partially update project title, budget, sector, and proponent name",
       }),
+
+      ApiQuery({
+        name: "range",
+        required: false,
+        enum: ExportRange,
+        description:
+          "Predefined date range filter. Cannot be used together with startDate/endDate.",
+      }),
+
+      ApiQuery({
+        name: "startDate",
+        required: false,
+        type: String,
+        example: "2026-01-01",
+        description:
+          "Start date for custom range (ISO format). Must be used together with endDate.",
+      }),
+
+      ApiQuery({
+        name: "endDate",
+        required: false,
+        type: String,
+        example: "2026-03-01",
+        description:
+          "End date for custom range (ISO format). Must be used together with startDate.",
+      }),
       CommonDocs.standardResponse(
         ProjectSummaryResponseDto,
         200,
@@ -222,7 +252,7 @@ export class ProjectProposalDocs {
   }
 
   /**
-   * GET /projects/:projectId/export
+   * GET /projects/export/:projectId
    * Export single project by ID
    */
   static exportOneProject() {
@@ -236,7 +266,7 @@ export class ProjectProposalDocs {
         ExportOneProjectDto,
         200,
         "Project exported successfully",
-        "/api/v1/projects/:projectId/export",
+        "/api/v1/projects/export/:projectId",
         "Returns the full project export data",
         {
           project_title: "Solar-Powered Community Water System",
@@ -271,7 +301,6 @@ export class ProjectProposalDocs {
                 {
                   description:
                     "Strengthen monitoring and evaluation framework with clear KPIs",
-                  display_order: 1,
                 },
               ],
             },
@@ -280,9 +309,9 @@ export class ProjectProposalDocs {
       ),
       CommonDocs.notFoundResponse(
         "Project",
-        "/api/v1/projects/:projectId/export",
+        "/api/v1/projects/export/:projectId",
       ),
-      CommonDocs.unauthorizedResponse("/api/v1/projects/:projectId/export"),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/export/:projectId"),
     );
   }
 }

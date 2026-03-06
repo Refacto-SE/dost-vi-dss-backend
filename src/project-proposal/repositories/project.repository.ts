@@ -14,7 +14,6 @@ import {
   PaginationParams,
 } from "@/common/dto/pagination.dto";
 import { ExportQueryDto, ExportRange } from "@/project-proposal/dto";
-import { ProjectWhereInput } from "@/generated/prisma/models";
 
 /**
  * Repository for Project entity database operations.
@@ -323,7 +322,7 @@ export class ProjectRepository {
    */
   async exportAllProject(filter?: ExportQueryDto) {
     const now = new Date();
-    const where: ProjectWhereInput = {};
+    const where: Prisma.ProjectWhereInput = {};
 
     // Ensure startDate and endDate are provided together
     if (
@@ -375,9 +374,6 @@ export class ProjectRepository {
     return this.prisma.project.findMany({
       where: {
         ...where,
-        meta_evaluation: {
-          isNot: null,
-        },
       },
       select: {
         project_title: true,

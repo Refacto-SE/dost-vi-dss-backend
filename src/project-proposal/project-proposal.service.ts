@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import {
   ProjectProposalResponseDto,
   UpdateProjectProposalDto,
@@ -185,20 +185,36 @@ export class ProjectProposalService {
    * Export single project by ID
    */
   async exportOneProject(projectId: string): Promise<ExportOneProjectDto> {
-    const project = await this.projectRepo.exportProjectBase(projectId);
-    const sections = await this.projectRepo.exportProjectSections(projectId);
-    const recommendations =
-      await this.projectRepo.exportRecommendations(projectId);
+    await this.validator.validateProjectExists(projectId);
 
-    const meta = project!.meta_evaluation!;
-    const analysisSummary = project!.meta_evaluation!.analysis_summary!;
+    const [project, sections, recommendations] = await Promise.all([
+      this.projectRepo.exportProjectBase(projectId),
+      this.projectRepo.exportProjectSections(projectId),
+      this.projectRepo.exportRecommendations(projectId),
+    ]);
+
+    if (!project?.meta_evaluation) {
+      throw new NotFoundException(
+        `Meta evaluation not found for project ${projectId}`,
+      );
+    }
+
+    const meta = project.meta_evaluation;
+
+    if (!meta.analysis_summary) {
+      throw new NotFoundException(
+        `Analysis summary not found for project ${projectId}`,
+      );
+    }
+
+    const analysisSummary = meta.analysis_summary;
 
     return {
-      project_title: project!.project_title,
-      company_name: project!.proponent.name,
-      sector: project!.sector,
-      budget: project!.budget,
-      project_status: project!.status,
+      project_title: project.project_title,
+      company_name: project.proponent.name,
+      sector: project.sector,
+      budget: project.budget,
+      project_status: project.status,
       success_score: meta.overall_success_rate,
       confidence_score: meta.overall_confidence,
       status_label: meta.status_label,
