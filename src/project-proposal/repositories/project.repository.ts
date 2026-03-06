@@ -321,7 +321,6 @@ export class ProjectRepository {
    * Export all projects with optional date filters
    */
   async exportAllProject(filter?: ExportQueryDto) {
-    const now = new Date();
     const where: Prisma.ProjectWhereInput = {};
 
     // Ensure startDate and endDate are provided together
@@ -341,36 +340,56 @@ export class ProjectRepository {
       );
     }
 
+    // Helper functions to get start/end of a day
+    const startOfDay = (date: Date) => {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    };
+
+    const endOfDay = (date: Date) => {
+      const d = new Date(date);
+      d.setHours(23, 59, 59, 999);
+      return d;
+    };
+
     // Custom date range
     if (filter?.startDate && filter?.endDate) {
       where.meta_evaluation = {
         evaluated_at: {
-          gte: new Date(filter.startDate),
-          lte: new Date(filter.endDate),
+          gte: startOfDay(new Date(filter.startDate)),
+          lte: endOfDay(new Date(filter.endDate)),
         },
       };
     }
     // Predefined range
     else if (filter?.range && filter.range !== ExportRange.ALL) {
-      const start = new Date(now);
+      const todayEnd = endOfDay(new Date());
+      const start = startOfDay(new Date());
 
-      const rangeMap: Record<ExportRange, () => void> = {
-        [ExportRange.QUARTERLY]: () => start.setMonth(start.getMonth() - 3),
-        [ExportRange.SEMIANNUAL]: () => start.setMonth(start.getMonth() - 6),
-        [ExportRange.ANNUAL]: () => start.setFullYear(start.getFullYear() - 1),
-        [ExportRange.ALL]: () => {},
-      };
+      // Determine start date based on range
+      switch (filter.range) {
+        case ExportRange.QUARTERLY:
+          start.setMonth(start.getMonth() - 3);
+          break;
+        case ExportRange.SEMIANNUAL:
+          start.setMonth(start.getMonth() - 6);
+          break;
+        case ExportRange.ANNUAL:
+          start.setFullYear(start.getFullYear() - 1);
+          break;
+      }
 
-      rangeMap[filter.range]?.();
-
+      // Filter projects between start and today
       where.meta_evaluation = {
         evaluated_at: {
           gte: start,
-          lte: now,
+          lte: todayEnd,
         },
       };
     }
 
+    // Fetch projects
     return this.prisma.project.findMany({
       where: {
         ...where,
