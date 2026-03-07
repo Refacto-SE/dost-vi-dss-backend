@@ -124,4 +124,11 @@ export class UsersController {
 
     return this.usersService.removeUser(userId);
   }
+
+  // admin/admin.controller.ts
+  @Patch("settings/session-timeout")
+  @Roles("ADMIN")
+  updateSessionTimeout(@Body("timeout") minutes: number) {
+    return this.usersService.updateSessionTimeout(minutes);
+  }
 }

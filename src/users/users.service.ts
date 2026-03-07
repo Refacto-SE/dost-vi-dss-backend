@@ -369,4 +369,22 @@ export class UsersService {
       },
     });
   }
+
+  async updateLastActiveAt(userId: string) {
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { last_active_at: new Date() },
+    });
+  }
+
+  // admin/admin.service.ts
+  async updateSessionTimeout(minutes: number) {
+    if (minutes < 1) throw new BadRequestException("Invalid timeout value");
+
+    return await this.prisma.systemSetting.upsert({
+      where: { key: "session_timeout" },
+      update: { value: String(minutes) },
+      create: { key: "session_timeout", value: String(minutes) },
+    });
+  }
 }

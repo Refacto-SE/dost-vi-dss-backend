@@ -14,6 +14,7 @@ import { seedModelVersions } from "./seed/model-versions.seed";
 import { seedProponents } from "./seed/proponents.seed";
 import { seedProjects } from "./seed/projects.seed";
 import { seedEvaluations } from "./seed/evaluations.seed";
+import { seedSystemSettings } from "./seed/system-settings.seed";
 import { cleanupSeedData } from "./seed/cleanup.seed";
 
 // Load and expand environment variables
@@ -41,20 +42,23 @@ async function main() {
       // 3. Cleanup existing seed data
       await cleanupSeedData(tx);
 
-      // 4. Create model versions
+      // 4. Seed system settings
+      await seedSystemSettings(tx);
+
+      // 5. Create model versions
       const models = await seedModelVersions(tx, sections);
 
-      // 5. Create proponents
+      // 6. Create proponents
       const proponents = await seedProponents(tx);
 
-      // 6. Create projects
+      // 7. Create projects
       const { evaluatedProject, evalProjectSections } = await seedProjects(
         tx,
         proponents,
         sections,
       );
 
-      // 7. Create evaluations (meta, analysis, sections)
+      // 8. Create evaluations (meta, analysis, sections)
       await seedEvaluations(
         tx,
         evaluatedProject,

@@ -15,6 +15,7 @@ import {
   AUTH_CONSTANTS,
   getCookieOptions,
 } from "@/auth/constants/auth.constants";
+import { PrismaService } from "@/prisma/prisma.service";
 
 @Injectable()
 export class AuthService {
@@ -22,6 +23,7 @@ export class AuthService {
     private usersService: UsersService,
     private jwtService: JwtService,
     private configService: ConfigService,
+    private prisma: PrismaService,
   ) {}
 
   async validateUser({ email, password }: AuthPayloadDto) {
@@ -102,9 +104,35 @@ export class AuthService {
     const isMatch = await bcrypt.compare(refreshToken, user.refresh_token);
     if (!isMatch) throw new ForbiddenException("Access Denied");
 
+    // Get timeout setting
+    const setting = await this.prisma.systemSetting.findUnique({
+      where: { key: "session_timeout" },
+    });
+
+    // For testing 10 seconds timeout
+    const timeoutSeconds = parseInt(setting?.value ?? "10");
+
+    // Check inactivity BEFORE updating anything
+    const lastActive = user.last_active_at ?? user.created_at;
+    const secondsInactive = (Date.now() - lastActive.getTime()) / 1000;
+
+    console.log("Seconds inactive:", secondsInactive);
+
+    if (secondsInactive > timeoutSeconds) {
+      // Invalidate refresh token immediately
+      await this.prisma.user.update({
+        where: { id: user.id },
+        data: { refresh_token: null },
+      });
+      throw new UnauthorizedException("Session expired due to inactivity");
+    }
+
+    // Only now generate new tokens and update last_active_at
     const { password_hash: _password_hash, ...userWithoutPassword } = user;
     const tokens = await this.getTokens(userWithoutPassword);
     await this.updateRefreshToken(userId, tokens.refresh_token);
+    await this.usersService.updateLastActiveAt(userId);
+
     return tokens;
   }
 

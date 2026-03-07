@@ -18,6 +18,7 @@ import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { TransformResponseInterceptor } from "@/common/interceptors/transform-response.interceptor";
 import { HttpExceptionFilter } from "@/common/filters/http-exception.filter";
 import { ScheduleModule } from "@nestjs/schedule";
+import { UpdateActivityInterceptor } from "./common/interceptors/update-activity.intercepter";
 
 @Module({
   imports: [
@@ -57,6 +58,10 @@ import { ScheduleModule } from "@nestjs/schedule";
   ],
   providers: [
     PrismaService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: UpdateActivityInterceptor,
+    },
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
