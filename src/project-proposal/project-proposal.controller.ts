@@ -16,6 +16,7 @@ import { ProjectProposalDocs } from "@/project-proposal/docs/project-proposal.do
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { PaginationParams } from "@/common/dto/pagination.dto";
 import { GetProjectsQueryDto } from "@/project-proposal/dto";
+import { ExportQueryDto } from "@/project-proposal/dto";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
@@ -66,6 +67,30 @@ export class ProjectProposalController {
   @ResponseMessage("Project status counts retrieved successfully")
   getStatusCounts() {
     return this.projectProposalService.getStatusCounts();
+  }
+
+  /**
+   * GET /export
+   * Export all projects with optional date filters
+   */
+
+  @Get("export")
+  @ProjectProposalDocs.exportAllProjects()
+  @ResponseMessage("Projects exported successfully")
+  getExportAllProjects(@Query() filter?: ExportQueryDto) {
+    return this.projectProposalService.exportAllProject(filter);
+  }
+
+  /**
+   * GET /export/:projectId
+   * Export single project by ID
+   */
+
+  @Get("export/:projectId")
+  @ProjectProposalDocs.exportOneProject()
+  @ResponseMessage("Project exported successfully")
+  getExportOneProject(@Param("projectId") projectId: string) {
+    return this.projectProposalService.exportOneProject(projectId);
   }
 
   /**

@@ -13,6 +13,7 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
+import { ExportQueryDto, ExportRange } from "@/project-proposal/dto";
 
 /**
  * Repository for Project entity database operations.
@@ -313,6 +314,193 @@ export class ProjectRepository {
   async delete(id: string): Promise<void> {
     await this.prisma.project.delete({
       where: { id },
+    });
+  }
+
+  /**
+   * Export all projects with optional date filters
+   */
+  async exportAllProject(filter?: ExportQueryDto) {
+    const where: Prisma.ProjectWhereInput = {};
+
+    // Ensure startDate and endDate are provided together
+    if (
+      (filter?.startDate && !filter?.endDate) ||
+      (!filter?.startDate && filter?.endDate)
+    ) {
+      throw new BadRequestException(
+        "startDate and endDate must be provided together",
+      );
+    }
+
+    // Ensure either custom dates or range is provided, not both
+    if (filter?.range && (filter?.startDate || filter?.endDate)) {
+      throw new BadRequestException(
+        "Provide either a range or custom dates, not both",
+      );
+    }
+
+    // Helper functions to get start/end of a day
+    const startOfDay = (date: Date) => {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    };
+
+    const endOfDay = (date: Date) => {
+      const d = new Date(date);
+      d.setHours(23, 59, 59, 999);
+      return d;
+    };
+
+    // Custom date range
+    if (filter?.startDate && filter?.endDate) {
+      where.meta_evaluation = {
+        evaluated_at: {
+          gte: startOfDay(new Date(filter.startDate)),
+          lte: endOfDay(new Date(filter.endDate)),
+        },
+      };
+    }
+    // Predefined range
+    else if (filter?.range && filter.range !== ExportRange.ALL) {
+      const todayEnd = endOfDay(new Date());
+      const start = startOfDay(new Date());
+
+      // Determine start date based on range
+      switch (filter.range) {
+        case ExportRange.QUARTERLY:
+          start.setMonth(start.getMonth() - 3);
+          break;
+        case ExportRange.SEMIANNUAL:
+          start.setMonth(start.getMonth() - 6);
+          break;
+        case ExportRange.ANNUAL:
+          start.setFullYear(start.getFullYear() - 1);
+          break;
+      }
+
+      // Filter projects between start and today
+      where.meta_evaluation = {
+        evaluated_at: {
+          gte: start,
+          lte: todayEnd,
+        },
+      };
+    }
+
+    // Fetch projects
+    return this.prisma.project.findMany({
+      where: {
+        ...where,
+      },
+      select: {
+        project_title: true,
+        proponent: { select: { name: true } },
+        sector: true,
+        budget: true,
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+            status_label: true,
+            evaluated_at: true,
+          },
+        },
+        status: true,
+      },
+    });
+  }
+
+  /**
+   * Export project base
+   */
+  async exportProjectBase(projectId: string) {
+    return this.prisma.project.findUnique({
+      where: {
+        id: projectId,
+      },
+      select: {
+        id: true,
+        project_title: true,
+        sector: true,
+        budget: true,
+        status: true,
+        proponent: {
+          select: { name: true },
+        },
+        meta_evaluation: {
+          select: {
+            overall_success_rate: true,
+            overall_confidence: true,
+            status_label: true,
+            evaluated_at: true,
+            analysis_summary: {
+              select: {
+                strengths: true,
+                areas_for_attention: true,
+                market_assessment: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * Export project section
+   */
+  async exportProjectSections(projectId: string) {
+    return this.prisma.project_Section.findMany({
+      where: {
+        project_id: projectId,
+      },
+      select: {
+        section: {
+          select: {
+            name: true,
+          },
+        },
+        evaluations: {
+          select: {
+            success_score: true,
+          },
+        },
+      },
+      orderBy: {
+        section: {
+          display_order: "asc",
+        },
+      },
+    });
+  }
+
+  /**
+   * Export project recommendations
+   */
+  async exportRecommendations(projectId: string) {
+    return this.prisma.recommendation.findMany({
+      where: {
+        evaluation: {
+          project_section: {
+            project_id: projectId,
+          },
+        },
+      },
+      select: {
+        category: true,
+        description: true,
+        impact_level: true,
+        title: true,
+        action_items: {
+          select: {
+            description: true,
+          },
+          orderBy: {
+            display_order: "asc",
+          },
+        },
+      },
     });
   }
 }
