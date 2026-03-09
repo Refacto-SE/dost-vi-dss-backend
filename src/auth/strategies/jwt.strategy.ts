@@ -5,6 +5,7 @@ import { ConfigService } from "@nestjs/config";
 import { JwtPayload } from "@/auth/interfaces/jwt-payload.interface";
 import { UsersService } from "@/users/users.service";
 import { AuthService } from "@/auth/auth.service";
+import { UserStatus } from "@/generated/prisma/enums";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -36,8 +37,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       return null;
     }
 
-    if (user.status === "DEACTIVATED") {
-      await this.authService.logout(user.id);
+    if (user.status === UserStatus.DEACTIVATED) {
+      if (user.refresh_token != null) {
+        await this.authService.logout(user.id);
+      }
       throw new ForbiddenException(
         "Your account has been deactivated. Please contact admin.",
       );
