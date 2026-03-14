@@ -216,7 +216,7 @@ export class UsersService {
         this.prisma.user.count(),
         this.prisma.user.count({ where: { role: "ADMIN" } }),
         this.prisma.user.count({ where: { role: "EVALUATOR" } }),
-        this.prisma.evaluation.count(),
+        this.prisma.metaEvaluation.count(),
       ]);
     return {
       total_users: totalUsers,
@@ -283,15 +283,19 @@ export class UsersService {
       }),
     ]);
 
-    const evaluationCounts = await this.prisma.evaluation.groupBy({
-      by: ["evaluator_id"],
-      _count: {
-        evaluator_id: true,
-      },
-    });
+    const evaluationCounts = await this.prisma.$queryRaw<
+      { evaluator_id: string; count: bigint }[]
+    >`
+      SELECT e.evaluator_id, COUNT(DISTINCT me.id) AS count
+      FROM evaluation e
+      JOIN project_section ps ON e.project_section_id = ps.id
+      JOIN meta_evaluation me ON ps.project_id = me.project_id
+      WHERE e.evaluator_id IS NOT NULL
+      GROUP BY e.evaluator_id
+    `;
 
     const countMap = new Map(
-      evaluationCounts.map((e) => [e.evaluator_id, e._count.evaluator_id]),
+      evaluationCounts.map((e) => [e.evaluator_id, Number(e.count)]),
     );
 
     const data = users.map((user) => ({

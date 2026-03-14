@@ -16,8 +16,11 @@ describe("UsersService", () => {
     },
     evaluation: {
       count: jest.fn(),
-      groupBy: jest.fn(),
     },
+    metaEvaluation: {
+      count: jest.fn(),
+    },
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -37,12 +40,12 @@ describe("UsersService", () => {
       .mockResolvedValueOnce(3)
       .mockResolvedValueOnce(7);
 
-    prismaMock.evaluation.count.mockResolvedValue(15);
+    prismaMock.metaEvaluation.count.mockResolvedValue(15);
 
     const result = await service.getUsersSummary();
 
     expect(prismaMock.user.count).toHaveBeenCalledTimes(3);
-    expect(prismaMock.evaluation.count).toHaveBeenCalledTimes(1);
+    expect(prismaMock.metaEvaluation.count).toHaveBeenCalledTimes(1);
 
     expect(result).toEqual({
       total_users: 10,
@@ -78,10 +81,10 @@ describe("UsersService", () => {
 
     prismaMock.user.count.mockResolvedValue(2);
 
-    prismaMock.evaluation.groupBy.mockResolvedValue([
+    prismaMock.$queryRaw.mockResolvedValue([
       {
         evaluator_id: "2",
-        _count: { evaluator_id: 5 },
+        count: BigInt(5),
       },
     ]);
 
@@ -89,7 +92,7 @@ describe("UsersService", () => {
 
     expect(prismaMock.user.findMany).toHaveBeenCalled();
     expect(prismaMock.user.count).toHaveBeenCalled();
-    expect(prismaMock.evaluation.groupBy).toHaveBeenCalled();
+    expect(prismaMock.$queryRaw).toHaveBeenCalled();
 
     expect(result).toEqual({
       data: [
