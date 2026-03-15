@@ -283,16 +283,23 @@ export class UsersService {
       }),
     ]);
 
-    const evaluationCounts = await this.prisma.$queryRaw<
-      { evaluator_id: string; count: bigint }[]
-    >`
-      SELECT e.evaluator_id, COUNT(DISTINCT me.id) AS count
-      FROM evaluation e
-      JOIN project_section ps ON e.project_section_id = ps.id
-      JOIN meta_evaluation me ON ps.project_id = me.project_id
-      WHERE e.evaluator_id IS NOT NULL
-      GROUP BY e.evaluator_id
-    `;
+    const evaluatorIds = users.map((user) => user.id);
+
+    const evaluationCounts =
+      evaluatorIds.length === 0
+        ? []
+        : await this.prisma.$queryRaw<
+            { evaluator_id: string; count: bigint }[]
+          >(
+            Prisma.sql`
+          SELECT e.evaluator_id, COUNT(DISTINCT me.id) AS count
+          FROM evaluation e
+          JOIN project_section ps ON e.project_section_id = ps.id
+          JOIN meta_evaluation me ON ps.project_id = me.project_id
+          WHERE e.evaluator_id IN (${Prisma.join(evaluatorIds)})
+          GROUP BY e.evaluator_id
+        `,
+          );
 
     const countMap = new Map(
       evaluationCounts.map((e) => [e.evaluator_id, Number(e.count)]),
