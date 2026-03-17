@@ -88,6 +88,7 @@ The backend serves as the central API layer for the Decision Support System, orc
 ```
 src/
 ├── auth/                 # Authentication module (JWT, guards, strategies)
+├── common/               # Shared decorators, filters, DTOs, and interceptors
 ├── users/                # User management (admin, evaluator)
 ├── project-proposal/     # Project CRUD + ML extraction write-back
 ├── file-handling/        # File upload/download/validation
@@ -146,6 +147,10 @@ DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@localhost:${DB_PORT}/${DB_NA
 # JWT Secret Keys
 JWT_ACCESS_SECRET=your_jwt_access_secret_key_here
 JWT_REFRESH_SECRET=your_jwt_refresh_secret_key_here
+
+# ML Service Configuration
+ML_SERVICE_URL=http://localhost:8000
+ML_SERVICE_AUTH_KEY=your_ml_service_auth_key_here
 ```
 
 > ⚠️ Never commit `.env` files to version control  
