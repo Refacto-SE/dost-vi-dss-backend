@@ -16,8 +16,11 @@ describe("UsersService", () => {
     },
     evaluation: {
       count: jest.fn(),
-      groupBy: jest.fn(),
     },
+    metaEvaluation: {
+      count: jest.fn(),
+    },
+    $queryRaw: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -37,12 +40,12 @@ describe("UsersService", () => {
       .mockResolvedValueOnce(3)
       .mockResolvedValueOnce(7);
 
-    prismaMock.evaluation.count.mockResolvedValue(15);
+    prismaMock.metaEvaluation.count.mockResolvedValue(15);
 
     const result = await service.getUsersSummary();
 
     expect(prismaMock.user.count).toHaveBeenCalledTimes(3);
-    expect(prismaMock.evaluation.count).toHaveBeenCalledTimes(1);
+    expect(prismaMock.metaEvaluation.count).toHaveBeenCalledTimes(1);
 
     expect(result).toEqual({
       total_users: 10,
@@ -60,6 +63,9 @@ describe("UsersService", () => {
         email: "admin@test.com",
         role: "ADMIN",
         status: "ACTIVE",
+        created_at: new Date("2024-01-01T10:00:00.000Z"),
+        office: "Head Office",
+        position: "Administrator",
       },
       {
         id: "2",
@@ -67,15 +73,18 @@ describe("UsersService", () => {
         email: "eval@test.com",
         role: "EVALUATOR",
         status: "ACTIVE",
+        created_at: new Date("2024-01-02T10:00:00.000Z"),
+        office: "Field Office",
+        position: "Evaluator",
       },
     ]);
 
     prismaMock.user.count.mockResolvedValue(2);
 
-    prismaMock.evaluation.groupBy.mockResolvedValue([
+    prismaMock.$queryRaw.mockResolvedValue([
       {
         evaluator_id: "2",
-        _count: { evaluator_id: 5 },
+        count: BigInt(5),
       },
     ]);
 
@@ -83,7 +92,7 @@ describe("UsersService", () => {
 
     expect(prismaMock.user.findMany).toHaveBeenCalled();
     expect(prismaMock.user.count).toHaveBeenCalled();
-    expect(prismaMock.evaluation.groupBy).toHaveBeenCalled();
+    expect(prismaMock.$queryRaw).toHaveBeenCalled();
 
     expect(result).toEqual({
       data: [
@@ -93,7 +102,10 @@ describe("UsersService", () => {
           email: "admin@test.com",
           role: "ADMIN",
           status: "ACTIVE",
+          office: "Head Office",
+          position: "Administrator",
           evaluation_count: 0,
+          created_at: "2024-01-01T10:00:00.000Z",
         },
         {
           id: "2",
@@ -101,7 +113,10 @@ describe("UsersService", () => {
           email: "eval@test.com",
           role: "EVALUATOR",
           status: "ACTIVE",
+          office: "Field Office",
+          position: "Evaluator",
           evaluation_count: 5,
+          created_at: "2024-01-02T10:00:00.000Z",
         },
       ],
       meta: {

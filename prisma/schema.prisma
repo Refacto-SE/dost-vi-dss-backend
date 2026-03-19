@@ -18,7 +18,7 @@ model Proponent {
   id             String @id @default(uuid()) @db.Uuid
   name           String
   address        String
-  email          String @unique
+  email          String
   contact_number String
 
   projects Project[]
@@ -245,8 +245,7 @@ enum Role {
 
 enum UserStatus {
   ACTIVE
-  INACTIVE
-  SUSPENDED
+  DEACTIVATED
 }
 
 enum ProjectStatus {

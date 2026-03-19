@@ -72,7 +72,9 @@ export class EvaluatedProjectQueryService {
    */
   async getEvaluatedProject(projectId: string): Promise<EvaluationResponseDto> {
     // Fetch project with proponent using repository
-    const project = await this.projectRepo.findById(projectId);
+    const project = await this.projectRepo.findById(projectId).catch(() => {
+      throw new NotFoundException(`Project ${projectId} not found`);
+    });
 
     if (!project) {
       throw new NotFoundException(`Project ${projectId} not found`);

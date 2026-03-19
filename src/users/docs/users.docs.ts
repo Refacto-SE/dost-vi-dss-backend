@@ -8,7 +8,7 @@ import {
   ChangePasswordResponseDto,
   ChangeProfileInfoResponseDto,
 } from "@/users/dto";
-import { UserWithEvaluationCountDto, UsersSummaryDto } from "@/users/dto";
+import { AllUsersDto, UsersSummaryDto } from "@/users/dto";
 
 /**
  * Swagger documentation for Users endpoints
@@ -83,7 +83,7 @@ export class UsersDocs {
       }),
 
       CommonDocs.paginatedResponse(
-        UserWithEvaluationCountDto,
+        AllUsersDto,
         "Users retrieved successfully",
         "/api/v1/users/all",
         "Paginated list of admin and evaluator users with evaluation count",
@@ -94,6 +94,9 @@ export class UsersDocs {
             email: "admin@test.com",
             role: "ADMIN",
             status: "ACTIVE",
+            created_at: "2026-03-03T09:38:04.037Z",
+            office: "DOST Regional Office",
+            position: "Senior Science Research Specialist",
             evaluation_count: 0,
           },
           {
@@ -102,6 +105,9 @@ export class UsersDocs {
             email: "eval@test.com",
             role: "EVALUATOR",
             status: "ACTIVE",
+            created_at: "2026-04-03T09:38:04.037Z",
+            office: "PSTO",
+            position: "Junior Evaluator",
             evaluation_count: 5,
           },
         ],

@@ -6,6 +6,12 @@ import { ProjectListDto } from "@/project-proposal/dto/project-list.dto";
 import { DeleteProjectProposalResponseDto } from "@/project-proposal/dto/delete-project-proposal-response.dto";
 import { ProjectSummaryResponseDto } from "@/project-proposal/dto/project-summary-response.dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
+import {
+  ExportOneProjectDto,
+  ExportRange,
+  StatusCountsDto,
+} from "@/project-proposal/dto";
+import { ExportAllProjectDto } from "@/project-proposal/dto";
 
 /**
  * Swagger documentation for Project Proposal endpoints
@@ -98,6 +104,24 @@ export class ProjectProposalDocs {
     );
   }
 
+  static getStatusCounts() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Get project status counts",
+        description:
+          'Get counts of projects by status. Returns an object with status as key and count as value, e.g.: {"INPROGRESS":5,"GRADUATED":0,"TERMINATED":1,"WITHDRAWN":0}',
+      }),
+      CommonDocs.standardResponse(
+        StatusCountsDto,
+        200,
+        "Project status counts retrieved successfully",
+        "/api/v1/projects/status-counts",
+        'Returns an object with project status counts, e.g.: {"INPROGRESS":5,"GRADUATED":0,"TERMINATED":1,"WITHDRAWN":0}',
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/status-counts"),
+    );
+  }
+
   /**
    * Documentation for DELETE /projects/:id
    * Delete a project proposal
@@ -155,6 +179,32 @@ export class ProjectProposalDocs {
         description:
           "Partially update project title, budget, sector, and proponent name",
       }),
+
+      ApiQuery({
+        name: "range",
+        required: false,
+        enum: ExportRange,
+        description:
+          "Predefined date range filter. Cannot be used together with startDate/endDate.",
+      }),
+
+      ApiQuery({
+        name: "startDate",
+        required: false,
+        type: String,
+        example: "2026-01-01",
+        description:
+          "Start date for custom range (ISO format). Must be used together with endDate.",
+      }),
+
+      ApiQuery({
+        name: "endDate",
+        required: false,
+        type: String,
+        example: "2026-03-01",
+        description:
+          "End date for custom range (ISO format). Must be used together with startDate.",
+      }),
       CommonDocs.standardResponse(
         ProjectSummaryResponseDto,
         200,
@@ -164,6 +214,104 @@ export class ProjectProposalDocs {
       ),
       CommonDocs.notFoundResponse("Project", "/api/v1/projects/:id/summary"),
       CommonDocs.unauthorizedResponse("/api/v1/projects/:id/summary"),
+    );
+  }
+
+  /**
+   * GET /projects/export
+   * Export all projects with optional date filters
+   */
+  static exportAllProjects() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Export all projects",
+        description:
+          "Export all projects with optional date filters. Supports predefined ranges (quarterly, semiannual, annual) or custom date range (startDate and endDate).",
+      }),
+      CommonDocs.standardResponse(
+        ExportAllProjectDto,
+        200,
+        "Projects exported successfully",
+        "/api/v1/projects/export",
+        "Returns a list of projects with full details ready for export",
+        [
+          {
+            project_title: "AI-Powered Inventory System",
+            company_name: "Tech Innovations Inc.",
+            sector: "Technology",
+            budget: "500000",
+            success_score: 78.5,
+            status_label: "Successful",
+            evaluated_at: "2026-02-04T07:52:46.902Z",
+            project_status: "Completed",
+          },
+        ],
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/export"),
+    );
+  }
+
+  /**
+   * GET /projects/export/:projectId
+   * Export single project by ID
+   */
+  static exportOneProject() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Export single project",
+        description:
+          "Export a single project by its ID. Returns complete project evaluation data including section scores, analysis summary, and recommendations. This endpoint is used for generating a full PDF export.",
+      }),
+      CommonDocs.standardResponse(
+        ExportOneProjectDto,
+        200,
+        "Project exported successfully",
+        "/api/v1/projects/export/:projectId",
+        "Returns the full project export data",
+        {
+          project_title: "Solar-Powered Community Water System",
+          company_name: "Green Energy Solutions Ltd.",
+          sector: "Renewable Energy",
+          budget: "1200000",
+          project_status: "INPROGRESS",
+          success_score: 78.5,
+          confidence_score: 85,
+          status_label: "Recommended for Approval",
+          evaluated_at: "2026-03-04T04:20:45.441Z",
+          analysis_summary: {
+            strengths: "Strong technical foundation with experienced team.",
+            areas_for_attention:
+              "Timeline may need adjustment for procurement phase.",
+            market_assessment: "Growing demand for renewable energy solutions.",
+          },
+          section_factors: [
+            {
+              factor_name: "Technical Viability",
+              score: 79.99,
+            },
+          ],
+          recommendations: [
+            {
+              category: "Technical",
+              title: "Strengthen Technical Viability Implementation",
+              description:
+                "Focus on strengthening key areas identified during evaluation.",
+              impact_level: "High Impact",
+              action_items: [
+                {
+                  description:
+                    "Strengthen monitoring and evaluation framework with clear KPIs",
+                },
+              ],
+            },
+          ],
+        },
+      ),
+      CommonDocs.notFoundResponse(
+        "Project",
+        "/api/v1/projects/export/:projectId",
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/projects/export/:projectId"),
     );
   }
 }

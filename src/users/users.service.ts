@@ -8,7 +8,7 @@ import * as bcrypt from "bcrypt";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
-import { UserWithEvaluationCountDto } from "@/users/dto";
+import { AllUsersDto } from "@/users/dto";
 import { Prisma } from "@/generated/prisma/client";
 import {
   PaginatedResponseDto,
@@ -216,7 +216,7 @@ export class UsersService {
         this.prisma.user.count(),
         this.prisma.user.count({ where: { role: "ADMIN" } }),
         this.prisma.user.count({ where: { role: "EVALUATOR" } }),
-        this.prisma.evaluation.count(),
+        this.prisma.metaEvaluation.count(),
       ]);
     return {
       total_users: totalUsers,
@@ -229,7 +229,7 @@ export class UsersService {
   async getAllUsers(
     pagination: PaginationParams,
     search?: string,
-  ): Promise<PaginatedResponseDto<UserWithEvaluationCountDto>> {
+  ): Promise<PaginatedResponseDto<AllUsersDto>> {
     const page = pagination.page ?? 1;
     const limit = pagination.limit ?? 5;
 
@@ -269,6 +269,9 @@ export class UsersService {
           email: true,
           role: true,
           status: true,
+          created_at: true,
+          office: true,
+          position: true,
         },
         orderBy: {
           created_at: "desc",
@@ -280,20 +283,32 @@ export class UsersService {
       }),
     ]);
 
-    const evaluationCounts = await this.prisma.evaluation.groupBy({
-      by: ["evaluator_id"],
-      _count: {
-        evaluator_id: true,
-      },
-    });
+    const evaluatorIds = users.map((user) => user.id);
+
+    const evaluationCounts =
+      evaluatorIds.length === 0
+        ? []
+        : await this.prisma.$queryRaw<
+            { evaluator_id: string; count: bigint }[]
+          >(
+            Prisma.sql`
+          SELECT e.evaluator_id, COUNT(DISTINCT me.id) AS count
+          FROM evaluation e
+          JOIN project_section ps ON e.project_section_id = ps.id
+          JOIN meta_evaluation me ON ps.project_id = me.project_id
+          WHERE e.evaluator_id IN (${Prisma.join(evaluatorIds)})
+          GROUP BY e.evaluator_id
+        `,
+          );
 
     const countMap = new Map(
-      evaluationCounts.map((e) => [e.evaluator_id, e._count.evaluator_id]),
+      evaluationCounts.map((e) => [e.evaluator_id, Number(e.count)]),
     );
 
     const data = users.map((user) => ({
       ...user,
       evaluation_count: countMap.get(user.id) ?? 0,
+      created_at: user.created_at.toISOString(),
     }));
 
     const pageCount = Math.ceil(total / limit);

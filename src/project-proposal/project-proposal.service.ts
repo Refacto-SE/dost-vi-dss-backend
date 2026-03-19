@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import {
   ProjectProposalResponseDto,
   UpdateProjectProposalDto,
@@ -7,6 +7,7 @@ import {
   ProjectListDto,
   ProjectSummaryResponseDto,
   UpdateProjectSummaryDto,
+  StatusCountsDto,
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { ProjectRepository } from "@/project-proposal/repositories";
@@ -20,6 +21,11 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
+import {
+  ExportQueryDto,
+  ExportAllProjectDto,
+  ExportOneProjectDto,
+} from "@/project-proposal/dto";
 
 /**
  * Orchestrator for project proposal operations.
@@ -72,6 +78,24 @@ export class ProjectProposalService {
       })),
       meta,
     };
+  }
+  /**
+   * Get status counts for all projects
+   * Returns an object with status as key and count as value, e.g.: {"INPROGRESS":5,"GRADUATED":0,"TERMINATED":1,"WITHDRAWN":0}
+   */
+  async getStatusCounts(): Promise<StatusCountsDto> {
+    const counts = await this.projectRepo.getStatusCounts();
+    const defaultCounts: StatusCountsDto = {
+      INPROGRESS: 0,
+      GRADUATED: 0,
+      TERMINATED: 0,
+      WITHDRAWN: 0,
+    };
+
+    return counts.reduce((acc, { status, _count }) => {
+      acc[status] = _count.status;
+      return acc;
+    }, defaultCounts);
   }
 
   /**
@@ -129,5 +153,80 @@ export class ProjectProposalService {
   async deleteProject(id: string): Promise<void> {
     await this.validator.validateProjectExists(id);
     return this.projectRepo.delete(id);
+  }
+
+  /**
+   * Export all projects with optional date filters
+   */
+  async exportAllProject(
+    filter?: ExportQueryDto,
+  ): Promise<ExportAllProjectDto[]> {
+    const projects = await this.projectRepo.exportAllProject(filter);
+
+    const transformProjects = projects.map((project) => {
+      const meta = project.meta_evaluation!;
+
+      return {
+        project_title: project.project_title,
+        company_name: project.proponent.name,
+        sector: project.sector,
+        budget: project.budget,
+        success_score: meta.overall_success_rate,
+        status_label: meta.status_label,
+        evaluated_at: meta.evaluated_at.toISOString(),
+        project_status: project.status,
+      };
+    });
+
+    return transformProjects;
+  }
+
+  /**
+   * Export single project by ID
+   */
+  async exportOneProject(projectId: string): Promise<ExportOneProjectDto> {
+    await this.validator.validateProjectExists(projectId);
+
+    const [project, sections, recommendations] = await Promise.all([
+      this.projectRepo.exportProjectBase(projectId),
+      this.projectRepo.exportProjectSections(projectId),
+      this.projectRepo.exportRecommendations(projectId),
+    ]);
+
+    if (!project?.meta_evaluation) {
+      throw new NotFoundException(
+        `Meta evaluation not found for project ${projectId}`,
+      );
+    }
+
+    const meta = project.meta_evaluation;
+
+    if (!meta.analysis_summary) {
+      throw new NotFoundException(
+        `Analysis summary not found for project ${projectId}`,
+      );
+    }
+
+    const analysisSummary = meta.analysis_summary;
+
+    return {
+      project_title: project.project_title,
+      company_name: project.proponent.name,
+      sector: project.sector,
+      budget: project.budget,
+      project_status: project.status,
+      success_score: meta.overall_success_rate,
+      confidence_score: meta.overall_confidence,
+      status_label: meta.status_label,
+      evaluated_at: meta.evaluated_at.toISOString(),
+      analysis_summary: analysisSummary,
+      section_factors: sections.flatMap((section) =>
+        section.evaluations.map((evaluation) => ({
+          factor_name: section.section.name,
+          score: evaluation.success_score,
+        })),
+      ),
+      recommendations,
+    };
   }
 }
