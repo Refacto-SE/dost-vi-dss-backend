@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
@@ -27,6 +28,10 @@ export class AuthService {
   async validateUser({ email, password }: AuthPayloadDto) {
     const user = await this.usersService.findOneByEmail(email);
     if (!user) throw new UnauthorizedException("Invalid credentials");
+
+    if (!user.isVerified) {
+      throw new UnauthorizedException("Please verify your email first");
+    }
 
     const isMatch = await bcrypt.compare(password, user.password_hash);
 
@@ -116,6 +121,14 @@ export class AuthService {
 
   async logout(userId: string) {
     await this.usersService.update(userId, { refresh_token: null });
+  }
+
+  async verifyEmail(token: string) {
+    if (!token?.trim()) {
+      throw new BadRequestException("Verification token is required");
+    }
+
+    return this.usersService.verifyEmailToken(token);
   }
 
   /**

@@ -14,10 +14,15 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
+import { generateToken, hashToken } from "@/users/utils/token";
+import { MailService } from "./mail/mail.service";
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
 
   private async createUserRecord(
     name: string,
@@ -66,14 +71,29 @@ export class UsersService {
     office: string,
     position: string,
   ) {
-    const user = await this.createUserRecord(
-      name,
-      email,
-      password,
-      role,
-      office,
-      position,
-    );
+    // ✅ Generate token
+    const rawToken = generateToken();
+    const hashedToken = hashToken(rawToken);
+
+    // ✅ Create user WITH verification fields
+    const user = await this.prisma.user.create({
+      data: {
+        name,
+        email,
+        password_hash: await bcrypt.hash(password, 10),
+        role,
+        status: UserStatus.ACTIVE,
+        office,
+        position,
+
+        isVerified: false,
+        verificationToken: hashedToken,
+        verificationTokenExpiresAt: new Date(Date.now() + 1000 * 60 * 60), // 1 hour
+      },
+    });
+
+    // ✅ Send email (VERY IMPORTANT: use raw token)
+    await this.mailService.sendVerificationEmail(email, rawToken);
 
     return {
       id: user.id,
@@ -83,6 +103,55 @@ export class UsersService {
       status: user.status,
       office: user.office,
       position: user.position,
+    };
+  }
+
+  async verifyEmailToken(token: string) {
+    const hashedToken = hashToken(token);
+
+    const user = (await this.prisma.user.findFirst({
+      where: { verificationToken: hashedToken },
+      select: {
+        id: true,
+        email: true,
+        isVerified: true,
+        verificationTokenExpiresAt: true,
+      },
+    })) as {
+      id: string;
+      email: string;
+      isVerified: boolean;
+      verificationTokenExpiresAt: Date | null;
+    } | null;
+
+    if (!user) {
+      throw new BadRequestException("Invalid token");
+    }
+
+    if (user.isVerified) {
+      return {
+        message: "Email already verified",
+      };
+    }
+
+    const tokenExpiresAt = user.verificationTokenExpiresAt;
+
+    if (!tokenExpiresAt || tokenExpiresAt.getTime() < Date.now()) {
+      throw new BadRequestException("Token expired");
+    }
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        isVerified: true,
+        verificationToken: null,
+        verificationTokenExpiresAt: null,
+      },
+    });
+
+    return {
+      message: "Email verified successfully",
+      email: user.email,
     };
   }
 

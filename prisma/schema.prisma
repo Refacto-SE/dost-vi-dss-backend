@@ -37,6 +37,9 @@ model User {
   position      String
   refresh_token String?
   created_at    DateTime   @default(now())
+  isVerified                      Boolean  @default(false)
+  verificationToken               String?
+  verificationTokenExpiresAt      DateTime?
 
   evaluations          Evaluation[]
   evaluation_feedbacks EvaluationFeedback[]
