@@ -126,7 +126,7 @@ export class UsersService {
       },
     });
 
-    await this.mailService.sendVerificationEmail(
+    await this.mailService.sendTemporaryPasswordEmail(
       email,
       temporaryPassword,
       passwordChangeDeadlineAt,

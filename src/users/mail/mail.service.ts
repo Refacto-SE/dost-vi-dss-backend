@@ -113,7 +113,7 @@ export class MailService {
     });
   }
 
-  async sendVerificationEmail(
+  async sendTemporaryPasswordEmail(
     email: string,
     password: string,
     passwordChangeDeadlineAt: Date,
@@ -142,7 +142,7 @@ export class MailService {
       "",
       `Password change deadline: ${formattedDeadline} (Asia/Manila)`,
       "",
-      "Important: If your password is not changed before this deadline, login will be blocked until an administrator resets your access.",
+      "Important: If your password is not changed before this deadline, login will be blocked. You will need to contact your administrator to request a new temporary password.",
       "",
       "After signing in, change your password immediately.",
       "",
@@ -173,7 +173,7 @@ export class MailService {
                   <tr>
                     <td style="padding:28px 28px 14px;font-family:Arial,sans-serif;color:#111827;">
                       <p style="margin:0 0 14px;font-size:18px;line-height:1.6;font-weight:700;">Welcome to the DOST VI Decision Support System.</p>
-                      <p style="margin:0 0 22px;font-size:15px;line-height:1.7;">An admin created your account. Click the Go to Login button below and use the temporary password below to login and set a new password before the deadline.</p>
+                      <p style="margin:0 0 22px;font-size:15px;line-height:1.7;">An admin created your account. Click the button below and use the temporary password below to login and set a new password before the deadline.</p>
                       <p style="margin:0 0 22px;font-size:15px;line-height:1.7;letter-spacing:0.2px;text-transform:uppercase;">Deadline: <span style="font-weight:700;">${formattedDeadline} (Asia/Manila)</span></p>
                       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 18px;">
                         <tr>
@@ -186,7 +186,7 @@ export class MailService {
                       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 18px;">
                         <tr>
                           <td style="background:#fff1f2;border:1px solid #fecdd3;border-left:4px solid #e11d48;border-radius:8px;padding:12px 14px;font-family:Arial,sans-serif;color:#881337;">
-                            <p style="margin:0;font-size:13px;line-height:1.6;">If you do not change your password before the deadline, login access will be blocked until an administrator resets your account.</p>
+                            <p style="margin:0;font-size:13px;line-height:1.6;">If you do not change your password before the deadline, login access will be blocked. Contact your administrator to request a new temporary password.</p>
                           </td>
                         </tr>
                       </table>
@@ -231,7 +231,6 @@ export class MailService {
         replyTo: senderEmail,
       });
 
-      console.log("Email sent:", info.messageId);
       return {
         messageId: info.messageId,
       };

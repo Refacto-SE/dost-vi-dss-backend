@@ -38,7 +38,7 @@ export class AuthService {
       user.password_change_deadline_at < new Date()
     ) {
       throw new UnauthorizedException(
-        "Your temporary password has expired. Please request a new setup email.",
+        "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
     }
 
