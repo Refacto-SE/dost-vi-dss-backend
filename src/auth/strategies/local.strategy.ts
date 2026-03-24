@@ -1,10 +1,6 @@
 import { Strategy } from "passport-local";
 import { PassportStrategy } from "@nestjs/passport";
-import {
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { AuthService } from "@/auth/auth.service";
 import { UserStatus } from "@/generated/prisma/enums";
 
@@ -23,7 +19,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
         await this.authService.logout(user.id);
       }
 
-      throw new ForbiddenException(
+      throw new UnauthorizedException(
         "Your account has been deactivated. Please contact admin.",
       );
     }
