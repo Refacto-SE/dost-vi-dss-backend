@@ -3,7 +3,6 @@ import {
   Controller,
   Get,
   Post,
-  Query,
   Req,
   Res,
   UseGuards,
@@ -58,13 +57,6 @@ export class AuthController {
     );
     this.authService.setRefreshTokenCookie(res, refresh_token);
     return { access_token };
-  }
-
-  @Public()
-  @Get("verify-email")
-  @ResponseMessage("Email verified successfully")
-  verifyEmail(@Query("token") token: string) {
-    return this.authService.verifyEmail(token);
   }
 
   @Public()

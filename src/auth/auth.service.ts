@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   UnauthorizedException,
@@ -29,13 +28,19 @@ export class AuthService {
     const user = await this.usersService.findOneByEmail(email);
     if (!user) throw new UnauthorizedException("Invalid credentials");
 
-    if (!user.isVerified) {
-      throw new UnauthorizedException("Please verify your email first");
-    }
-
     const isMatch = await bcrypt.compare(password, user.password_hash);
 
     if (!isMatch) throw new UnauthorizedException("Invalid credentials");
+
+    if (
+      user.password_must_change &&
+      user.password_change_deadline_at &&
+      user.password_change_deadline_at < new Date()
+    ) {
+      throw new UnauthorizedException(
+        "Your temporary password has expired. Please request a new setup email.",
+      );
+    }
 
     const { password_hash: _password_hash, ...result } = user;
     return result;
@@ -121,14 +126,6 @@ export class AuthService {
 
   async logout(userId: string) {
     await this.usersService.update(userId, { refresh_token: null });
-  }
-
-  async verifyEmail(token: string) {
-    if (!token?.trim()) {
-      throw new BadRequestException("Verification token is required");
-    }
-
-    return this.usersService.verifyEmailToken(token);
   }
 
   /**

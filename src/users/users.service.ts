@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
+import { randomInt } from "crypto";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
@@ -14,8 +15,8 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
-import { generateToken, hashToken } from "@/users/utils/token";
 import { MailService } from "./mail/mail.service";
+import { TEMP_PASSWORD_DEADLINE_HOURS } from "@/users/constants/temp-password-deaddline.constants";
 
 @Injectable()
 export class UsersService {
@@ -52,6 +53,37 @@ export class UsersService {
     });
   }
 
+  private generateTemporaryPassword(length: number = 12) {
+    const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const lowercase = "abcdefghijkmnopqrstuvwxyz";
+    const numbers = "23456789";
+    const symbols = "!@#$%^&*";
+    const allChars = `${uppercase}${lowercase}${numbers}${symbols}`;
+
+    const requiredChars = [
+      uppercase[randomInt(uppercase.length)],
+      lowercase[randomInt(lowercase.length)],
+      numbers[randomInt(numbers.length)],
+      symbols[randomInt(symbols.length)],
+    ];
+
+    const remaining = Array.from({ length: Math.max(length - 4, 0) }, () => {
+      return allChars[randomInt(allChars.length)];
+    });
+
+    const passwordChars = [...requiredChars, ...remaining];
+
+    for (let i = passwordChars.length - 1; i > 0; i -= 1) {
+      const j = randomInt(i + 1);
+      [passwordChars[i], passwordChars[j]] = [
+        passwordChars[j],
+        passwordChars[i],
+      ];
+    }
+
+    return passwordChars.join("");
+  }
+
   async createUser(
     name: string,
     email: string,
@@ -66,34 +98,39 @@ export class UsersService {
   async adminAddUser(
     name: string,
     email: string,
-    password: string,
     role: Role,
     office: string,
     position: string,
   ) {
-    // ✅ Generate token
-    const rawToken = generateToken();
-    const hashedToken = hashToken(rawToken);
+    const existingUser = await this.findOneByEmail(email);
+    if (existingUser) {
+      throw new ConflictException("Email already in use");
+    }
+    const temporaryPassword = this.generateTemporaryPassword();
+    const passwordChangeDeadlineAt = new Date(
+      Date.now() + TEMP_PASSWORD_DEADLINE_HOURS * 60 * 60 * 1000,
+    );
 
-    // ✅ Create user WITH verification fields
     const user = await this.prisma.user.create({
       data: {
         name,
         email,
-        password_hash: await bcrypt.hash(password, 10),
+        password_hash: await bcrypt.hash(temporaryPassword, 10),
+        password_must_change: true,
+        temporary_password_issued_at: new Date(),
+        password_change_deadline_at: passwordChangeDeadlineAt,
         role,
         status: UserStatus.ACTIVE,
         office,
         position,
-
-        isVerified: false,
-        verificationToken: hashedToken,
-        verificationTokenExpiresAt: new Date(Date.now() + 1000 * 60 * 60), // 1 hour
       },
     });
 
-    // ✅ Send email (VERY IMPORTANT: use raw token)
-    await this.mailService.sendVerificationEmail(email, rawToken);
+    await this.mailService.sendVerificationEmail(
+      email,
+      temporaryPassword,
+      passwordChangeDeadlineAt,
+    );
 
     return {
       id: user.id,
@@ -103,55 +140,6 @@ export class UsersService {
       status: user.status,
       office: user.office,
       position: user.position,
-    };
-  }
-
-  async verifyEmailToken(token: string) {
-    const hashedToken = hashToken(token);
-
-    const user = (await this.prisma.user.findFirst({
-      where: { verificationToken: hashedToken },
-      select: {
-        id: true,
-        email: true,
-        isVerified: true,
-        verificationTokenExpiresAt: true,
-      },
-    })) as {
-      id: string;
-      email: string;
-      isVerified: boolean;
-      verificationTokenExpiresAt: Date | null;
-    } | null;
-
-    if (!user) {
-      throw new BadRequestException("Invalid token");
-    }
-
-    if (user.isVerified) {
-      return {
-        message: "Email already verified",
-      };
-    }
-
-    const tokenExpiresAt = user.verificationTokenExpiresAt;
-
-    if (!tokenExpiresAt || tokenExpiresAt.getTime() < Date.now()) {
-      throw new BadRequestException("Token expired");
-    }
-
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: {
-        isVerified: true,
-        verificationToken: null,
-        verificationTokenExpiresAt: null,
-      },
-    });
-
-    return {
-      message: "Email verified successfully",
-      email: user.email,
     };
   }
 
@@ -176,6 +164,9 @@ export class UsersService {
       name: string;
       password_hash: string;
       refresh_token: string | null;
+      password_must_change: boolean;
+      password_change_deadline_at: Date | null;
+      temporary_password_issued_at: Date | null;
     }>,
   ) {
     const user = await this.prisma.user.findUnique({ where: { id } });
@@ -275,7 +266,12 @@ export class UsersService {
 
     await this.prisma.user.update({
       where: { id: userId },
-      data: { password_hash: hashedPassword },
+      data: {
+        password_hash: hashedPassword,
+        password_must_change: false,
+        password_change_deadline_at: null,
+        temporary_password_issued_at: null,
+      },
     });
   }
 

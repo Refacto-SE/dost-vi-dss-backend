@@ -18,7 +18,6 @@ describe("AuthService", () => {
             findOneById: jest.fn(),
             createUser: jest.fn(),
             update: jest.fn(),
-            verifyEmailToken: jest.fn(),
           },
         },
         JwtService,

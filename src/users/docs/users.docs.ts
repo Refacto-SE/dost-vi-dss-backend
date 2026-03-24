@@ -220,7 +220,7 @@ export class UsersDocs {
       ApiOperation({
         summary: "Add a new user (admin only)",
         description:
-          "Create a new user with a password and role specified by the admin",
+          "Create a new user with backend-generated temporary password and role specified by the admin",
       }),
       ApiBody({
         schema: {
@@ -228,7 +228,6 @@ export class UsersDocs {
           properties: {
             name: { type: "string", example: "Sean Ashton" },
             email: { type: "string", example: "sean@test.com" },
-            password: { type: "string", example: "password123" },
             role: {
               type: "string",
               enum: ["ADMIN", "EVALUATOR"],
@@ -237,7 +236,7 @@ export class UsersDocs {
             office: { type: "string", example: "IT Office" },
             position: { type: "string", example: "Senior Evaluator" },
           },
-          required: ["name", "email", "password", "role", "office", "position"],
+          required: ["name", "email", "role", "office", "position"],
         },
       }),
       CommonDocs.standardResponse(
@@ -254,6 +253,7 @@ export class UsersDocs {
           status: "ACTIVE",
           office: "IT Office",
           position: "Senior Evaluator",
+          temporary_password: "T9!mP2@xQ4#k",
         },
       ),
       CommonDocs.unauthorizedResponse(),

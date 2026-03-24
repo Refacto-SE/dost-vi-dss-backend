@@ -37,9 +37,9 @@ model User {
   position      String
   refresh_token String?
   created_at    DateTime   @default(now())
-  isVerified                      Boolean  @default(false)
-  verificationToken               String?
-  verificationTokenExpiresAt      DateTime?
+  password_must_change         Boolean   @default(false)
+  password_change_deadline_at  DateTime?
+  temporary_password_issued_at DateTime?
 
   evaluations          Evaluation[]
   evaluation_feedbacks EvaluationFeedback[]
