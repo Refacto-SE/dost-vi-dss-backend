@@ -1,15 +1,18 @@
 import { ExtractJwt, Strategy } from "passport-jwt";
 import { PassportStrategy } from "@nestjs/passport";
-import { Injectable } from "@nestjs/common";
+import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtPayload } from "@/auth/interfaces/jwt-payload.interface";
 import { UsersService } from "@/users/users.service";
+import { AuthService } from "@/auth/auth.service";
+import { UserStatus } from "@/generated/prisma/enums";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     private configService: ConfigService,
     private usersService: UsersService,
+    private authService: AuthService,
   ) {
     const jwtSecret = configService.get<string>("JWT_ACCESS_SECRET");
 
@@ -32,6 +35,15 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (!user) {
       return null;
+    }
+
+    if (user.status === UserStatus.DEACTIVATED) {
+      if (user.refresh_token != null) {
+        await this.authService.logout(user.id);
+      }
+      throw new UnauthorizedException(
+        "Your account has been deactivated. Please contact admin.",
+      );
     }
 
     // Return user without password hash
