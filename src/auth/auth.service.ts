@@ -7,7 +7,7 @@ import { UsersService } from "@/users/users.service";
 import { JwtService } from "@nestjs/jwt";
 import { AuthPayloadDto } from "@/auth/dto/auth.dto";
 import { User } from "@/generated/prisma/client";
-import { Role } from "@/generated/prisma/enums";
+import { Role, UserStatus } from "@/generated/prisma/enums";
 import * as bcrypt from "bcrypt";
 import { ConfigService } from "@nestjs/config";
 import { Response } from "express";
@@ -98,6 +98,12 @@ export class AuthService {
 
     if (!user || !user.refresh_token)
       throw new ForbiddenException("Access Denied");
+
+    if (user.status === UserStatus.DEACTIVATED) {
+      throw new ForbiddenException(
+        "Your account has been deactivated. Please contact admin.",
+      );
+    }
 
     const isMatch = await bcrypt.compare(refreshToken, user.refresh_token);
     if (!isMatch) throw new ForbiddenException("Access Denied");

@@ -347,9 +347,16 @@ export class UsersService {
       return user;
     }
 
+    const updateData: Prisma.UserUpdateInput = { status: updatedStatus };
+
+    // Only clear refresh token when deactivating
+    if (updatedStatus === UserStatus.DEACTIVATED) {
+      updateData.refresh_token = null;
+    }
+
     return this.prisma.user.update({
       where: { id: userId },
-      data: { status: updatedStatus },
+      data: updateData,
       select: {
         id: true,
         name: true,
