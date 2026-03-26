@@ -120,7 +120,7 @@ export class UsersService {
         temporary_password_issued_at: new Date(),
         password_change_deadline_at: passwordChangeDeadlineAt,
         role,
-        status: UserStatus.ACTIVE,
+        status: UserStatus.PENDING,
         office,
         position,
       },
@@ -264,14 +264,20 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
+    const updateData: Prisma.UserUpdateInput = {
+      password_hash: hashedPassword,
+      password_must_change: false,
+      password_change_deadline_at: null,
+      temporary_password_issued_at: null,
+    };
+
+    if (user.status === UserStatus.PENDING) {
+      updateData.status = UserStatus.ACTIVE;
+    }
+
     await this.prisma.user.update({
       where: { id: userId },
-      data: {
-        password_hash: hashedPassword,
-        password_must_change: false,
-        password_change_deadline_at: null,
-        temporary_password_issued_at: null,
-      },
+      data: updateData,
     });
   }
 

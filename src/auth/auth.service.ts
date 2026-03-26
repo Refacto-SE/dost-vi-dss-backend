@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { JwtService } from "@nestjs/jwt";
 import { AuthPayloadDto } from "@/auth/dto/auth.dto";
@@ -24,6 +20,10 @@ export class AuthService {
     private configService: ConfigService,
   ) {}
 
+  async updateUserStatus(userId: string, status: UserStatus) {
+    await this.usersService.updateUserStatus(userId, status);
+  }
+
   async validateUser({ email, password }: AuthPayloadDto) {
     const user = await this.usersService.findOneByEmail(email);
     if (!user) throw new UnauthorizedException("Invalid credentials");
@@ -32,11 +32,18 @@ export class AuthService {
 
     if (!isMatch) throw new UnauthorizedException("Invalid credentials");
 
+    if (user.status === UserStatus.EXPIRED) {
+      throw new UnauthorizedException(
+        "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
+      );
+    }
+
     if (
       user.password_must_change &&
       user.password_change_deadline_at &&
       user.password_change_deadline_at < new Date()
     ) {
+      await this.updateUserStatus(user.id, UserStatus.EXPIRED);
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
@@ -107,16 +114,35 @@ export class AuthService {
     const user = await this.usersService.findOneById(userId);
 
     if (!user || !user.refresh_token)
-      throw new ForbiddenException("Access Denied");
+      throw new UnauthorizedException("Access Denied");
+
+    if (user.status === UserStatus.EXPIRED) {
+      await this.logout(user.id);
+      throw new UnauthorizedException(
+        "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
+      );
+    }
+
+    if (
+      user.password_must_change &&
+      user.password_change_deadline_at &&
+      user.password_change_deadline_at < new Date()
+    ) {
+      await this.updateUserStatus(user.id, UserStatus.EXPIRED);
+      await this.logout(user.id);
+      throw new UnauthorizedException(
+        "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
+      );
+    }
 
     if (user.status === UserStatus.DEACTIVATED) {
-      throw new ForbiddenException(
+      throw new UnauthorizedException(
         "Your account has been deactivated. Please contact admin.",
       );
     }
 
     const isMatch = await bcrypt.compare(refreshToken, user.refresh_token);
-    if (!isMatch) throw new ForbiddenException("Access Denied");
+    if (!isMatch) throw new UnauthorizedException("Access Denied");
 
     const { password_hash: _password_hash, ...userWithoutPassword } = user;
     const tokens = await this.getTokens(userWithoutPassword);
