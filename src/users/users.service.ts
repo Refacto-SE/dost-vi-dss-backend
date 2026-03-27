@@ -131,6 +131,7 @@ export class UsersService {
       email,
       temporaryPassword,
       passwordChangeDeadlineAt,
+      false,
     );
 
     return {

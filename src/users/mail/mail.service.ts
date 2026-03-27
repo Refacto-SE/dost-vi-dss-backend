@@ -117,6 +117,7 @@ export class MailService {
     email: string,
     password: string,
     passwordChangeDeadlineAt: Date,
+    isResend: boolean,
   ) {
     const frontendUrl = this.configService.get<string>("CORS_ORIGIN");
     const senderEmail = this.configService.getOrThrow<string>("USER_EMAIL");
@@ -136,6 +137,7 @@ export class MailService {
       "Welcome to DOST VI DSS,",
       "",
       `Temporary password: ${password}`,
+      "This temporary password expires in 3 days.",
       "",
       "Login here:",
       url,
@@ -151,72 +153,110 @@ export class MailService {
     const html = `
       <!doctype html>
       <html lang="en">
-        <head>
-          <meta charset="UTF-8" />
-          <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-          <title>Your account is ready</title>
-        </head>
-        <body style="margin:0;padding:0;background-color:#f3f6fb;">
-          <div style="display:none;max-height:0;overflow:hidden;opacity:0;">
-            Your DOST VI DSS account is ready. Login and update your password before the deadline.
+      <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Your account is ready</title>
+      </head>
+
+      <body style="margin:0;padding:0;background:#f1f5f9;font-family:Arial,sans-serif;">
+        <div style="padding:32px 16px;">
+          <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;border:1px solid #e5e7eb;overflow:hidden;">
+
+            <!-- Header -->
+            <div style="background:#2563eb;padding:28px 32px 24px;">
+              <span style="font-size:13px;font-weight:600;color:#e0e7ff;">DOST VI · DSS</span>
+
+              <h1 style="margin:10px 0 6px;font-size:22px;font-weight:600;color:#ffffff;">
+                Your account is ready
+              </h1>
+
+              <p style="margin:0;font-size:13px;color:#c7d2fe;">
+                Department of Science and Technology Region VI Decision Support System
+              </p>
+            </div>
+
+            <!-- Body -->
+            <div style="padding:28px 32px;">
+
+              <p style="margin:0 0 12px;font-size:15px;font-weight:600;color:#111827;">
+                Welcome to DOST VI DSS.
+              </p>
+
+              <p style="margin:0 0 20px;font-size:14px;color:#4b5563;line-height:1.7;">
+                ${
+                  isResend
+                    ? "An administrator resent your password. Use the temporary password below to sign in, then update your password before the deadline."
+                    : "An administrator created your account. Use the temporary password below to sign in, then update your password before the deadline."
+                }
+              </p>
+
+              <p style="margin:0 0 16px;font-size:13px;color:#9a3412;font-weight:600;line-height:1.6;">
+                This temporary password expires in 3 days.
+              </p>
+
+              <!-- Deadline -->
+              <div style="margin-bottom:18px;padding:12px 14px;background:#fff7ed;border-radius:10px;">
+                <span style="font-size:12px;font-weight:600;color:#9a3412;display:inline-block;vertical-align:middle;">
+                  Deadline:
+                </span>
+                <span style="display:block;font-size:13px;color:#c2410c;margin-top:4px;">
+                  ${formattedDeadline} (Asia/Manila)
+                </span>
+              </div>
+
+              <!-- Password -->
+              <div style="margin-bottom:22px;">
+                <p style="margin:0 0 8px;font-size:11px;font-weight:600;color:#6b7280;letter-spacing:0.6px;">
+                  TEMPORARY PASSWORD
+                </p>
+
+                <div style="padding:16px;background:#f3f4f6;border-radius:10px;text-align:center;">
+                  <code style="font-family:monospace;font-size:16px;font-weight:700;color:#111827;letter-spacing:1px;word-break:break-all;">
+                    ${password}
+                  </code>
+                </div>
+              </div>
+
+              <!-- Security Warning -->
+              <div style="margin-bottom:20px;padding:14px 16px;background:#fef2f2;border-left:4px solid #dc2626;border-radius:10px;">
+                <div style="display:flex;align-items:flex-start;gap:8px;">
+                  <p style="margin:0;font-size:14px;font-weight:700;color:#b91c1c;line-height:1.5;">
+                    You must change your password immediately after your first sign-in.
+                  </p>
+                </div>
+              </div>
+
+              <!-- CTA -->
+              <a href="${url}" 
+                style="display:block;text-align:center;padding:14px;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;border-radius:10px;">
+                Go to Login →
+              </a>
+
+            </div>
+
+            <!-- Divider -->
+            <div style="height:1px;background:#e5e7eb;"></div>
+
+            <!-- Footer -->
+            <div style="padding:18px 32px;background:#f9fafb;">
+
+              <p style="margin:0 0 10px;font-size:13px;color:#111827;font-weight:600;">
+                Missing the deadline will block access. Contact your administrator to request a new temporary password.
+              </p>
+
+              <p style="margin:0;font-size:12px;color:#6b7280;">
+                If you did not expect this email, you can safely ignore it.
+              </p>
+
+              <p style="margin-top:14px;font-size:11px;color:#9ca3af;">
+                DOST VI DSS · Automated notification · Do not reply
+              </p>
+            </div>
+
           </div>
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#f3f6fb;padding:24px 12px;">
-            <tr>
-              <td align="center">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:#ffffff;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
-                  <tr>
-                    <td style="background:#1d4ed8;padding:22px 28px;color:#ffffff;font-family:Arial,sans-serif;">
-                      <p style="margin:0;font-size:12px;letter-spacing:0.8px;text-transform:uppercase;opacity:0.9;">DOST VI DSS</p>
-                      <h1 style="margin:8px 0 0;font-size:24px;line-height:1.2;">Your Account Is Ready</h1>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding:28px 28px 14px;font-family:Arial,sans-serif;color:#111827;">
-                      <p style="margin:0 0 14px;font-size:18px;line-height:1.6;font-weight:700;">Welcome to the DOST VI Decision Support System.</p>
-                      <p style="margin:0 0 22px;font-size:15px;line-height:1.7;">An admin created your account. Click the button below and use the temporary password below to login and set a new password before the deadline.</p>
-                      <p style="margin:0 0 22px;font-size:15px;line-height:1.7;letter-spacing:0.2px;text-transform:uppercase;">Deadline: <span style="font-weight:700;">${formattedDeadline} (Asia/Manila)</span></p>
-                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 18px;">
-                        <tr>
-                          <td style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:12px 14px;font-family:Arial,sans-serif;color:#1e3a8a;">
-                            <p style="margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:0.2px;text-transform:uppercase;">Temporary Password</p>
-                            <p style="margin:0;font-size:16px;font-weight:700;line-height:1.4;word-break:break-all;">${password}</p>
-                          </td>
-                        </tr>
-                      </table>
-                      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 18px;">
-                        <tr>
-                          <td style="background:#fff1f2;border:1px solid #fecdd3;border-left:4px solid #e11d48;border-radius:8px;padding:12px 14px;font-family:Arial,sans-serif;color:#881337;">
-                            <p style="margin:0;font-size:13px;line-height:1.6;">If you do not change your password before the deadline, login access will be blocked. Contact your administrator to request a new temporary password.</p>
-                          </td>
-                        </tr>
-                      </table>
-                      <table role="presentation" cellspacing="0" cellpadding="0" align="center" style="margin:0 auto 6px;">
-                        <tr>
-                          <td>
-                            <a href="${url}" style="display:inline-block;background:#2563eb;color:#ffffff;text-decoration:none;font-size:14px;font-weight:700;padding:12px 22px;border-radius:8px;">Go to Login</a>
-                          </td>
-                        </tr>
-                      </table>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="padding:0 28px 28px;font-family:Arial,sans-serif;color:#6b7280;">
-                      <p style="margin:0 0 8px;font-size:12px;line-height:1.6;font-weight:700">For security, change your temporary password right after your first sign-in.</p>
-                      <p style="margin:0;font-size:12px;line-height:1.6;">If you did not request this email, you can safely ignore this message.</p>
-                    </td>
-                  </tr>
-                  <tr>
-                    <td style="background:#f8fafc;border-top:1px solid #e5e7eb;padding:16px 28px;font-family:Arial,sans-serif;color:#475569;">
-                      <p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:#1e3a8a;">DOST VI DSS</p>
-                      <p style="margin:0 0 4px;font-size:12px;line-height:1.6;">Department of Science and Technology Region VI Decision Support System</p>
-                      <p style="margin:0;font-size:11px;line-height:1.6;color:#64748b;">Automated security notification. Please do not reply directly to this email.</p>
-                    </td>
-                  </tr>
-                </table>
-              </td>
-            </tr>
-          </table>
-        </body>
+        </div>
+      </body>
       </html>
     `;
 
