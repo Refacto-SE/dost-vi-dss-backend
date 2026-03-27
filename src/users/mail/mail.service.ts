@@ -1,38 +1,15 @@
 // mail.service.ts
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-
-type SendMailInput = {
-  from: string;
-  to: string;
-  subject: string;
-  text: string;
-  html: string;
-  replyTo: string;
-};
-
-type SendMailInfo = {
-  messageId: string;
-};
-
-type TransporterLike = {
-  sendMail(mail: SendMailInput): Promise<SendMailInfo>;
-};
-
-type NodemailerLike = {
-  createTransport(options: {
-    service: string;
-    auth: {
-      user?: string;
-      pass?: string;
-    };
-  }): TransporterLike;
-};
+import type {
+  NodemailerLike,
+  NodemailerModuleShape,
+  TransporterLike,
+} from "@/users/dto/mail.dto";
 
 async function getNodemailer() {
-  const nodemailerModule = (await import("nodemailer")) as {
-    default?: unknown;
-  };
+  const nodemailerModule =
+    (await import("nodemailer")) as NodemailerModuleShape;
 
   return (nodemailerModule.default ?? nodemailerModule) as NodemailerLike;
 }
