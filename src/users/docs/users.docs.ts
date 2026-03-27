@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiBody, ApiQuery } from "@nestjs/swagger";
+import { ApiOperation, ApiBody, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { UserProfileDto } from "@/auth/dto/auth-response.dto";
 import {
@@ -330,6 +330,77 @@ export class UsersDocs {
       CommonDocs.unauthorizedResponse(),
       CommonDocs.forbiddenResponse("requires ADMIN role"),
       CommonDocs.notFoundResponse("User not found", "/{userId}/delete"),
+    );
+  }
+
+  /**
+   * PATCH /users/:userId/resend-temp-password
+   * Resend temporary password for expired users
+   */
+  static resendTempPassword(): MethodDecorator {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Resend temporary password (admin only)",
+        description:
+          "Resends a new temporary password to an EXPIRED user, resets their status to PENDING, and starts a new password change deadline.",
+      }),
+      ApiResponse({
+        status: 200,
+        description: "Temporary password resent successfully",
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: {
+              type: "string",
+              example: "Temporary password resent successfully",
+            },
+            timestamp: {
+              type: "string",
+              format: "date-time",
+              example: "2026-01-30T10:00:00.000Z",
+            },
+            path: {
+              type: "string",
+              example: "/api/v1/users/{userId}/resend-temp-password",
+            },
+            correlationId: {
+              type: "string",
+              format: "uuid",
+              example: "550e8400-e29b-41d4-a716-446655440000",
+            },
+            data: { type: "null", example: null },
+          },
+          example: {
+            success: true,
+            statusCode: 200,
+            message: "Temporary password resent successfully",
+            timestamp: "2026-01-30T10:00:00.000Z",
+            path: "/api/v1/users/660e8400-e29b-41d4-a716-446655440003/resend-temp-password",
+            correlationId: "550e8400-e29b-41d4-a716-446655440000",
+            data: null,
+          },
+        },
+      }),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse(
+        "requires ADMIN role",
+        "/api/v1/users/{userId}/resend-temp-password",
+      ),
+      CommonDocs.notFoundResponse(
+        "User",
+        "/api/v1/users/{userId}/resend-temp-password",
+      ),
+      CommonDocs.badRequestResponse(
+        "User is not eligible for temporary password resend",
+        "/api/v1/users/{userId}/resend-temp-password",
+      ),
+      CommonDocs.errorResponse(
+        500,
+        "Failed to send temporary password email. Account remains expired.",
+        "/api/v1/users/{userId}/resend-temp-password",
+      ),
     );
   }
 }

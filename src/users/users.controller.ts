@@ -120,6 +120,7 @@ export class UsersController {
 
   @Roles("ADMIN")
   @Patch(":userId/resend-temp-password")
+  @UsersDocs.resendTempPassword()
   @ResponseMessage("Temporary password resent successfully")
   resendTempPassword(@Param("userId") userId: string) {
     return this.usersService.resendTempPassword(userId);
