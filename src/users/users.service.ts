@@ -4,6 +4,7 @@ import {
   BadRequestException,
   UnauthorizedException,
   InternalServerErrorException,
+  Logger,
 } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
 import { randomInt } from "crypto";
@@ -18,13 +19,39 @@ import {
 } from "@/common/dto/pagination.dto";
 import { MailService } from "@/users/mail/mail.service";
 import { TEMP_PASSWORD_DEADLINE_HOURS } from "@/users/constants/temp-password-deaddline.constants";
+import { Cron, CronExpression } from "@nestjs/schedule";
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly mailService: MailService,
   ) {}
+
+  @Cron(CronExpression.EVERY_5_MINUTES)
+  async expireOverduePendingUsers() {
+    const result = await this.prisma.user.updateMany({
+      where: {
+        status: UserStatus.PENDING,
+        password_must_change: true,
+        password_change_deadline_at: {
+          lt: new Date(),
+        },
+      },
+      data: {
+        status: UserStatus.EXPIRED,
+        refresh_token: null,
+      },
+    });
+
+    if (result.count > 0) {
+      this.logger.log(
+        `Auto-expired ${result.count} pending user account(s) with overdue temporary passwords.`,
+      );
+    }
+  }
 
   private async createUserRecord(
     name: string,

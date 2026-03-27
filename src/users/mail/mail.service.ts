@@ -132,8 +132,8 @@ export class MailService {
               <p style="margin:0 0 20px;font-size:14px;color:#4b5563;line-height:1.7;">
                 ${
                   isResend
-                    ? "An administrator resent your password. Use the temporary password below to sign in, then update your password before the deadline."
-                    : "An administrator created your account. Use the temporary password below to sign in, then update your password before the deadline."
+                    ? "An administrator resent your temporary password. Use it to sign in, then change your password before the deadline."
+                    : "An administrator created your account. Use the temporary password below to sign in, then change your password before the deadline."
                 }
               </p>
 
