@@ -14,18 +14,6 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
     const user = await this.authService.validateUser({ email, password });
     if (!user) throw new UnauthorizedException();
 
-    if (
-      user.password_must_change &&
-      user.password_change_deadline_at &&
-      user.password_change_deadline_at < new Date()
-    ) {
-      await this.authService.updateUserStatus(user.id, UserStatus.EXPIRED);
-      await this.authService.logout(user.id);
-      throw new UnauthorizedException(
-        "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
-      );
-    }
-
     if (user.status === UserStatus.DEACTIVATED) {
       if (user.refresh_token) {
         await this.authService.logout(user.id);

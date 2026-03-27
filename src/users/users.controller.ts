@@ -117,4 +117,11 @@ export class UsersController {
 
     return this.usersService.removeUser(userId);
   }
+
+  @Roles("ADMIN")
+  @Patch(":userId/resend-temp-password")
+  @ResponseMessage("Temporary password resent successfully")
+  resendTempPassword(@Param("userId") userId: string) {
+    return this.usersService.resendTempPassword(userId);
+  }
 }
