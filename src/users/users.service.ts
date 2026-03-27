@@ -16,7 +16,7 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
-import { MailService } from "./mail/mail.service";
+import { MailService } from "@/users/mail/mail.service";
 import { TEMP_PASSWORD_DEADLINE_HOURS } from "@/users/constants/temp-password-deaddline.constants";
 
 @Injectable()
