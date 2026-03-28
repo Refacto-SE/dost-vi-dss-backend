@@ -32,7 +32,7 @@ describe("UsersService", () => {
         {
           provide: MailService,
           useValue: {
-            sendVerificationEmail: jest.fn(),
+            sendTemporaryPasswordEmail: jest.fn(),
           },
         },
       ],

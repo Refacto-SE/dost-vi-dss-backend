@@ -24,8 +24,10 @@ export class MailService {
 
   private async createTransporter() {
     const nodemailer = await getNodemailer();
-    const emailUser = this.configService.get<string>("USER_EMAIL");
-    const emailPass = this.configService.get<string>("GOOGLE_APP_PASSWORD");
+    const emailUser = this.configService.getOrThrow<string>("USER_EMAIL");
+    const emailPass = this.configService.getOrThrow<string>(
+      "GOOGLE_APP_PASSWORD",
+    );
 
     return nodemailer.createTransport({
       service: "gmail",
@@ -42,7 +44,7 @@ export class MailService {
     passwordChangeDeadlineAt: Date,
     isResend: boolean,
   ) {
-    const frontendUrl = this.configService.get<string>("CORS_ORIGIN");
+    const frontendUrl = this.configService.getOrThrow<string>("CORS_ORIGIN");
     const senderEmail = this.configService.getOrThrow<string>("USER_EMAIL");
 
     const url = `${frontendUrl}/login`;

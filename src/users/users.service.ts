@@ -18,7 +18,7 @@ import {
   PaginationParams,
 } from "@/common/dto/pagination.dto";
 import { MailService } from "@/users/mail/mail.service";
-import { TEMP_PASSWORD_DEADLINE_HOURS } from "@/users/constants/temp-password-deaddline.constants";
+import { TEMP_PASSWORD_DEADLINE_HOURS } from "@/users/constants/temp-password-deadline.constants";
 import { Cron, CronExpression } from "@nestjs/schedule";
 
 @Injectable()
@@ -154,12 +154,34 @@ export class UsersService {
       },
     });
 
-    await this.mailService.sendTemporaryPasswordEmail(
-      email,
-      temporaryPassword,
-      passwordChangeDeadlineAt,
-      false,
-    );
+    try {
+      await this.mailService.sendTemporaryPasswordEmail(
+        email,
+        temporaryPassword,
+        passwordChangeDeadlineAt,
+        false,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send temporary password email for ${email}; rolling back user creation.`,
+        error instanceof Error ? error.stack : undefined,
+      );
+
+      try {
+        await this.prisma.user.delete({
+          where: { id: user.id },
+        });
+      } catch (rollbackError) {
+        this.logger.error(
+          `Rollback failed for user ${user.id} after email delivery failure.`,
+          rollbackError instanceof Error ? rollbackError.stack : undefined,
+        );
+      }
+
+      throw new InternalServerErrorException(
+        "Failed to send temporary password email. User creation has been rolled back.",
+      );
+    }
 
     return {
       id: user.id,
@@ -528,6 +550,7 @@ export class UsersService {
       password_must_change: user.password_must_change,
       temporary_password_issued_at: user.temporary_password_issued_at,
       password_change_deadline_at: user.password_change_deadline_at,
+      refresh_token: user.refresh_token,
       status: user.status,
     };
 
@@ -538,6 +561,7 @@ export class UsersService {
         password_must_change: true,
         temporary_password_issued_at: issuedAt,
         password_change_deadline_at: passwordChangeDeadlineAt,
+        refresh_token: null,
         status: UserStatus.PENDING,
       },
     });
