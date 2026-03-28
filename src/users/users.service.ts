@@ -3,8 +3,11 @@ import {
   Injectable,
   BadRequestException,
   UnauthorizedException,
+  InternalServerErrorException,
+  Logger,
 } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
+import { randomInt } from "crypto";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import { PrismaService } from "@/prisma/prisma.service";
 import { NotFoundException } from "@nestjs/common";
@@ -14,10 +17,41 @@ import {
   PaginatedResponseDto,
   PaginationParams,
 } from "@/common/dto/pagination.dto";
+import { MailService } from "@/users/mail/mail.service";
+import { TEMP_PASSWORD_DEADLINE_HOURS } from "@/users/constants/temp-password-deadline.constants";
+import { Cron, CronExpression } from "@nestjs/schedule";
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  private readonly logger = new Logger(UsersService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly mailService: MailService,
+  ) {}
+
+  @Cron(CronExpression.EVERY_5_MINUTES)
+  async expireOverduePendingUsers() {
+    const result = await this.prisma.user.updateMany({
+      where: {
+        status: UserStatus.PENDING,
+        password_must_change: true,
+        password_change_deadline_at: {
+          lt: new Date(),
+        },
+      },
+      data: {
+        status: UserStatus.EXPIRED,
+        refresh_token: null,
+      },
+    });
+
+    if (result.count > 0) {
+      this.logger.log(
+        `Auto-expired ${result.count} pending user account(s) with overdue temporary passwords.`,
+      );
+    }
+  }
 
   private async createUserRecord(
     name: string,
@@ -47,6 +81,37 @@ export class UsersService {
     });
   }
 
+  private generateTemporaryPassword(length: number = 12) {
+    const uppercase = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const lowercase = "abcdefghijkmnopqrstuvwxyz";
+    const numbers = "23456789";
+    const symbols = "!@#$%^&*";
+    const allChars = `${uppercase}${lowercase}${numbers}${symbols}`;
+
+    const requiredChars = [
+      uppercase[randomInt(uppercase.length)],
+      lowercase[randomInt(lowercase.length)],
+      numbers[randomInt(numbers.length)],
+      symbols[randomInt(symbols.length)],
+    ];
+
+    const remaining = Array.from({ length: Math.max(length - 4, 0) }, () => {
+      return allChars[randomInt(allChars.length)];
+    });
+
+    const passwordChars = [...requiredChars, ...remaining];
+
+    for (let i = passwordChars.length - 1; i > 0; i -= 1) {
+      const j = randomInt(i + 1);
+      [passwordChars[i], passwordChars[j]] = [
+        passwordChars[j],
+        passwordChars[i],
+      ];
+    }
+
+    return passwordChars.join("");
+  }
+
   async createUser(
     name: string,
     email: string,
@@ -61,19 +126,62 @@ export class UsersService {
   async adminAddUser(
     name: string,
     email: string,
-    password: string,
     role: Role,
     office: string,
     position: string,
   ) {
-    const user = await this.createUserRecord(
-      name,
-      email,
-      password,
-      role,
-      office,
-      position,
+    const existingUser = await this.findOneByEmail(email);
+    if (existingUser) {
+      throw new ConflictException("Email already in use");
+    }
+    const temporaryPassword = this.generateTemporaryPassword();
+    const passwordChangeDeadlineAt = new Date(
+      Date.now() + TEMP_PASSWORD_DEADLINE_HOURS * 60 * 60 * 1000,
     );
+
+    const user = await this.prisma.user.create({
+      data: {
+        name,
+        email,
+        password_hash: await bcrypt.hash(temporaryPassword, 10),
+        password_must_change: true,
+        temporary_password_issued_at: new Date(),
+        password_change_deadline_at: passwordChangeDeadlineAt,
+        role,
+        status: UserStatus.PENDING,
+        office,
+        position,
+      },
+    });
+
+    try {
+      await this.mailService.sendTemporaryPasswordEmail(
+        email,
+        temporaryPassword,
+        passwordChangeDeadlineAt,
+        false,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send temporary password email for ${email}; rolling back user creation.`,
+        error instanceof Error ? error.stack : undefined,
+      );
+
+      try {
+        await this.prisma.user.delete({
+          where: { id: user.id },
+        });
+      } catch (rollbackError) {
+        this.logger.error(
+          `Rollback failed for user ${user.id} after email delivery failure.`,
+          rollbackError instanceof Error ? rollbackError.stack : undefined,
+        );
+      }
+
+      throw new InternalServerErrorException(
+        "Failed to send temporary password email. User creation has been rolled back.",
+      );
+    }
 
     return {
       id: user.id,
@@ -107,6 +215,9 @@ export class UsersService {
       name: string;
       password_hash: string;
       refresh_token: string | null;
+      password_must_change: boolean;
+      password_change_deadline_at: Date | null;
+      temporary_password_issued_at: Date | null;
     }>,
   ) {
     const user = await this.prisma.user.findUnique({ where: { id } });
@@ -204,9 +315,20 @@ export class UsersService {
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
 
+    const updateData: Prisma.UserUpdateInput = {
+      password_hash: hashedPassword,
+      password_must_change: false,
+      password_change_deadline_at: null,
+      temporary_password_issued_at: null,
+    };
+
+    if (user.status === UserStatus.PENDING) {
+      updateData.status = UserStatus.ACTIVE;
+    }
+
     await this.prisma.user.update({
       where: { id: userId },
-      data: { password_hash: hashedPassword },
+      data: updateData,
     });
   }
 
@@ -386,5 +508,82 @@ export class UsersService {
         status: true,
       },
     });
+  }
+
+  async resendTempPassword(userId: string) {
+    let user = await this.prisma.user.findUnique({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    const now = new Date();
+    const isPendingButAlreadyExpired =
+      user.status === UserStatus.PENDING &&
+      user.password_must_change &&
+      user.password_change_deadline_at != null &&
+      user.password_change_deadline_at < now;
+
+    if (isPendingButAlreadyExpired) {
+      user = await this.prisma.user.update({
+        where: { id: userId },
+        data: { status: UserStatus.EXPIRED },
+      });
+    }
+
+    if (user.status !== UserStatus.EXPIRED) {
+      throw new BadRequestException(
+        "User is not eligible for temporary password resend",
+      );
+    }
+    const temporaryPassword = this.generateTemporaryPassword();
+    const passwordHash = await bcrypt.hash(temporaryPassword, 10);
+    const issuedAt = new Date();
+    const passwordChangeDeadlineAt = new Date(
+      Date.now() + TEMP_PASSWORD_DEADLINE_HOURS * 60 * 60 * 1000,
+    );
+
+    const previousState = {
+      password_hash: user.password_hash,
+      password_must_change: user.password_must_change,
+      temporary_password_issued_at: user.temporary_password_issued_at,
+      password_change_deadline_at: user.password_change_deadline_at,
+      refresh_token: user.refresh_token,
+      status: user.status,
+    };
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        password_hash: passwordHash,
+        password_must_change: true,
+        temporary_password_issued_at: issuedAt,
+        password_change_deadline_at: passwordChangeDeadlineAt,
+        refresh_token: null,
+        status: UserStatus.PENDING,
+      },
+    });
+
+    try {
+      await this.mailService.sendTemporaryPasswordEmail(
+        user.email,
+        temporaryPassword,
+        passwordChangeDeadlineAt,
+        true,
+      );
+    } catch (error) {
+      // Compensating rollback to keep account EXPIRED when email fails
+      console.error("Failed to send temporary password email:", error);
+      await this.prisma.user.update({
+        where: { id: userId },
+        data: previousState,
+      });
+
+      throw new InternalServerErrorException(
+        "Failed to send temporary password email. Account remains expired.",
+      );
+    }
   }
 }

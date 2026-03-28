@@ -3,23 +3,23 @@ import { AuthService } from "@/auth/auth.service";
 import { UsersService } from "@/users/users.service";
 import { JwtService } from "@nestjs/jwt";
 import { ConfigService } from "@nestjs/config";
-import { PrismaService } from "@/prisma/prisma.service";
 
 describe("AuthService", () => {
   let service: AuthService;
-  const prismaMock = {
-    user: {
-      findUnique: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-    },
-  };
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
-        UsersService,
+        {
+          provide: UsersService,
+          useValue: {
+            findOneByEmail: jest.fn(),
+            findOneById: jest.fn(),
+            createUser: jest.fn(),
+            update: jest.fn(),
+          },
+        },
         JwtService,
         {
           provide: ConfigService,
@@ -29,9 +29,13 @@ describe("AuthService", () => {
               if (key === "JWT_REFRESH_SECRET") return "test-refresh-secret";
               return null;
             }),
+            getOrThrow: jest.fn((key: string) => {
+              if (key === "JWT_ACCESS_SECRET") return "test-access-secret";
+              if (key === "JWT_REFRESH_SECRET") return "test-refresh-secret";
+              throw new Error(`Missing key: ${key}`);
+            }),
           },
         },
-        { provide: PrismaService, useValue: prismaMock },
       ],
     }).compile();
 

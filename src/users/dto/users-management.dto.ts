@@ -4,7 +4,6 @@ import {
   IsEnum,
   IsNotEmpty,
   IsString,
-  MinLength,
   IsInt,
   Min,
   IsOptional,
@@ -141,16 +140,6 @@ export class CreateUserDto {
   @IsNotEmpty()
   @IsEmail()
   email!: string;
-
-  @ApiProperty({
-    example: "SecurePassword123",
-    description: "Password for the new user (minimum 8 characters)",
-    minLength: 8,
-  })
-  @IsNotEmpty()
-  @MinLength(8)
-  @IsString()
-  password!: string;
 
   @ApiProperty({
     enum: Role,

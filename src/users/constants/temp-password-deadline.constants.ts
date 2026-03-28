@@ -1,0 +1,1 @@
+export const TEMP_PASSWORD_DEADLINE_HOURS = 72;
