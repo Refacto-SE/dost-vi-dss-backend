@@ -37,6 +37,24 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       return null;
     }
 
+    if (user.status === UserStatus.EXPIRED) {
+      throw new UnauthorizedException(
+        "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
+      );
+    }
+
+    if (
+      user.password_must_change &&
+      user.password_change_deadline_at &&
+      user.password_change_deadline_at < new Date()
+    ) {
+      await this.authService.updateUserStatus(user.id, UserStatus.EXPIRED);
+      await this.authService.logout(user.id);
+      throw new UnauthorizedException(
+        "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
+      );
+    }
+
     if (user.status === UserStatus.DEACTIVATED) {
       if (user.refresh_token != null) {
         await this.authService.logout(user.id);

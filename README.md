@@ -151,10 +151,29 @@ JWT_REFRESH_SECRET=your_jwt_refresh_secret_key_here
 # ML Service Configuration
 ML_SERVICE_URL=http://localhost:8000
 ML_SERVICE_AUTH_KEY=your_ml_service_auth_key_here
+
+USER_EMAIL=your_authenticated_email
+GOOGLE_APP_PASSWORD=your_google_app_password
 ```
 
 > ⚠️ Never commit `.env` files to version control  
 > ⚠️ Use strong, randomly generated secrets in production
+
+---
+
+## App Password Setup for Email Service (Using Gmail)
+
+1. Go to your [Google Account Security settings](https://myaccount.google.com/security).
+
+2. Under "How you sign in to Google", enable 2-Step Verification if you haven't already.
+
+3. Once 2-Step Verification is enabled, go to [Google App Password](https://myaccount.google.com/apppasswords).
+
+4. Log in with the account that has 2-Step Verification enabled and type a name for the application.
+
+5. Copy and paste the generated app password into your `.env` file as `GOOGLE_APP_PASSWORD`. Remove any spaces from the generated password when pasting it into the `.env` file.
+
+> ⚠️ Never share this password or commit it to version control. Keep it secret as it grants full email access.
 
 ---
 

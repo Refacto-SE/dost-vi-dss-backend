@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { UsersService } from "@/users/users.service";
 import { PrismaService } from "@/prisma/prisma.service";
+import { MailService } from "@/users/mail/mail.service";
 
 describe("UsersService", () => {
   let service: UsersService;
@@ -28,6 +29,12 @@ describe("UsersService", () => {
       providers: [
         UsersService,
         { provide: PrismaService, useValue: prismaMock },
+        {
+          provide: MailService,
+          useValue: {
+            sendTemporaryPasswordEmail: jest.fn(),
+          },
+        },
       ],
     }).compile();
 

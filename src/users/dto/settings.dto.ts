@@ -35,6 +35,7 @@ export class ChangePasswordDto {
     description: "The user's current password",
   })
   @IsNotEmpty()
+  @IsString()
   @MinLength(8)
   current_password!: string;
 
@@ -44,6 +45,7 @@ export class ChangePasswordDto {
     minLength: 8,
   })
   @IsNotEmpty()
+  @IsString()
   @MinLength(8)
   new_password!: string;
 }

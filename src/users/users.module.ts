@@ -2,9 +2,10 @@ import { Module } from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { PrismaService } from "@/prisma/prisma.service";
 import { UsersController } from "@/users/users.controller";
+import { MailService } from "./mail/mail.service";
 
 @Module({
-  providers: [UsersService, PrismaService],
+  providers: [UsersService, PrismaService, MailService],
   exports: [UsersService],
   controllers: [UsersController],
 })

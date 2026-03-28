@@ -89,15 +89,8 @@ export class UsersController {
   @UsersDocs.addNewUser()
   @ResponseMessage("User created successfully")
   addNewUser(@Body() dto: CreateUserDto) {
-    const { name, email, password, role, office, position } = dto;
-    return this.usersService.adminAddUser(
-      name,
-      email,
-      password,
-      role,
-      office,
-      position,
-    );
+    const { name, email, role, office, position } = dto;
+    return this.usersService.adminAddUser(name, email, role, office, position);
   }
 
   @Roles("ADMIN")
@@ -123,5 +116,13 @@ export class UsersController {
     }
 
     return this.usersService.removeUser(userId);
+  }
+
+  @Roles("ADMIN")
+  @Patch(":userId/resend-temp-password")
+  @UsersDocs.resendTempPassword()
+  @ResponseMessage("Temporary password resent successfully")
+  resendTempPassword(@Param("userId") userId: string) {
+    return this.usersService.resendTempPassword(userId);
   }
 }
