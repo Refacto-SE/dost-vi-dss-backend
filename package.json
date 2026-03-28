@@ -49,7 +49,6 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.7",
     "dotenv-expand": "^12.0.3",
-    "mailtrap": "^4.5.1",
     "nodemailer": "^7.0.13",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
