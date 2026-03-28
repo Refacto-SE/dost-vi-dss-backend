@@ -16,11 +16,9 @@ async function getNodemailer() {
 
 @Injectable()
 export class MailService {
-  private readonly transporterPromise: Promise<TransporterLike>;
+  private transporterPromise: Promise<TransporterLike> | null = null;
 
-  constructor(private readonly configService: ConfigService) {
-    this.transporterPromise = this.createTransporter();
-  }
+  constructor(private readonly configService: ConfigService) {}
 
   private async createTransporter() {
     const nodemailer = await getNodemailer();
@@ -36,6 +34,14 @@ export class MailService {
         pass: emailPass,
       },
     });
+  }
+
+  private async getTransporter(): Promise<TransporterLike> {
+    if (!this.transporterPromise) {
+      this.transporterPromise = this.createTransporter();
+    }
+
+    return this.transporterPromise;
   }
 
   async sendTemporaryPasswordEmail(
@@ -186,7 +192,7 @@ export class MailService {
     `;
 
     try {
-      const transporter = await this.transporterPromise;
+      const transporter = await this.getTransporter();
       const info = await transporter.sendMail({
         from: `"DOST VI DSS" <${senderEmail}>`,
         to: email.trim(),
