@@ -44,10 +44,11 @@ export class AuthDocs {
         200,
         "User authenticated successfully",
         "/api/v1/auth/login",
-        "Login successful. Returns access token in body, refresh token in HttpOnly cookie.",
+        "Login successful. Returns access token in body, refresh token in HttpOnly cookie. If password_change_required is true, user must call change-password before accessing other endpoints.",
         {
           access_token:
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.abcdef123456",
+          password_change_required: false,
         },
       ),
       CommonDocs.errorResponse(
