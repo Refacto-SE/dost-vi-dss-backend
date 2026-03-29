@@ -64,8 +64,16 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
 
+    const tokenScope =
+      payload.token_scope === "password_change_only"
+        ? "password_change_only"
+        : "full_access";
+
     // Return user without password hash
     const { password_hash: _password_hash, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+    return {
+      ...userWithoutPassword,
+      token_scope: tokenScope,
+    };
   }
 }

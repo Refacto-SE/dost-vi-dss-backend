@@ -55,11 +55,16 @@ export class AuthService {
   }
 
   private async getTokens(user: Omit<User, "password_hash">) {
+    const tokenScope = user.password_must_change
+      ? "password_change_only"
+      : "full_access";
+
     const payload = {
       [AUTH_CONSTANTS.JWT_SUBJECT_KEY]: user.id,
       [AUTH_CONSTANTS.JWT_EMAIL_KEY]: user.email,
       name: user.name,
       [AUTH_CONSTANTS.JWT_ROLE_KEY]: user.role,
+      token_scope: tokenScope,
     };
 
     const access_token = await this.jwtService.signAsync(payload, {
@@ -75,6 +80,7 @@ export class AuthService {
     return {
       access_token,
       refresh_token,
+      password_change_required: user.password_must_change,
     };
   }
 

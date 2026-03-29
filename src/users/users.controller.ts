@@ -25,6 +25,7 @@ import { UsersDocs } from "@/users/docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { CreateUserDto } from "@/users/dto";
 import { PaginationParams } from "@/common/dto/pagination.dto";
+import { AllowTempPasswordToken } from "@/auth/decorator/allow-temp-password-token.decorator";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -55,6 +56,7 @@ export class UsersController {
 
   @Roles("ADMIN", "EVALUATOR")
   @Patch("change-password")
+  @AllowTempPasswordToken()
   @UsersDocs.changePassword()
   @ResponseMessage("Password updated successfully")
   changePassword(@Req() req: Request, @Body() dto: ChangePasswordDto) {

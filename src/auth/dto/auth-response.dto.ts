@@ -8,6 +8,13 @@ export class AuthResponseDto {
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.abcdef123456",
   })
   access_token!: string;
+
+  @ApiProperty({
+    description:
+      "Indicates whether the authenticated user must change password before accessing other protected endpoints.",
+    example: true,
+  })
+  password_change_required!: boolean;
 }
 
 export class UserProfileDto {

@@ -14,6 +14,7 @@ import { EvaluationModule } from "@/evaluation/evaluation.module";
 import { APP_GUARD, APP_INTERCEPTOR, APP_FILTER } from "@nestjs/core";
 import { JwtAuthGuard } from "@/auth/guards/jwt.guard";
 import { RolesGuard } from "@/auth/guards/roles.guard";
+import { TempPasswordRestrictionGuard } from "@/auth/guards/temp-password-restriction.guard";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { TransformResponseInterceptor } from "@/common/interceptors/transform-response.interceptor";
 import { HttpExceptionFilter } from "@/common/filters/http-exception.filter";
@@ -60,6 +61,10 @@ import { ScheduleModule } from "@nestjs/schedule";
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: TempPasswordRestrictionGuard,
     },
     {
       provide: APP_GUARD,
