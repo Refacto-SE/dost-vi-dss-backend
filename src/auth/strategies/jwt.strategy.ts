@@ -38,6 +38,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     if (user.status === UserStatus.EXPIRED) {
+      if (user.refresh_token != null) {
+        await this.authService.logout(user.id);
+      }
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
