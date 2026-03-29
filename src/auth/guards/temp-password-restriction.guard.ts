@@ -11,7 +11,6 @@ import { ALLOW_TEMP_PASSWORD_TOKEN_KEY } from "@/auth/decorator/allow-temp-passw
 
 type GuardUser = {
   password_must_change?: boolean;
-  token_scope?: string;
 };
 
 @Injectable()

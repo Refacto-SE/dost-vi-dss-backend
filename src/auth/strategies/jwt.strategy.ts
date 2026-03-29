@@ -72,10 +72,17 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         ? "password_change_only"
         : "full_access";
 
-    // Return user without password hash
-    const { password_hash: _password_hash, ...userWithoutPassword } = user;
+    // Strip sensitive storage fields but keep password_must_change for guard enforcement
+    const {
+      password_hash: _password_hash,
+      refresh_token: _refresh_token,
+      password_change_deadline_at: _password_change_deadline_at,
+      temporary_password_issued_at: _temporary_password_issued_at,
+      ...safeUser
+    } = user;
+
     return {
-      ...userWithoutPassword,
+      ...safeUser,
       token_scope: tokenScope,
     };
   }

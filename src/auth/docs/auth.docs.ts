@@ -99,10 +99,11 @@ export class AuthDocs {
         201,
         "User registered successfully",
         "/api/v1/auth/signup",
-        "User successfully registered. Returns access token in body, refresh token in HttpOnly cookie. Fetch profile via /auth/profile.",
+        "User successfully registered. Returns access token and password_change_required in body, refresh token in HttpOnly cookie.",
         {
           access_token:
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6Im1hcmlhLnNhbnRvc0Bkb3N0Lmdvdi5waCIsImlhdCI6MTcwNjAwMDAwMCwiZXhwIjoxNzA2MDAwOTAwfQ.abcdef123456",
+          password_change_required: false,
         },
       ),
       CommonDocs.conflictResponse(
@@ -132,10 +133,11 @@ export class AuthDocs {
         200,
         "Access token refreshed successfully",
         "/api/v1/auth/refresh",
-        "New tokens generated successfully. Access token in body, refresh token in HttpOnly cookie.",
+        "New tokens generated successfully. Returns access token and password_change_required in body, refresh token in HttpOnly cookie.",
         {
           access_token:
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.newtoken123",
+          password_change_required: false,
         },
       ),
       CommonDocs.errorResponse(

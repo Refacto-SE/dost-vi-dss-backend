@@ -47,16 +47,17 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const { name, email, password, role, office, position } = signupPayloadDto;
-    const { access_token, refresh_token } = await this.authService.signup(
-      name,
-      email,
-      password,
-      role,
-      office,
-      position,
-    );
+    const { access_token, refresh_token, password_change_required } =
+      await this.authService.signup(
+        name,
+        email,
+        password,
+        role,
+        office,
+        position,
+      );
     this.authService.setRefreshTokenCookie(res, refresh_token);
-    return { access_token };
+    return { access_token, password_change_required };
   }
 
   @Public()
@@ -69,10 +70,10 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const user = req.user as JwtRefreshPayload;
-    const { access_token, refresh_token } =
+    const { access_token, refresh_token, password_change_required } =
       await this.authService.refreshTokens(user.sub, user.refreshToken);
     this.authService.setRefreshTokenCookie(res, refresh_token);
-    return { access_token };
+    return { access_token, password_change_required };
   }
 
   @Post("logout")
