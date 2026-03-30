@@ -97,7 +97,7 @@ model Evaluation {
   model_version_id   String @db.Uuid
   evaluator_id       String? @db.Uuid
 
-  success_score    Float
+  classification   SectionClassification
   confidence_score Float
 
   evaluated_at DateTime @default(now())
@@ -258,6 +258,12 @@ enum ProjectStatus {
   TERMINATED
   GRADUATED
   WITHDRAWN
+}
+
+enum SectionClassification {
+  Low
+  Medium
+  High
 }
 
 enum FileType {
