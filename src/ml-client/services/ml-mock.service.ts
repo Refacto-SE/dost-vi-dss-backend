@@ -4,6 +4,7 @@ import {
   MLResponseDto,
   SectionEvaluationDto,
 } from "@/ml-client/dto/ml-response.dto";
+import { SectionClassification } from "@/generated/prisma/enums";
 
 /**
  * Service for generating mock ML responses.
@@ -11,6 +12,12 @@ import {
  */
 @Injectable()
 export class MLMockService {
+  private readonly mockClassifications: SectionClassification[] = [
+    SectionClassification.Low,
+    SectionClassification.Medium,
+    SectionClassification.High,
+  ];
+
   /**
    * Generate mock response for development/testing
    */
@@ -53,7 +60,10 @@ export class MLMockService {
           | "Management Capability"
           | "Socio-Economic Impact"
           | "Environmental and Health Impact & Gender Sensitivity",
-        success_score: Math.random() * 100,
+        classification:
+          this.mockClassifications[
+            Math.floor(Math.random() * this.mockClassifications.length)
+          ],
         confidence_score: Math.random() * 100,
         explanation: {
           reasoning:

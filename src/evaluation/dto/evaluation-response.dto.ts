@@ -5,6 +5,7 @@
 
 import { IsString, IsUUID } from "class-validator";
 import { ApiProperty } from "@nestjs/swagger";
+import { SectionClassification } from "@/generated/prisma/enums";
 
 export interface EvaluatorInfo {
   id: string;
@@ -49,7 +50,7 @@ export interface ModelVersionInfo {
 export interface SectionResult {
   evaluation_id: string;
   section_name: string;
-  success_score: number;
+  classification: SectionClassification;
   confidence_score: number;
   explanation: ExplanationInfo;
   recommendation: RecommendationInfo;

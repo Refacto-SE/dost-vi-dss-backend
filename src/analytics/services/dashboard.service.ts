@@ -32,7 +32,7 @@ export class DashboardService {
         section_factors: project.project_sections.flatMap((project_section) =>
           project_section.evaluations.map((evaluation) => ({
             factor_name: project_section.section.name,
-            score: evaluation.success_score,
+            classification: evaluation.classification,
           })),
         ),
       };

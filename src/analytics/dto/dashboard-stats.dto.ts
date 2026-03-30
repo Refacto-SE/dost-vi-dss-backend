@@ -4,9 +4,11 @@ import {
   IsString,
   IsArray,
   Min,
+  IsEnum,
   ValidateNested,
 } from "class-validator";
 import { Type } from "class-transformer";
+import { SectionClassification } from "@/generated/prisma/enums";
 
 export class SectionFactorDto {
   @ApiProperty({
@@ -17,12 +19,12 @@ export class SectionFactorDto {
   factor_name!: string;
 
   @ApiProperty({
-    example: 85,
-    description: "Success score given for this factor",
+    example: "High",
+    description: "Classification label for this factor",
+    enum: SectionClassification,
   })
-  @IsNumber()
-  @Min(0)
-  score!: number;
+  @IsEnum(SectionClassification)
+  classification!: SectionClassification;
 }
 
 export class DashboardDto {

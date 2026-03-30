@@ -287,7 +287,7 @@ export class ProjectProposalDocs {
           section_factors: [
             {
               factor_name: "Technical Viability",
-              score: 79.99,
+              classification: "High",
             },
           ],
           recommendations: [

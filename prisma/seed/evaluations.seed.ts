@@ -5,6 +5,13 @@ import type {
   Section,
   User,
 } from "../../src/generated/prisma/client";
+import { SectionClassification } from "../../src/generated/prisma/enums";
+
+const SAMPLE_CLASSIFICATIONS: SectionClassification[] = [
+  SectionClassification.Low,
+  SectionClassification.Medium,
+  SectionClassification.High,
+];
 
 export async function seedEvaluations(
   tx: TransactionClient,
@@ -68,7 +75,10 @@ export async function seedEvaluations(
               ? models.financialModel.id
               : models.organizationalModel.id,
         evaluator_id: evaluator.id,
-        success_score: 70 + Math.random() * 20, // Random score 70-90
+        classification:
+          SAMPLE_CLASSIFICATIONS[
+            Math.floor(Math.random() * SAMPLE_CLASSIFICATIONS.length)
+          ],
         confidence_score: 80 + Math.random() * 15, // Random confidence 80-95
       },
     });

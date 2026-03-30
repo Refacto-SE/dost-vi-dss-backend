@@ -9,13 +9,14 @@ import {
   MetaEvaluationRepository,
 } from "@/evaluation/repositories";
 import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
+import { SectionClassification } from "@/generated/prisma/enums";
 
 /**
  * Type definitions for evaluation query results
  */
 interface EvaluationData {
   id: string;
-  success_score: number;
+  classification: SectionClassification;
   confidence_score: number;
   explanation: {
     id: string;
@@ -165,7 +166,7 @@ export class EvaluatedProjectQueryService {
         return {
           evaluation_id: evalData.id,
           section_name: ps.section.name,
-          success_score: evalData.success_score,
+          classification: evalData.classification,
           confidence_score: evalData.confidence_score,
           explanation: explanation
             ? {

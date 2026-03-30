@@ -108,7 +108,7 @@ export class EvaluationAggregateRepository {
           project_section_id: projectSection.id,
           model_version_id: modelVersion.id,
           evaluator_id: data.evaluatorId,
-          success_score: sectionData.success_score,
+          classification: sectionData.classification,
           confidence_score: sectionData.confidence_score,
         },
       });
