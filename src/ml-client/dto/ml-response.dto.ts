@@ -10,7 +10,7 @@ import {
   IsEnum,
 } from "class-validator";
 import { Type } from "class-transformer";
-import { SectionClassification } from "@/generated/prisma/enums";
+import { SuccessLabel } from "@/generated/prisma/enums";
 
 export class ProponentDto {
   @IsString()
@@ -105,8 +105,8 @@ export class SectionEvaluationDto {
   @IsString()
   section_id!: string;
 
-  @IsEnum(SectionClassification)
-  classification!: SectionClassification;
+  @IsEnum(SuccessLabel)
+  success_label!: SuccessLabel;
 
   @IsNumber()
   @Min(0)

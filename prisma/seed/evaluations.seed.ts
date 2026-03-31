@@ -5,12 +5,12 @@ import type {
   Section,
   User,
 } from "../../src/generated/prisma/client";
-import { SectionClassification } from "../../src/generated/prisma/enums";
+import { SuccessLabel } from "../../src/generated/prisma/enums";
 
-const SAMPLE_CLASSIFICATIONS: SectionClassification[] = [
-  SectionClassification.Low,
-  SectionClassification.Medium,
-  SectionClassification.High,
+const SAMPLE_CLASSIFICATIONS: SuccessLabel[] = [
+  SuccessLabel.Low,
+  SuccessLabel.Medium,
+  SuccessLabel.High,
 ];
 
 export async function seedEvaluations(
@@ -75,7 +75,7 @@ export async function seedEvaluations(
               ? models.financialModel.id
               : models.organizationalModel.id,
         evaluator_id: evaluator.id,
-        classification:
+        success_label:
           SAMPLE_CLASSIFICATIONS[
             Math.floor(Math.random() * SAMPLE_CLASSIFICATIONS.length)
           ],

@@ -223,7 +223,7 @@ export class ProjectProposalService {
       section_factors: sections.flatMap((section) =>
         section.evaluations.map((evaluation) => ({
           factor_name: section.section.name,
-          classification: evaluation.classification,
+          success_label: evaluation.success_label,
         })),
       ),
       recommendations,

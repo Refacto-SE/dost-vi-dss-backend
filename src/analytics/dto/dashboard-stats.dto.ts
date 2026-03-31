@@ -8,7 +8,7 @@ import {
   ValidateNested,
 } from "class-validator";
 import { Type } from "class-transformer";
-import { SectionClassification } from "@/generated/prisma/enums";
+import { SuccessLabel } from "@/generated/prisma/enums";
 
 export class SectionFactorDto {
   @ApiProperty({
@@ -20,11 +20,11 @@ export class SectionFactorDto {
 
   @ApiProperty({
     example: "High",
-    description: "Classification label for this factor",
-    enum: SectionClassification,
+    description: "Success label for this factor",
+    enum: SuccessLabel,
   })
-  @IsEnum(SectionClassification)
-  classification!: SectionClassification;
+  @IsEnum(SuccessLabel)
+  success_label!: SuccessLabel;
 }
 
 export class DashboardDto {

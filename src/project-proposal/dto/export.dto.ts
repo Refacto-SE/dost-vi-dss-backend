@@ -1,4 +1,4 @@
-import { ProjectStatus, SectionClassification } from "@/generated/prisma/enums";
+import { ProjectStatus, SuccessLabel } from "@/generated/prisma/enums";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
@@ -77,11 +77,11 @@ export class SectionFactorDto {
 
   @ApiProperty({
     example: "High",
-    description: "Classification label for the section",
-    enum: SectionClassification,
+    description: "Success label for the section",
+    enum: SuccessLabel,
   })
-  @IsEnum(SectionClassification)
-  classification!: SectionClassification;
+  @IsEnum(SuccessLabel)
+  success_label!: SuccessLabel;
 }
 
 export class AnalysisSummaryDto {

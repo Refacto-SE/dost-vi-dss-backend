@@ -4,7 +4,7 @@ import {
   MLResponseDto,
   SectionEvaluationDto,
 } from "@/ml-client/dto/ml-response.dto";
-import { SectionClassification } from "@/generated/prisma/enums";
+import { SuccessLabel } from "@/generated/prisma/enums";
 
 /**
  * Service for generating mock ML responses.
@@ -12,10 +12,10 @@ import { SectionClassification } from "@/generated/prisma/enums";
  */
 @Injectable()
 export class MLMockService {
-  private readonly mockClassifications: SectionClassification[] = [
-    SectionClassification.Low,
-    SectionClassification.Medium,
-    SectionClassification.High,
+  private readonly mockClassifications: SuccessLabel[] = [
+    SuccessLabel.Low,
+    SuccessLabel.Medium,
+    SuccessLabel.High,
   ];
 
   /**
@@ -60,7 +60,7 @@ export class MLMockService {
           | "Management Capability"
           | "Socio-Economic Impact"
           | "Environmental and Health Impact & Gender Sensitivity",
-        classification:
+        success_label:
           this.mockClassifications[
             Math.floor(Math.random() * this.mockClassifications.length)
           ],

@@ -463,7 +463,7 @@ export class ProjectRepository {
         },
         evaluations: {
           select: {
-            classification: true,
+            success_label: true,
           },
         },
       },
