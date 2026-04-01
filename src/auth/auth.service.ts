@@ -54,7 +54,11 @@ export class AuthService {
     return result;
   }
 
-  private async getTokens(user: Omit<User, "password_hash">) {
+  private async getTokens(
+    user: Omit<User, "password_hash">,
+    options?: { includeRefreshToken?: boolean },
+  ) {
+    const includeRefreshToken = options?.includeRefreshToken ?? true;
     const tokenScope = user.password_must_change
       ? "password_change_only"
       : "full_access";
@@ -72,10 +76,12 @@ export class AuthService {
       expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY,
     });
 
-    const refresh_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
-      expiresIn: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY,
-    });
+    const refresh_token = includeRefreshToken
+      ? await this.jwtService.signAsync(payload, {
+          secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
+          expiresIn: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY,
+        })
+      : undefined;
 
     return {
       access_token,
@@ -92,8 +98,16 @@ export class AuthService {
   }
 
   async login(user: Omit<User, "password_hash">) {
-    const tokens = await this.getTokens(user);
-    await this.updateRefreshToken(user.id, tokens.refresh_token);
+    const tokens = await this.getTokens(user, {
+      includeRefreshToken: !user.password_must_change,
+    });
+
+    if (tokens.refresh_token) {
+      await this.updateRefreshToken(user.id, tokens.refresh_token);
+    } else {
+      await this.logout(user.id);
+    }
+
     return tokens;
   }
 
@@ -152,8 +166,16 @@ export class AuthService {
     if (!isMatch) throw new UnauthorizedException("Access Denied");
 
     const { password_hash: _password_hash, ...userWithoutPassword } = user;
-    const tokens = await this.getTokens(userWithoutPassword);
-    await this.updateRefreshToken(userId, tokens.refresh_token);
+    const tokens = await this.getTokens(userWithoutPassword, {
+      includeRefreshToken: !user.password_must_change,
+    });
+
+    if (tokens.refresh_token) {
+      await this.updateRefreshToken(userId, tokens.refresh_token);
+    } else {
+      await this.logout(userId);
+    }
+
     return tokens;
   }
 

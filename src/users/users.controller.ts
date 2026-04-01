@@ -5,10 +5,12 @@ import {
   Get,
   Patch,
   Req,
+  Res,
   Param,
   Post,
   Query,
   ForbiddenException,
+  NotFoundException,
 } from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
@@ -26,12 +28,17 @@ import { ResponseMessage } from "@/common/decorators/response-message.decorator"
 import { CreateUserDto } from "@/users/dto";
 import { PaginationParams } from "@/common/dto/pagination.dto";
 import { AllowTempPasswordToken } from "@/auth/decorator/allow-temp-password-token.decorator";
+import { AuthService } from "@/auth/auth.service";
+import { Response } from "express";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
 @Controller({ path: "users", version: "1" })
 export class UsersController {
-  constructor(private usersService: UsersService) {}
+  constructor(
+    private usersService: UsersService,
+    private authService: AuthService,
+  ) {}
 
   @Roles("ADMIN", "EVALUATOR")
   @Get("profile-info")
@@ -59,12 +66,39 @@ export class UsersController {
   @AllowTempPasswordToken()
   @UsersDocs.changePassword()
   @ResponseMessage("Password updated successfully")
-  changePassword(@Req() req: Request, @Body() dto: ChangePasswordDto) {
-    return this.usersService.changePassword(
+  async changePassword(
+    @Req() req: Request,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    await this.usersService.changePassword(
       (req.user as User).id,
       dto.current_password,
       dto.new_password,
     );
+
+    const updatedUser = await this.usersService.findOneById(
+      (req.user as User).id,
+    );
+
+    if (!updatedUser) {
+      throw new NotFoundException("User not found");
+    }
+
+    const { password_hash: _password_hash, ...userWithoutPassword } =
+      updatedUser;
+    const loginResult: Awaited<ReturnType<AuthService["login"]>> =
+      await this.authService.login(userWithoutPassword);
+    const { access_token, refresh_token, password_change_required } =
+      loginResult;
+
+    if (refresh_token) {
+      this.authService.setRefreshTokenCookie(res, refresh_token);
+    } else {
+      this.authService.clearRefreshTokenCookie(res);
+    }
+
+    return { access_token, password_change_required };
   }
 
   @Roles("ADMIN")

@@ -34,7 +34,13 @@ export class AuthController {
   async login(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const { access_token, refresh_token, password_change_required } =
       await this.authService.login(req.user as User);
-    this.authService.setRefreshTokenCookie(res, refresh_token);
+
+    if (refresh_token) {
+      this.authService.setRefreshTokenCookie(res, refresh_token);
+    } else {
+      this.authService.clearRefreshTokenCookie(res);
+    }
+
     return { access_token, password_change_required };
   }
 
@@ -56,7 +62,13 @@ export class AuthController {
         office,
         position,
       );
-    this.authService.setRefreshTokenCookie(res, refresh_token);
+
+    if (refresh_token) {
+      this.authService.setRefreshTokenCookie(res, refresh_token);
+    } else {
+      this.authService.clearRefreshTokenCookie(res);
+    }
+
     return { access_token, password_change_required };
   }
 
@@ -72,7 +84,13 @@ export class AuthController {
     const user = req.user as JwtRefreshPayload;
     const { access_token, refresh_token, password_change_required } =
       await this.authService.refreshTokens(user.sub, user.refreshToken);
-    this.authService.setRefreshTokenCookie(res, refresh_token);
+
+    if (refresh_token) {
+      this.authService.setRefreshTokenCookie(res, refresh_token);
+    } else {
+      this.authService.clearRefreshTokenCookie(res);
+    }
+
     return { access_token, password_change_required };
   }
 

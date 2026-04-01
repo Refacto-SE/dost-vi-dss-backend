@@ -1,11 +1,10 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiOperation, ApiBody, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
-import { UserProfileDto } from "@/auth/dto/auth-response.dto";
+import { AuthResponseDto, UserProfileDto } from "@/auth/dto/auth-response.dto";
 import {
   ChangeProfileInfoDto,
   ChangePasswordDto,
-  ChangePasswordResponseDto,
   ChangeProfileInfoResponseDto,
 } from "@/users/dto";
 import { AllUsersDto, UsersSummaryDto } from "@/users/dto";
@@ -199,11 +198,11 @@ export class UsersDocs {
         },
       }),
       CommonDocs.standardResponse(
-        ChangePasswordResponseDto,
+        AuthResponseDto,
         200,
         "Password updated successfully",
         "/api/v1/users/change-password",
-        "Password updated successfully",
+        "Password updated successfully. Refresh token is set as HttpOnly cookie.",
       ),
       CommonDocs.badRequestResponse(),
       CommonDocs.unauthorizedResponse(),

@@ -1,6 +1,7 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { UsersController } from "@/users/users.controller";
 import { UsersService } from "@/users/users.service";
+import { AuthService } from "@/auth/auth.service";
 
 describe("UsersController", () => {
   let controller: UsersController;
@@ -50,10 +51,19 @@ describe("UsersController", () => {
     getAllUsers: jest.fn().mockResolvedValue(mockPaginatedUsers),
   };
 
+  const mockAuthService = {
+    login: jest.fn(),
+    setRefreshTokenCookie: jest.fn(),
+    clearRefreshTokenCookie: jest.fn(),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [UsersController],
-      providers: [{ provide: UsersService, useValue: mockUsersService }],
+      providers: [
+        { provide: UsersService, useValue: mockUsersService },
+        { provide: AuthService, useValue: mockAuthService },
+      ],
     }).compile();
 
     controller = module.get<UsersController>(UsersController);
