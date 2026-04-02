@@ -111,6 +111,17 @@ export class AuthService {
     return tokens;
   }
 
+  async issueAccessTokenOnly(user: Omit<User, "password_hash">) {
+    const tokens = await this.getTokens(user, {
+      includeRefreshToken: false,
+    });
+
+    return {
+      access_token: tokens.access_token,
+      password_change_required: tokens.password_change_required,
+    };
+  }
+
   async signup(
     name: string,
     email: string,

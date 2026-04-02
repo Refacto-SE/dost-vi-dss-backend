@@ -2,6 +2,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { UsersController } from "@/users/users.controller";
 import { UsersService } from "@/users/users.service";
 import { AuthService } from "@/auth/auth.service";
+import { Request } from "express";
 
 describe("UsersController", () => {
   let controller: UsersController;
@@ -49,10 +50,23 @@ describe("UsersController", () => {
   const mockUsersService = {
     getUsersSummary: jest.fn().mockResolvedValue(mockSummary),
     getAllUsers: jest.fn().mockResolvedValue(mockPaginatedUsers),
+    changePassword: jest.fn().mockResolvedValue(undefined),
+    findOneById: jest.fn().mockResolvedValue({
+      id: "1",
+      name: "Admin",
+      email: "admin@test.com",
+      role: "ADMIN",
+      status: "ACTIVE",
+      password_must_change: false,
+    }),
   };
 
   const mockAuthService = {
     login: jest.fn(),
+    issueAccessTokenOnly: jest.fn().mockResolvedValue({
+      access_token: "new-access-token",
+      password_change_required: false,
+    }),
     setRefreshTokenCookie: jest.fn(),
     clearRefreshTokenCookie: jest.fn(),
   };
@@ -95,5 +109,102 @@ describe("UsersController", () => {
     );
 
     expect(result).toEqual(mockPaginatedUsers);
+  });
+
+  it("should not rotate refresh token on settings password change", async () => {
+    mockUsersService.findOneById
+      .mockResolvedValueOnce({
+        id: "1",
+        name: "Admin",
+        email: "admin@test.com",
+        role: "ADMIN",
+        status: "ACTIVE",
+        password_must_change: false,
+      })
+      .mockResolvedValueOnce({
+        id: "1",
+        name: "Admin",
+        email: "admin@test.com",
+        role: "ADMIN",
+        status: "ACTIVE",
+        password_must_change: false,
+      });
+
+    const req = {
+      user: {
+        id: "1",
+        token_scope: "full_access",
+      },
+    } as unknown as Request;
+
+    const result = await controller.changePassword(
+      req,
+      {
+        current_password: "oldPass123",
+        new_password: "newPass123",
+      },
+      {
+        cookie: jest.fn(),
+        clearCookie: jest.fn(),
+      } as any,
+    );
+
+    expect(mockUsersService.changePassword).toHaveBeenCalledWith(
+      "1",
+      "oldPass123",
+      "newPass123",
+    );
+    expect(mockAuthService.issueAccessTokenOnly).toHaveBeenCalled();
+    expect(mockAuthService.login).not.toHaveBeenCalled();
+    expect(mockAuthService.setRefreshTokenCookie).not.toHaveBeenCalled();
+    expect(mockAuthService.clearRefreshTokenCookie).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      access_token: "new-access-token",
+      password_change_required: false,
+    });
+  });
+
+  it("should not rotate refresh token with stale password_change_only token when DB says password already changed", async () => {
+    mockUsersService.findOneById
+      .mockResolvedValueOnce({
+        id: "1",
+        name: "Admin",
+        email: "admin@test.com",
+        role: "ADMIN",
+        status: "ACTIVE",
+        password_must_change: false,
+      })
+      .mockResolvedValueOnce({
+        id: "1",
+        name: "Admin",
+        email: "admin@test.com",
+        role: "ADMIN",
+        status: "ACTIVE",
+        password_must_change: false,
+      });
+
+    const req = {
+      user: {
+        id: "1",
+        token_scope: "password_change_only",
+      },
+    } as unknown as Request;
+
+    await controller.changePassword(
+      req,
+      {
+        current_password: "oldPass123",
+        new_password: "newPass123",
+      },
+      {
+        cookie: jest.fn(),
+        clearCookie: jest.fn(),
+      } as any,
+    );
+
+    expect(mockAuthService.issueAccessTokenOnly).toHaveBeenCalled();
+    expect(mockAuthService.login).not.toHaveBeenCalled();
+    expect(mockAuthService.setRefreshTokenCookie).not.toHaveBeenCalled();
+    expect(mockAuthService.clearRefreshTokenCookie).not.toHaveBeenCalled();
   });
 });

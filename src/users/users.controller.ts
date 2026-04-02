@@ -71,6 +71,17 @@ export class UsersController {
     @Body() dto: ChangePasswordDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    const userBeforePasswordChange = await this.usersService.findOneById(
+      (req.user as User).id,
+    );
+
+    if (!userBeforePasswordChange) {
+      throw new NotFoundException("User not found");
+    }
+
+    const isInitialForcedPasswordChange =
+      userBeforePasswordChange.password_must_change;
+
     await this.usersService.changePassword(
       (req.user as User).id,
       dto.current_password,
@@ -87,6 +98,13 @@ export class UsersController {
 
     const { password_hash: _password_hash, ...userWithoutPassword } =
       updatedUser;
+
+    if (!isInitialForcedPasswordChange) {
+      const accessTokenResult =
+        await this.authService.issueAccessTokenOnly(userWithoutPassword);
+      return accessTokenResult;
+    }
+
     const loginResult: Awaited<ReturnType<AuthService["login"]>> =
       await this.authService.login(userWithoutPassword);
     const { access_token, refresh_token, password_change_required } =
