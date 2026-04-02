@@ -11,6 +11,7 @@ import { ALLOW_TEMP_PASSWORD_TOKEN_KEY } from "@/auth/decorator/allow-temp-passw
 
 type GuardUser = {
   password_must_change?: boolean;
+  token_scope?: string;
 };
 
 @Injectable()
@@ -43,7 +44,9 @@ export class TempPasswordRestrictionGuard implements CanActivate {
       return true;
     }
 
-    const requiresPasswordChange = user.password_must_change === true;
+    const requiresPasswordChange =
+      user.password_must_change === true ||
+      user.token_scope === "password_change_only";
 
     if (requiresPasswordChange) {
       throw new ForbiddenException(

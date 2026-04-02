@@ -202,7 +202,7 @@ export class UsersDocs {
         200,
         "Password updated successfully",
         "/api/v1/users/change-password",
-        "Password updated successfully. Refresh token is set as HttpOnly cookie.",
+        "Password updated successfully. If this password change is part of an initial forced password change, the refresh token is rotated and set as an HttpOnly cookie; for normal password changes, the refresh cookie is not modified.",
       ),
       CommonDocs.badRequestResponse(),
       CommonDocs.unauthorizedResponse(),

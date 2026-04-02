@@ -3,7 +3,7 @@ import { ApiProperty } from "@nestjs/swagger";
 export class AuthResponseDto {
   @ApiProperty({
     description:
-      "JWT access token for authenticating API requests (expires in 15 minutes). Refresh token is automatically set as HttpOnly cookie.",
+      "JWT access token for authenticating API requests (expires in 15 minutes). In normal login flows, the refresh token is set as an HttpOnly cookie; temp-password flows may omit it.",
     example:
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.abcdef123456",
   })

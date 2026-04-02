@@ -164,6 +164,76 @@ describe("UsersController", () => {
     });
   });
 
+  it("should issue full session via login on initial forced password change", async () => {
+    mockUsersService.findOneById
+      .mockResolvedValueOnce({
+        id: "1",
+        name: "Admin",
+        email: "admin@test.com",
+        role: "ADMIN",
+        status: "PENDING",
+        password_must_change: true,
+      })
+      .mockResolvedValueOnce({
+        id: "1",
+        name: "Admin",
+        email: "admin@test.com",
+        role: "ADMIN",
+        status: "ACTIVE",
+        password_must_change: false,
+      });
+
+    mockAuthService.login.mockResolvedValueOnce({
+      access_token: "forced-change-access-token",
+      refresh_token: "forced-change-refresh-token",
+      password_change_required: false,
+    });
+
+    const req = {
+      user: {
+        id: "1",
+        token_scope: "password_change_only",
+      },
+    } as unknown as Request;
+
+    const res = {
+      cookie: jest.fn(),
+      clearCookie: jest.fn(),
+    } as any;
+
+    const result = await controller.changePassword(
+      req,
+      {
+        current_password: "tempPass123",
+        new_password: "newSecurePass123",
+      },
+      res,
+    );
+
+    expect(mockUsersService.changePassword).toHaveBeenCalledWith(
+      "1",
+      "tempPass123",
+      "newSecurePass123",
+    );
+    expect(mockAuthService.login).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "1",
+        email: "admin@test.com",
+        password_must_change: false,
+      }),
+    );
+    expect(mockAuthService.issueAccessTokenOnly).not.toHaveBeenCalled();
+    expect(mockAuthService.setRefreshTokenCookie).toHaveBeenCalledWith(
+      res,
+      "forced-change-refresh-token",
+    );
+    expect(mockAuthService.clearRefreshTokenCookie).not.toHaveBeenCalled();
+    expect(result).toEqual({
+      access_token: "forced-change-access-token",
+      password_change_required: false,
+    });
+  });
+
   it("should not rotate refresh token with stale password_change_only token when DB says password already changed", async () => {
     mockUsersService.findOneById
       .mockResolvedValueOnce({
