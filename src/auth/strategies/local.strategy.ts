@@ -15,14 +15,19 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
     if (!user) throw new UnauthorizedException();
 
     if (user.status === UserStatus.DEACTIVATED) {
-      if (user.refresh_token) {
-        await this.authService.logout(user.id);
-      }
+      await this.authService.logout(user.id);
 
       throw new UnauthorizedException(
         "Your account has been deactivated. Please contact admin.",
       );
     }
-    return user;
+
+    return {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      password_must_change: user.password_must_change,
+    };
   }
 }

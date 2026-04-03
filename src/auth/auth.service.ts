@@ -50,7 +50,13 @@ export class AuthService {
       );
     }
 
-    const { password_hash: _password_hash, ...result } = user;
+    const {
+      password_hash: _password_hash,
+      refresh_token: _refresh_token,
+      password_change_deadline_at: _password_change_deadline_at,
+      temporary_password_issued_at: _temporary_password_issued_at,
+      ...result
+    } = user;
     return result;
   }
 
