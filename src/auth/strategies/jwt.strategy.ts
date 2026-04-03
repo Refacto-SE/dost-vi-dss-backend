@@ -38,6 +38,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     if (user.status === UserStatus.EXPIRED) {
+      if (user.refresh_token != null) {
+        await this.authService.logout(user.id);
+      }
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
@@ -64,8 +67,23 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       );
     }
 
-    // Return user without password hash
-    const { password_hash: _password_hash, ...userWithoutPassword } = user;
-    return userWithoutPassword;
+    const tokenScope =
+      payload.token_scope === "password_change_only"
+        ? "password_change_only"
+        : "full_access";
+
+    // Strip sensitive storage fields but keep password_must_change for guard enforcement
+    const {
+      password_hash: _password_hash,
+      refresh_token: _refresh_token,
+      password_change_deadline_at: _password_change_deadline_at,
+      temporary_password_issued_at: _temporary_password_issued_at,
+      ...safeUser
+    } = user;
+
+    return {
+      ...safeUser,
+      token_scope: tokenScope,
+    };
   }
 }

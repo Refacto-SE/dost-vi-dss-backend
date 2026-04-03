@@ -50,16 +50,31 @@ export class AuthService {
       );
     }
 
-    const { password_hash: _password_hash, ...result } = user;
+    const {
+      password_hash: _password_hash,
+      refresh_token: _refresh_token,
+      password_change_deadline_at: _password_change_deadline_at,
+      temporary_password_issued_at: _temporary_password_issued_at,
+      ...result
+    } = user;
     return result;
   }
 
-  private async getTokens(user: Omit<User, "password_hash">) {
+  private async getTokens(
+    user: Omit<User, "password_hash">,
+    options?: { includeRefreshToken?: boolean },
+  ) {
+    const includeRefreshToken = options?.includeRefreshToken ?? true;
+    const tokenScope = user.password_must_change
+      ? "password_change_only"
+      : "full_access";
+
     const payload = {
       [AUTH_CONSTANTS.JWT_SUBJECT_KEY]: user.id,
       [AUTH_CONSTANTS.JWT_EMAIL_KEY]: user.email,
       name: user.name,
       [AUTH_CONSTANTS.JWT_ROLE_KEY]: user.role,
+      token_scope: tokenScope,
     };
 
     const access_token = await this.jwtService.signAsync(payload, {
@@ -67,14 +82,17 @@ export class AuthService {
       expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY,
     });
 
-    const refresh_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
-      expiresIn: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY,
-    });
+    const refresh_token = includeRefreshToken
+      ? await this.jwtService.signAsync(payload, {
+          secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
+          expiresIn: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY,
+        })
+      : undefined;
 
     return {
       access_token,
       refresh_token,
+      password_change_required: user.password_must_change,
     };
   }
 
@@ -86,9 +104,28 @@ export class AuthService {
   }
 
   async login(user: Omit<User, "password_hash">) {
-    const tokens = await this.getTokens(user);
-    await this.updateRefreshToken(user.id, tokens.refresh_token);
+    const tokens = await this.getTokens(user, {
+      includeRefreshToken: !user.password_must_change,
+    });
+
+    if (tokens.refresh_token) {
+      await this.updateRefreshToken(user.id, tokens.refresh_token);
+    } else {
+      await this.logout(user.id);
+    }
+
     return tokens;
+  }
+
+  async issueAccessTokenOnly(user: Omit<User, "password_hash">) {
+    const tokens = await this.getTokens(user, {
+      includeRefreshToken: false,
+    });
+
+    return {
+      access_token: tokens.access_token,
+      password_change_required: tokens.password_change_required,
+    };
   }
 
   async signup(
@@ -146,8 +183,16 @@ export class AuthService {
     if (!isMatch) throw new UnauthorizedException("Access Denied");
 
     const { password_hash: _password_hash, ...userWithoutPassword } = user;
-    const tokens = await this.getTokens(userWithoutPassword);
-    await this.updateRefreshToken(userId, tokens.refresh_token);
+    const tokens = await this.getTokens(userWithoutPassword, {
+      includeRefreshToken: !user.password_must_change,
+    });
+
+    if (tokens.refresh_token) {
+      await this.updateRefreshToken(userId, tokens.refresh_token);
+    } else {
+      await this.logout(userId);
+    }
+
     return tokens;
   }
 

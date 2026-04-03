@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { Module, forwardRef } from "@nestjs/common";
 import { AuthService } from "@/auth/auth.service";
 import { AuthController } from "@/auth/auth.controller";
 import { LocalStrategy } from "@/auth/strategies/local.strategy";
@@ -10,7 +10,12 @@ import { ConfigModule } from "@nestjs/config";
 import { RefreshTokenStrategy } from "@/auth/strategies/refresh-token.strategy";
 
 @Module({
-  imports: [UsersModule, PassportModule, ConfigModule, JwtModule.register({})],
+  imports: [
+    forwardRef(() => UsersModule),
+    PassportModule,
+    ConfigModule,
+    JwtModule.register({}),
+  ],
   controllers: [AuthController],
   providers: [AuthService, LocalStrategy, JwtStrategy, RefreshTokenStrategy],
   exports: [AuthService],
