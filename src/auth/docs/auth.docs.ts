@@ -18,7 +18,7 @@ export class AuthDocs {
       ApiOperation({
         summary: "User login",
         description:
-          "Authenticate user with email and password. Returns JWT access token (15 min expiry) and refresh token (7 day expiry). Fetch profile separately via /auth/profile. Use test credentials: test.admin@mail.com / admin123",
+          "Authenticate user with email and password. Returns a JWT access token (15 min expiry). A refresh token cookie (7 day expiry) is only set when password_change_required is false; otherwise no refresh token is issued and the refresh cookie is cleared. Fetch profile separately via /auth/profile. Use test credentials: test.admin@mail.com / admin123",
       }),
       ApiBody({
         type: AuthPayloadDto,
@@ -44,10 +44,11 @@ export class AuthDocs {
         200,
         "User authenticated successfully",
         "/api/v1/auth/login",
-        "Login successful. Returns access token in body, refresh token in HttpOnly cookie.",
+        "Login successful. Returns access token in body. Refresh token is set in an HttpOnly cookie only when password_change_required is false; when true, refresh token is not provided and any existing refresh cookie is cleared. User must call change-password before accessing other endpoints.",
         {
           access_token:
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.abcdef123456",
+          password_change_required: false,
         },
       ),
       CommonDocs.errorResponse(
@@ -98,10 +99,11 @@ export class AuthDocs {
         201,
         "User registered successfully",
         "/api/v1/auth/signup",
-        "User successfully registered. Returns access token in body, refresh token in HttpOnly cookie. Fetch profile via /auth/profile.",
+        "User successfully registered. Returns access token and password_change_required in body, refresh token in HttpOnly cookie.",
         {
           access_token:
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6Im1hcmlhLnNhbnRvc0Bkb3N0Lmdvdi5waCIsImlhdCI6MTcwNjAwMDAwMCwiZXhwIjoxNzA2MDAwOTAwfQ.abcdef123456",
+          password_change_required: false,
         },
       ),
       CommonDocs.conflictResponse(
@@ -131,10 +133,11 @@ export class AuthDocs {
         200,
         "Access token refreshed successfully",
         "/api/v1/auth/refresh",
-        "New tokens generated successfully. Access token in body, refresh token in HttpOnly cookie.",
+        "New tokens generated successfully. Returns access token and password_change_required in body, refresh token in HttpOnly cookie.",
         {
           access_token:
             "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6InRlc3QuYWRtaW5AbWFpbC5jb20iLCJpYXQiOjE3MDYwMDAwMDAsImV4cCI6MTcwNjAwMDkwMH0.newtoken123",
+          password_change_required: false,
         },
       ),
       CommonDocs.errorResponse(
