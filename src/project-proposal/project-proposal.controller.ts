@@ -17,11 +17,12 @@ import { ResponseMessage } from "@/common/decorators/response-message.decorator"
 import { PaginationParams } from "@/common/dto/pagination.dto";
 import { GetProjectsQueryDto } from "@/project-proposal/dto";
 import { ExportQueryDto } from "@/project-proposal/dto";
+import { EVALUATOR_AND_ADMIN } from "@/common/constants";
 
 @ApiTags("projects")
 @ApiBearerAuth("JWT-auth")
 @Controller({ path: "projects", version: "1" })
-@Roles("EVALUATOR", "ADMIN")
+@Roles(...EVALUATOR_AND_ADMIN)
 export class ProjectProposalController {
   constructor(
     private readonly projectProposalService: ProjectProposalService,

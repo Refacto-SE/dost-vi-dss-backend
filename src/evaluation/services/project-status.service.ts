@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { TrainingDataService } from "@/evaluation/services/training-data.service";
+import { PROJECT_STATUS, getRepaymentSuccess } from "@/common/constants";
 
 /**
  * Service for handling project status updates and training data recording.
@@ -26,8 +27,8 @@ export class ProjectStatusService {
     await this.projectService.updateStatus(projectId, status);
 
     // If project finished, add to training data
-    if (status !== "INPROGRESS") {
-      const repaymentSuccess = status === "GRADUATED" ? 1 : 0;
+    if (status !== PROJECT_STATUS.INPROGRESS) {
+      const repaymentSuccess = getRepaymentSuccess(status);
       const result = await this.trainingData.recordProjectOutcome(
         projectId,
         repaymentSuccess,

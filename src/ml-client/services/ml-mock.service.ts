@@ -4,6 +4,7 @@ import {
   MLResponseDto,
   SectionEvaluationDto,
 } from "@/ml-client/dto/ml-response.dto";
+import { RECOMMENDATION_CATEGORY, IMPACT_LEVEL } from "@/common/constants";
 
 /**
  * Service for generating mock ML responses.
@@ -63,8 +64,8 @@ export class MLMockService {
         },
         recommendations: [
           {
-            category: "Technical",
-            impact_level: "Critical Impact",
+            category: RECOMMENDATION_CATEGORY.TECHNICAL,
+            impact_level: IMPACT_LEVEL.CRITICAL,
             title: `Improve ${section.name}`,
             description: `Recommendations for improving ${section.name} section`,
             display_order: 1,

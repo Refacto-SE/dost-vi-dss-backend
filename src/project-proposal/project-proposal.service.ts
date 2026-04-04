@@ -26,6 +26,7 @@ import {
   ExportAllProjectDto,
   ExportOneProjectDto,
 } from "@/project-proposal/dto";
+import { PROJECT_STATUS } from "@/common/constants";
 
 /**
  * Orchestrator for project proposal operations.
@@ -86,10 +87,10 @@ export class ProjectProposalService {
   async getStatusCounts(): Promise<StatusCountsDto> {
     const counts = await this.projectRepo.getStatusCounts();
     const defaultCounts: StatusCountsDto = {
-      INPROGRESS: 0,
-      GRADUATED: 0,
-      TERMINATED: 0,
-      WITHDRAWN: 0,
+      [PROJECT_STATUS.INPROGRESS]: 0,
+      [PROJECT_STATUS.GRADUATED]: 0,
+      [PROJECT_STATUS.TERMINATED]: 0,
+      [PROJECT_STATUS.WITHDRAWN]: 0,
     };
 
     return counts.reduce((acc, { status, _count }) => {

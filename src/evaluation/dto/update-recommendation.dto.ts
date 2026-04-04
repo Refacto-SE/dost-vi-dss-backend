@@ -1,14 +1,14 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import {
+  ALL_IMPACT_LEVELS,
+  ImpactLevelType,
+  IMPACT_LEVEL,
+} from "../../common/constants";
 
-export const IMPACT_LEVEL_VALUES = [
-  "Critical Impact",
-  "High Impact",
-  "Medium Impact",
-  "Low Impact",
-] as const;
-
-export type ImpactLevel = (typeof IMPACT_LEVEL_VALUES)[number];
+// Legacy export for backward compatibility
+export const IMPACT_LEVEL_VALUES = ALL_IMPACT_LEVELS;
+export type ImpactLevel = ImpactLevelType;
 
 export class UpdateRecommendationDto {
   @ApiProperty({
@@ -33,9 +33,9 @@ export class UpdateRecommendationDto {
 
   @ApiProperty({
     required: false,
-    example: "High Impact",
+    example: IMPACT_LEVEL.HIGH,
     description: "Updated impact level",
-    enum: IMPACT_LEVEL_VALUES,
+    enum: ALL_IMPACT_LEVELS,
   })
   @IsOptional()
   @IsString()

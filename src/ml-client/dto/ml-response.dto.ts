@@ -9,6 +9,11 @@ import {
   IsIn,
 } from "class-validator";
 import { Type } from "class-transformer";
+import {
+  ALL_RECOMMENDATION_CATEGORIES,
+  ALL_IMPACT_LEVELS,
+  ALL_SECTION_NAMES,
+} from "../../common/constants";
 
 export class ProponentDto {
   @IsString()
@@ -46,11 +51,11 @@ export class ActionItemDto {
 
 export class RecommendationDto {
   @IsString()
-  @IsIn(["Financial", "Technical", "Team", "Market", "Operations"])
+  @IsIn(ALL_RECOMMENDATION_CATEGORIES)
   category!: string;
 
   @IsString()
-  @IsIn(["Critical Impact", "High Impact", "Medium Impact", "Low Impact"])
+  @IsIn(ALL_IMPACT_LEVELS)
   impact_level!: string;
 
   @IsString()
@@ -90,14 +95,7 @@ export class EvaluationExplanationDto {
 
 export class SectionEvaluationDto {
   @IsString()
-  @IsIn([
-    "Technical Viability",
-    "Financial Viability",
-    "Market Potential",
-    "Management Capability",
-    "Socio-Economic Impact",
-    "Environmental and Health Impact & Gender Sensitivity",
-  ])
+  @IsIn(ALL_SECTION_NAMES)
   section_name!: string;
 
   @IsString()

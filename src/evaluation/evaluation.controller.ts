@@ -9,11 +9,12 @@ import { ResponseMessage } from "@/common/decorators/response-message.decorator"
 import { CreateEvaluationDto } from "@/evaluation/dto/create-evaluation.dto";
 import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
 import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
+import { EVALUATOR_AND_ADMIN } from "@/common/constants";
 
 @ApiTags("evaluation")
 @ApiBearerAuth("JWT-auth")
 @Controller({ path: "", version: "1" })
-@Roles("EVALUATOR", "ADMIN")
+@Roles(...EVALUATOR_AND_ADMIN)
 export class EvaluationController {
   constructor(private readonly evaluationService: EvaluationService) {}
 

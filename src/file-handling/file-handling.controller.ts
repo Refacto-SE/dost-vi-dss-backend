@@ -12,11 +12,12 @@ import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { FileHandlingDocs } from "@/file-handling/docs/file-handling.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
+import { EVALUATOR_AND_ADMIN } from "@/common/constants";
 
 @ApiTags("files")
 @ApiBearerAuth("JWT-auth")
 @Controller({ path: "files", version: "1" })
-@Roles("EVALUATOR", "ADMIN")
+@Roles(...EVALUATOR_AND_ADMIN)
 export class FileHandlingController {
   constructor(private readonly fileHandlingService: FileHandlingService) {}
 
