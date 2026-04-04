@@ -1,12 +1,23 @@
 import { NestFactory } from "@nestjs/core";
-import { ValidationPipe, VersioningType, Logger } from "@nestjs/common";
+import { ValidationPipe, VersioningType } from "@nestjs/common";
+import { Logger } from "nestjs-pino";
 import { AppModule } from "@/app.module";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import { ConfigService } from "@nestjs/config";
 import cookieParser from "cookie-parser";
+import { PrismaClientExceptionFilter } from "@/common/filters/prisma-client-exception.filter";
 
 async function bootstrap() {
-  const logger = new Logger("Bootstrap");
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    bufferLogs: true, // Buffer logs until pino logger is attached
+  });
+
+  // Use Pino logger for all application logging
+  const logger = app.get(Logger);
+  app.useLogger(logger);
+
+  // Get ConfigService from application context
+  const configService = app.get(ConfigService);
 
   // Cookie parser for refresh tokens
   app.use(cookieParser());
@@ -20,9 +31,15 @@ async function bootstrap() {
     }),
   );
 
+  // Global exception filters
+  // Note: Filters are applied in reverse order - Prisma filter is more specific
+  // and should be registered first so it catches Prisma errors before the generic filter
+  app.useGlobalFilters(new PrismaClientExceptionFilter());
+
   // CORS Configuration
+  const corsOrigin = configService.get<string>("server.corsOrigin");
   app.enableCors({
-    origin: process.env.CORS_ORIGIN || [
+    origin: corsOrigin || [
       "http://localhost:3000", // Next.js dev
     ],
     credentials: true,
@@ -44,6 +61,7 @@ async function bootstrap() {
   });
 
   // Swagger/OpenAPI Documentation
+  const apiUrl = configService.get<string>("server.apiUrl");
   const config = new DocumentBuilder()
     .setTitle("DOST VI Decision Support System API")
     .setDescription(
@@ -67,7 +85,7 @@ async function bootstrap() {
       },
       "JWT-auth",
     )
-    .addServer(process.env.API_URL || "http://localhost:4000", "Development")
+    .addServer(apiUrl || "http://localhost:4000", "Development")
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
@@ -80,7 +98,7 @@ async function bootstrap() {
     customSiteTitle: "DOST VI DSS API Docs",
   });
 
-  const port = process.env.PORT ?? 4000;
+  const port = configService.get<number>("server.port") ?? 4000;
   await app.listen(port);
 
   logger.log(`🚀 Application is running on: http://localhost:${port}`);
