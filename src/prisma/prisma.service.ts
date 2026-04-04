@@ -1,4 +1,5 @@
 import { Injectable, OnModuleDestroy } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { Pool } from "pg";
@@ -7,9 +8,15 @@ import { Pool } from "pg";
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   private readonly pool: Pool;
 
-  constructor() {
+  constructor(private readonly configService: ConfigService) {
+    const databaseUrl = configService.get<string>("database.url");
+
+    if (!databaseUrl) {
+      throw new Error("DATABASE_URL is not configured");
+    }
+
     const pool = new Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: databaseUrl,
     });
 
     const adapter = new PrismaPg(pool);

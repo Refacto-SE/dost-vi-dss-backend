@@ -3,7 +3,7 @@ import { UsersService } from "@/users/users.service";
 import { JwtService } from "@nestjs/jwt";
 import { AuthPayloadDto } from "@/auth/dto/auth.dto";
 import { User } from "@/generated/prisma/client";
-import { Role, UserStatus } from "@/generated/prisma/enums";
+import { Role } from "@/generated/prisma/enums";
 import * as bcrypt from "bcrypt";
 import { ConfigService } from "@nestjs/config";
 import { Response } from "express";
@@ -11,6 +11,7 @@ import {
   AUTH_CONSTANTS,
   getCookieOptions,
 } from "@/auth/constants/auth.constants";
+import { USER_STATUS, UserStatusType } from "@/common/constants";
 
 @Injectable()
 export class AuthService {
@@ -20,7 +21,7 @@ export class AuthService {
     private configService: ConfigService,
   ) {}
 
-  async updateUserStatus(userId: string, status: UserStatus) {
+  async updateUserStatus(userId: string, status: UserStatusType) {
     await this.usersService.updateUserStatus(userId, status);
   }
 
@@ -32,7 +33,7 @@ export class AuthService {
 
     if (!isMatch) throw new UnauthorizedException("Invalid credentials");
 
-    if (user.status === UserStatus.EXPIRED) {
+    if (user.status === USER_STATUS.EXPIRED) {
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
@@ -43,7 +44,7 @@ export class AuthService {
       user.password_change_deadline_at &&
       user.password_change_deadline_at < new Date()
     ) {
-      await this.updateUserStatus(user.id, UserStatus.EXPIRED);
+      await this.updateUserStatus(user.id, USER_STATUS.EXPIRED);
       await this.logout(user.id);
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
@@ -63,12 +64,12 @@ export class AuthService {
     };
 
     const access_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.getOrThrow<string>("JWT_ACCESS_SECRET"),
+      secret: this.configService.getOrThrow<string>("jwt.accessSecret"),
       expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY,
     });
 
     const refresh_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
+      secret: this.configService.getOrThrow<string>("jwt.refreshSecret"),
       expiresIn: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY,
     });
 
@@ -117,7 +118,7 @@ export class AuthService {
     if (!user || !user.refresh_token)
       throw new UnauthorizedException("Access Denied");
 
-    if (user.status === UserStatus.EXPIRED) {
+    if (user.status === USER_STATUS.EXPIRED) {
       await this.logout(user.id);
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
@@ -129,14 +130,14 @@ export class AuthService {
       user.password_change_deadline_at &&
       user.password_change_deadline_at < new Date()
     ) {
-      await this.updateUserStatus(user.id, UserStatus.EXPIRED);
+      await this.updateUserStatus(user.id, USER_STATUS.EXPIRED);
       await this.logout(user.id);
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
     }
 
-    if (user.status === UserStatus.DEACTIVATED) {
+    if (user.status === USER_STATUS.DEACTIVATED) {
       throw new UnauthorizedException(
         "Your account has been deactivated. Please contact admin.",
       );
@@ -161,7 +162,7 @@ export class AuthService {
    * @param refreshToken - JWT refresh token
    */
   setRefreshTokenCookie(res: Response, refreshToken: string): void {
-    const env = this.configService.get<string>("NODE_ENV") || "development";
+    const env = this.configService.get<string>("nodeEnv") || "development";
     const cookieOptions = getCookieOptions(env);
 
     res.cookie(AUTH_CONSTANTS.COOKIE_NAME, refreshToken, cookieOptions);
@@ -172,7 +173,7 @@ export class AuthService {
    * @param res - Express response object
    */
   clearRefreshTokenCookie(res: Response): void {
-    const env = this.configService.get<string>("NODE_ENV") || "development";
+    const env = this.configService.get<string>("nodeEnv") || "development";
     const cookieOptions = getCookieOptions(env);
 
     // Clear cookie with same options (required for proper deletion)

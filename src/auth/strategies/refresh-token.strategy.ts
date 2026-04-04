@@ -12,7 +12,7 @@ export class RefreshTokenStrategy extends PassportStrategy(
   "jwt-refresh",
 ) {
   constructor(configService: ConfigService) {
-    const jwtRefreshSecret = configService.get<string>("JWT_REFRESH_SECRET");
+    const jwtRefreshSecret = configService.get<string>("jwt.refreshSecret");
 
     if (!jwtRefreshSecret) {
       throw new Error(

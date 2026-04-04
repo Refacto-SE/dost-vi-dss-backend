@@ -1,5 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { UsersService } from "@/users/users.service";
+import { UserPasswordService } from "@/users/user-password.service";
 import { PrismaService } from "@/prisma/prisma.service";
 import { MailService } from "@/users/mail/mail.service";
 
@@ -24,6 +25,21 @@ describe("UsersService", () => {
     $queryRaw: jest.fn(),
   };
 
+  const userPasswordServiceMock = {
+    generateTemporaryPassword: jest.fn().mockReturnValue("TempPass123!"),
+    hashPassword: jest.fn().mockResolvedValue("hashedPassword"),
+    comparePassword: jest.fn().mockResolvedValue(true),
+    calculatePasswordChangeDeadline: jest.fn().mockReturnValue(new Date()),
+    changePassword: jest.fn().mockResolvedValue(undefined),
+    resendTempPassword: jest.fn().mockResolvedValue(undefined),
+    createTemporaryPasswordData: jest.fn().mockResolvedValue({
+      temporaryPassword: "TempPass123!",
+      passwordHash: "hashedPassword",
+      passwordChangeDeadlineAt: new Date(),
+      issuedAt: new Date(),
+    }),
+  };
+
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -34,6 +50,10 @@ describe("UsersService", () => {
           useValue: {
             sendTemporaryPasswordEmail: jest.fn(),
           },
+        },
+        {
+          provide: UserPasswordService,
+          useValue: userPasswordServiceMock,
         },
       ],
     }).compile();

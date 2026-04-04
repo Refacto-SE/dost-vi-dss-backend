@@ -19,12 +19,13 @@ import {
   GetUsersQueryDto,
   UpdateUserStatusDto,
 } from "@/users/dto";
-import { Request } from "express";
+import type { Request } from "express";
 import { User } from "@/generated/prisma/client";
 import { UsersDocs } from "@/users/docs/users.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import { CreateUserDto } from "@/users/dto";
 import { PaginationParams } from "@/common/dto/pagination.dto";
+import { EVALUATOR_AND_ADMIN, ADMIN_ONLY } from "@/common/constants";
 
 @ApiTags("users")
 @ApiBearerAuth("JWT-auth")
@@ -32,7 +33,7 @@ import { PaginationParams } from "@/common/dto/pagination.dto";
 export class UsersController {
   constructor(private usersService: UsersService) {}
 
-  @Roles("ADMIN", "EVALUATOR")
+  @Roles(...EVALUATOR_AND_ADMIN)
   @Get("profile-info")
   @UsersDocs.getProfileInfo()
   @ResponseMessage("Profile information retrieved successfully")
@@ -40,7 +41,7 @@ export class UsersController {
     return this.usersService.getProfileInfo((req.user as User).id);
   }
 
-  @Roles("ADMIN", "EVALUATOR")
+  @Roles(...EVALUATOR_AND_ADMIN)
   @Patch("change-profile-info")
   @UsersDocs.changeProfileInfo()
   @ResponseMessage("Profile updated successfully")
@@ -53,7 +54,7 @@ export class UsersController {
     );
   }
 
-  @Roles("ADMIN", "EVALUATOR")
+  @Roles(...EVALUATOR_AND_ADMIN)
   @Patch("change-password")
   @UsersDocs.changePassword()
   @ResponseMessage("Password updated successfully")
@@ -65,7 +66,7 @@ export class UsersController {
     );
   }
 
-  @Roles("ADMIN")
+  @Roles(...ADMIN_ONLY)
   @Get("summary")
   @UsersDocs.getSummary()
   @ResponseMessage("Users summary retrieved successfully")
@@ -73,7 +74,7 @@ export class UsersController {
     return this.usersService.getUsersSummary();
   }
 
-  @Roles("ADMIN")
+  @Roles(...ADMIN_ONLY)
   @Get("all")
   @UsersDocs.getAllUsers()
   @ResponseMessage("Users retrieved successfully")
@@ -84,7 +85,7 @@ export class UsersController {
     return this.usersService.getAllUsers(pagination, search);
   }
 
-  @Roles("ADMIN")
+  @Roles(...ADMIN_ONLY)
   @Post("new")
   @UsersDocs.addNewUser()
   @ResponseMessage("User created successfully")
@@ -93,7 +94,7 @@ export class UsersController {
     return this.usersService.adminAddUser(name, email, role, office, position);
   }
 
-  @Roles("ADMIN")
+  @Roles(...ADMIN_ONLY)
   @Patch(":userId/status")
   @UsersDocs.updateStatus()
   @ResponseMessage("User status updated successfully")
@@ -104,7 +105,7 @@ export class UsersController {
     return this.usersService.updateUserStatus(userId, dto.status);
   }
 
-  @Roles("ADMIN")
+  @Roles(...ADMIN_ONLY)
   @Delete(":userId/delete")
   @UsersDocs.removeUser()
   @ResponseMessage("User deleted successfully")
@@ -118,7 +119,7 @@ export class UsersController {
     return this.usersService.removeUser(userId);
   }
 
-  @Roles("ADMIN")
+  @Roles(...ADMIN_ONLY)
   @Patch(":userId/resend-temp-password")
   @UsersDocs.resendTempPassword()
   @ResponseMessage("Temporary password resent successfully")

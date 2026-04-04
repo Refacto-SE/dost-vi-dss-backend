@@ -5,7 +5,7 @@ import { ConfigService } from "@nestjs/config";
 import { JwtPayload } from "@/auth/interfaces/jwt-payload.interface";
 import { UsersService } from "@/users/users.service";
 import { AuthService } from "@/auth/auth.service";
-import { UserStatus } from "@/generated/prisma/enums";
+import { USER_STATUS } from "@/common/constants";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -14,7 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private usersService: UsersService,
     private authService: AuthService,
   ) {
-    const jwtSecret = configService.get<string>("JWT_ACCESS_SECRET");
+    const jwtSecret = configService.get<string>("jwt.accessSecret");
 
     if (!jwtSecret) {
       throw new Error(
@@ -37,7 +37,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       return null;
     }
 
-    if (user.status === UserStatus.EXPIRED) {
+    if (user.status === USER_STATUS.EXPIRED) {
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
@@ -48,14 +48,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       user.password_change_deadline_at &&
       user.password_change_deadline_at < new Date()
     ) {
-      await this.authService.updateUserStatus(user.id, UserStatus.EXPIRED);
+      await this.authService.updateUserStatus(user.id, USER_STATUS.EXPIRED);
       await this.authService.logout(user.id);
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
     }
 
-    if (user.status === UserStatus.DEACTIVATED) {
+    if (user.status === USER_STATUS.DEACTIVATED) {
       if (user.refresh_token != null) {
         await this.authService.logout(user.id);
       }
