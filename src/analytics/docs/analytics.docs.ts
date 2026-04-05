@@ -36,11 +36,11 @@ export class AnalyticsDocs {
             section_factors: [
               {
                 factor_name: "Technical Viability",
-                score: 85,
+                success_label: "High",
               },
               {
                 factor_name: "Market Potential",
-                score: 88,
+                success_label: "Medium",
               },
             ],
           },

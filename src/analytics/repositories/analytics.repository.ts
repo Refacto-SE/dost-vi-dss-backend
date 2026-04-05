@@ -46,7 +46,7 @@ export class AnalyticsRepository {
             },
             evaluations: {
               select: {
-                success_score: true,
+                success_label: true,
               },
             },
           },
