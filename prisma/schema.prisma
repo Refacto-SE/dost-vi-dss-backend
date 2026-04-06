@@ -33,6 +33,7 @@ model User {
   password_hash String
   role          Role
   status        UserStatus
+  is_first_login Boolean   @default(true)
   office        String
   position      String
   refresh_token String?

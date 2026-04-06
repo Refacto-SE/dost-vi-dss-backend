@@ -219,6 +219,7 @@ export class AuthDocs {
           email: "test.admin@mail.com",
           role: "ADMIN",
           status: "ACTIVE",
+          is_first_login: true,
         },
       ),
       CommonDocs.unauthorizedResponse("/api/v1/auth/profile"),

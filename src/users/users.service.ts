@@ -216,6 +216,7 @@ export class UsersService {
       password_hash: string;
       refresh_token: string | null;
       password_must_change: boolean;
+      is_first_login: boolean;
       password_change_deadline_at: Date | null;
       temporary_password_issued_at: Date | null;
     }>,
@@ -240,6 +241,7 @@ export class UsersService {
         email: true,
         office: true,
         position: true,
+        is_first_login: true,
       },
     });
 
@@ -248,6 +250,28 @@ export class UsersService {
     }
 
     return user;
+  }
+
+  async completeTour(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, is_first_login: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    if (!user.is_first_login) {
+      return;
+    }
+
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        is_first_login: false,
+      },
+    });
   }
 
   async changeProfileInfo(

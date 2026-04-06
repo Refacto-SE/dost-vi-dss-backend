@@ -59,6 +59,7 @@ describe("UsersController", () => {
       status: "ACTIVE",
       password_must_change: false,
     }),
+    completeTour: jest.fn().mockResolvedValue(undefined),
   };
 
   const mockAuthService = {
@@ -276,5 +277,17 @@ describe("UsersController", () => {
     expect(mockAuthService.login).not.toHaveBeenCalled();
     expect(mockAuthService.setRefreshTokenCookie).not.toHaveBeenCalled();
     expect(mockAuthService.clearRefreshTokenCookie).not.toHaveBeenCalled();
+  });
+
+  it("should complete tour for authenticated user", async () => {
+    const req = {
+      user: {
+        id: "1",
+      },
+    } as unknown as Request;
+
+    await controller.completeTour(req);
+
+    expect(mockUsersService.completeTour).toHaveBeenCalledWith("1");
   });
 });
