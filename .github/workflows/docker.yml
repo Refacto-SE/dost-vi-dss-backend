@@ -58,6 +58,7 @@ jobs:
             --network test-network \
             -p 4000:4000 \
             -e DATABASE_URL="postgresql://test_user:test_password@postgres-test:5432/test_db" \
+            -e DIRECT_URL="postgresql://test_user:test_password@postgres-test:5432/test_db" \
             -e JWT_ACCESS_SECRET="test_jwt_access_secret_for_docker" \
             -e JWT_REFRESH_SECRET="test_jwt_refresh_secret_for_docker" \
             -e NODE_ENV="production" \

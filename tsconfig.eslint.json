@@ -4,6 +4,7 @@
     "rootDir": "."
   },
   "include": [
+    "prisma.config.ts",
     "src/**/*.ts",
     "test/**/*.ts",
     "apps/**/*.ts",
