@@ -62,6 +62,14 @@ export class UsersController {
   }
 
   @Roles("ADMIN", "EVALUATOR")
+  @Patch("complete-tour")
+  @UsersDocs.completeTour()
+  @ResponseMessage("Tour completed successfully")
+  completeTour(@Req() req: Request) {
+    return this.usersService.completeTour((req.user as User).id);
+  }
+
+  @Roles("ADMIN", "EVALUATOR")
   @Patch("change-password")
   @AllowTempPasswordToken()
   @UsersDocs.changePassword()

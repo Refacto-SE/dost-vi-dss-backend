@@ -45,8 +45,15 @@ export class UserProfileDto {
 
   @ApiProperty({
     description: "Current account status",
-    enum: ["ACTIVE", "INACTIVE", "SUSPENDED"],
+    enum: ["ACTIVE", "DEACTIVATED", "PENDING", "EXPIRED"],
     example: "ACTIVE",
   })
   status!: string;
+
+  @ApiProperty({
+    description:
+      "Indicates whether this is the user's first login and the app tour should be shown",
+    example: true,
+  })
+  is_first_login!: boolean;
 }
