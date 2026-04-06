@@ -6,6 +6,8 @@ import {
   ChangeProfileInfoDto,
   ChangePasswordDto,
   ChangeProfileInfoResponseDto,
+  CompleteTourResponseDto,
+  UserProfileInfoDto,
 } from "@/users/dto";
 import { AllUsersDto, UsersSummaryDto } from "@/users/dto";
 
@@ -126,15 +128,17 @@ export class UsersDocs {
       }),
 
       CommonDocs.standardResponse(
-        UserProfileDto,
+        UserProfileInfoDto,
         200,
         "Profile information retrieved successfully",
         "/api/v1/users/profile-info",
         "Current user's profile information",
         {
-          id: "660e8400-e29b-41d4-a716-446655440001",
           name: "Admin User",
           email: "admin@mail.com",
+          office: "DOST Regional Office",
+          position: "Senior Evaluator",
+          is_first_login: true,
         },
       ),
       CommonDocs.badRequestResponse(),
@@ -173,6 +177,35 @@ export class UsersDocs {
       CommonDocs.badRequestResponse(),
       CommonDocs.unauthorizedResponse(),
       CommonDocs.forbiddenResponse("requires ADMIN or EVALUATOR role"),
+    );
+  }
+
+  /**
+   * PATCH /users/complete-tour
+   */
+  static completeTour() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Mark user tour as completed",
+        description:
+          "Sets is_first_login to false for the authenticated user after completing or dismissing the frontend tour.",
+      }),
+      CommonDocs.standardResponse(
+        CompleteTourResponseDto,
+        200,
+        "Tour completed successfully",
+        "/api/v1/users/complete-tour",
+        "Tour completed successfully",
+        {
+          message: "Tour completed successfully",
+        },
+      ),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse("requires ADMIN or EVALUATOR role"),
+      CommonDocs.notFoundResponse(
+        "User not found",
+        "/api/v1/users/complete-tour",
+      ),
     );
   }
 
@@ -277,7 +310,7 @@ export class UsersDocs {
           properties: {
             status: {
               type: "string",
-              enum: ["ACTIVE", "INACTIVE", "SUSPENDED"],
+              enum: ["ACTIVE", "DEACTIVATED", "PENDING", "EXPIRED"],
               example: "ACTIVE",
             },
           },

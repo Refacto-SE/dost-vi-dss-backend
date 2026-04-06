@@ -27,6 +27,13 @@ export class UserProfileInfoDto {
     nullable: true,
   })
   position!: string;
+
+  @ApiProperty({
+    example: true,
+    description:
+      "Indicates whether this is the user's first login and the app tour should be shown",
+  })
+  is_first_login!: boolean;
 }
 
 export class ChangePasswordDto {
