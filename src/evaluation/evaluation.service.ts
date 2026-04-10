@@ -136,9 +136,9 @@ export class EvaluationService {
    */
   async updateProjectStatus(
     projectId: string,
-    status: UpdateProjectStatusDto,
+    updateStatusDto: UpdateProjectStatusDto,
   ): Promise<{ message: string; retraining_triggered?: boolean }> {
-    return this.projectStatusService.updateStatus(projectId, status);
+    return this.projectStatusService.updateStatus(projectId, updateStatusDto);
   }
 
   async updateRecommendation(
