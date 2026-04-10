@@ -23,7 +23,8 @@
     "noImplicitAny": false,
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
-    "strict": true
+    "strict": true,
+    "types": ["jest"]
   },
   "include": ["src/**/*", "jest.config.js"],
   "exclude": ["node_modules", "dist"]
