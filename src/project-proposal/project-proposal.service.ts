@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import {
   ProjectProposalResponseDto,
   UpdateProjectProposalDto,
@@ -8,6 +12,7 @@ import {
   ProjectSummaryResponseDto,
   UpdateProjectSummaryDto,
   StatusCountsDto,
+  UpdateProjectStatusDto,
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { ProjectRepository } from "@/project-proposal/repositories";
@@ -145,9 +150,28 @@ export class ProjectProposalService {
    */
   async updateStatus(
     projectId: string,
-    status: ProjectStatus,
+    updateStatusDto: UpdateProjectStatusDto,
   ): Promise<ProjectProposalResponseDto> {
-    return this.update(projectId, { status });
+    const terminalStatuses: ProjectStatus[] = [
+      ProjectStatus.GRADUATED,
+      ProjectStatus.TERMINATED,
+      ProjectStatus.WITHDRAWN,
+    ];
+    const { status, repayment_rate } = updateStatusDto;
+
+    if (terminalStatuses.includes(status) && repayment_rate == null) {
+      throw new BadRequestException(
+        "repayment_rate is required when status is GRADUATED, TERMINATED, or WITHDRAWN",
+      );
+    }
+
+    const normalizedRepaymentRate =
+      status === ProjectStatus.INPROGRESS ? null : repayment_rate;
+
+    return this.update(projectId, {
+      status,
+      repayment_rate: normalizedRepaymentRate,
+    });
   }
 
   async deleteProject(id: string): Promise<void> {

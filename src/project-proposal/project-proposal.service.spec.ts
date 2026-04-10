@@ -1,7 +1,8 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { PrismaService } from "@/prisma/prisma.service";
+import { ProjectStatus } from "@/generated/prisma/enums";
 import {
   ProjectRepository,
   ProjectSectionRepository,
@@ -145,6 +146,42 @@ describe("ProjectProposalService", () => {
         NotFoundException,
       );
       expect(updateService.updateSummary).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("updateStatus", () => {
+    it("should require repayment_rate for terminal status", async () => {
+      await expect(
+        service.updateStatus("project-123", {
+          status: ProjectStatus.GRADUATED,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(updateService.updateProject).not.toHaveBeenCalled();
+    });
+
+    it("should set repayment_rate to null for INPROGRESS", async () => {
+      const expected = {
+        id: "project-123",
+        status: ProjectStatus.INPROGRESS,
+        repayment_rate: null,
+      };
+
+      jest.spyOn(validator, "validateProjectExists").mockResolvedValue();
+      jest
+        .spyOn(updateService, "updateProject")
+        .mockResolvedValue(expected as any);
+
+      const result = await service.updateStatus("project-123", {
+        status: ProjectStatus.INPROGRESS,
+        repayment_rate: 77,
+      });
+
+      expect(updateService.updateProject).toHaveBeenCalledWith("project-123", {
+        status: ProjectStatus.INPROGRESS,
+        repayment_rate: null,
+      });
+      expect(result).toEqual(expected);
     });
   });
 });

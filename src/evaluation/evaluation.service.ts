@@ -16,6 +16,7 @@ import {
 import { MLRequestMapper } from "@/evaluation/mappers";
 import { MLHealthResponse } from "@/ml-client/dto";
 import { ActionItem, Recommendation } from "@/generated/prisma/client";
+import { UpdateProjectStatusDto } from "@/project-proposal/dto";
 
 /**
  * Orchestrator for evaluation workflow.
@@ -135,7 +136,7 @@ export class EvaluationService {
    */
   async updateProjectStatus(
     projectId: string,
-    status: "GRADUATED" | "TERMINATED" | "WITHDRAWN" | "INPROGRESS",
+    status: UpdateProjectStatusDto,
   ): Promise<{ message: string; retraining_triggered?: boolean }> {
     return this.projectStatusService.updateStatus(projectId, status);
   }

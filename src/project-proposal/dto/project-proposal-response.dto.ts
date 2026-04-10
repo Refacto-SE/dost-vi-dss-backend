@@ -50,6 +50,14 @@ export class ProjectProposalResponseDto {
   sector?: string | null;
 
   @ApiProperty({
+    description: "Repayment rate outcome score (0-100) for terminal statuses",
+    example: 82.5,
+    nullable: true,
+    required: false,
+  })
+  repayment_rate?: number | null;
+
+  @ApiProperty({
     description: "Proponent organization details",
     required: false,
     example: {

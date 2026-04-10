@@ -7,9 +7,11 @@ import {
   Query,
   Delete,
 } from "@nestjs/common";
-import { UpdateProjectSummaryDto } from "@/project-proposal/dto";
+import {
+  UpdateProjectStatusDto,
+  UpdateProjectSummaryDto,
+} from "@/project-proposal/dto";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
-import { ProjectStatus } from "@/generated/prisma/enums";
 import { Roles } from "@/auth/decorator/roles.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { ProjectProposalDocs } from "@/project-proposal/docs/project-proposal.docs";
@@ -112,8 +114,11 @@ export class ProjectProposalController {
   @Patch(":id/status")
   @ProjectProposalDocs.updateStatus()
   @ResponseMessage("Project status updated successfully")
-  updateStatus(@Param("id") id: string, @Body("status") status: ProjectStatus) {
-    return this.projectProposalService.updateStatus(id, status);
+  updateStatus(
+    @Param("id") id: string,
+    @Body() updateStatusDto: UpdateProjectStatusDto,
+  ) {
+    return this.projectProposalService.updateStatus(id, updateStatusDto);
   }
 
   /**

@@ -1,7 +1,10 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { ProjectProposalController } from "@/project-proposal/project-proposal.controller";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
-import { UpdateProjectSummaryDto } from "@/project-proposal/dto";
+import {
+  UpdateProjectStatusDto,
+  UpdateProjectSummaryDto,
+} from "@/project-proposal/dto";
 
 describe("ProjectProposalController", () => {
   let controller: ProjectProposalController;
@@ -94,6 +97,29 @@ describe("ProjectProposalController", () => {
       await controller.updateSummary(id, payload);
 
       expect(service.updateSummary).toHaveBeenCalledWith(id, payload);
+    });
+  });
+
+  describe("updateStatus", () => {
+    it("should call service.updateStatus with id and payload", async () => {
+      const id = "project-123";
+      const payload: UpdateProjectStatusDto = {
+        status: "GRADUATED",
+        repayment_rate: 88,
+      };
+      const expected = {
+        id,
+        status: "GRADUATED",
+        repayment_rate: 88,
+      };
+
+      jest.spyOn(service, "updateStatus").mockResolvedValue(expected as any);
+
+      const result = await controller.updateStatus(id, payload);
+
+      expect(service.updateStatus).toHaveBeenCalledWith(id, payload);
+      expect(service.updateStatus).toHaveBeenCalledTimes(1);
+      expect(result).toEqual(expected);
     });
   });
 });

@@ -70,6 +70,7 @@ model Project {
   proponent_id  String        @db.Uuid
   project_title String
   budget        String
+  repayment_rate Float?
   status        ProjectStatus
   created_at    DateTime      @default(now())
   updated_at    DateTime      @default(now()) @updatedAt
