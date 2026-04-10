@@ -73,7 +73,7 @@ describe("AuthController", () => {
   });
 
   describe("login", () => {
-    it("should return access token and password_change_required when login is successful without password change requirement", async () => {
+    it("should return access token and password_change_required: false when login is successful without password change requirement", async () => {
       const result = await controller.login(
         mockRequest as Request,
         mockResponse as Response,
@@ -90,7 +90,7 @@ describe("AuthController", () => {
       );
     });
 
-    it("should return access token and password_change_required=true when login requires password change", async () => {
+    it("should return access token and password_change_required: true when login requires password change", async () => {
       (authService.login as jest.Mock).mockResolvedValueOnce(
         mockTokensWithPasswordChange,
       );
