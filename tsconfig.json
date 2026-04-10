@@ -24,7 +24,7 @@
     "strictBindCallApply": false,
     "noFallthroughCasesInSwitch": false,
     "strict": true,
-    "types": ["jest"]
+    "types": ["jest", "Multer"]
   },
   "include": ["src/**/*", "jest.config.js"],
   "exclude": ["node_modules", "dist"]
