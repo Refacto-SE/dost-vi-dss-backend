@@ -161,7 +161,7 @@ export class ProjectProposalService {
 
     if (terminalStatuses.includes(status) && repayment_rate == null) {
       throw new BadRequestException(
-        "repayment_rate is required when status is GRADUATED, TERMINATED, or WITHDRAWN",
+        "Repayment rate is required when updating status to either GRADUATED, TERMINATED, or WITHDRAWN",
       );
     }
 
