@@ -2,10 +2,11 @@ import { ExtractJwt, Strategy } from "passport-jwt";
 import { PassportStrategy } from "@nestjs/passport";
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { JwtPayload } from "@/auth/interfaces/jwt-payload.interface";
+import { JwtPayloadDto } from "@/auth/dto/jwt-payload.dto";
 import { UsersService } from "@/users/users.service";
 import { AuthService } from "@/auth/auth.service";
 import { UserStatus } from "@/generated/prisma/enums";
+import { AuthSessionService } from "@/auth/services/auth-session.service";
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -13,6 +14,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     private configService: ConfigService,
     private usersService: UsersService,
     private authService: AuthService,
+    private authSessionService: AuthSessionService,
   ) {
     const jwtSecret = configService.get<string>("JWT_ACCESS_SECRET");
 
@@ -29,7 +31,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: JwtPayload) {
+  async validate(payload: JwtPayloadDto) {
     // Fetch full user from database to ensure we have all current details
     const user = await this.usersService.findOneById(payload.sub);
 
@@ -38,9 +40,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     }
 
     if (user.status === UserStatus.EXPIRED) {
-      if (user.refresh_token != null) {
-        await this.authService.logout(user.id);
-      }
+      await this.authService.logout(user.id, payload.sid);
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
@@ -52,19 +52,28 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       user.password_change_deadline_at < new Date()
     ) {
       await this.authService.updateUserStatus(user.id, UserStatus.EXPIRED);
-      await this.authService.logout(user.id);
+      await this.authService.logout(user.id, payload.sid);
       throw new UnauthorizedException(
         "Your temporary password has expired. Please contact your administrator to request a new temporary password.",
       );
     }
 
     if (user.status === UserStatus.DEACTIVATED) {
-      if (user.refresh_token != null) {
-        await this.authService.logout(user.id);
-      }
+      await this.authService.logout(user.id, payload.sid);
       throw new UnauthorizedException(
         "Your account has been deactivated. Please contact admin.",
       );
+    }
+
+    if (payload.sid) {
+      const session = await this.authSessionService.findActiveSession(
+        payload.sid,
+        user.id,
+      );
+
+      if (!session) {
+        throw new UnauthorizedException("Session is no longer valid");
+      }
     }
 
     const tokenScope =
@@ -75,7 +84,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // Strip sensitive storage fields but keep password_must_change for guard enforcement
     const {
       password_hash: _password_hash,
-      refresh_token: _refresh_token,
       password_change_deadline_at: _password_change_deadline_at,
       temporary_password_issued_at: _temporary_password_issued_at,
       ...safeUser
@@ -84,6 +92,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     return {
       ...safeUser,
       token_scope: tokenScope,
+      sid: payload.sid,
     };
   }
 }

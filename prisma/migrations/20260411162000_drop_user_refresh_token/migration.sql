@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "user"
+DROP COLUMN "refresh_token";

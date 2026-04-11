@@ -32,7 +32,7 @@ export class UsersService {
 
   @Cron(CronExpression.EVERY_5_MINUTES)
   async expireOverduePendingUsers() {
-    const result = await this.prisma.user.updateMany({
+    const overdueUsers = await this.prisma.user.findMany({
       where: {
         status: UserStatus.PENDING,
         password_must_change: true,
@@ -40,9 +40,31 @@ export class UsersService {
           lt: new Date(),
         },
       },
+      select: { id: true },
+    });
+
+    if (overdueUsers.length === 0) {
+      return;
+    }
+
+    const overdueUserIds = overdueUsers.map((user) => user.id);
+
+    const result = await this.prisma.user.updateMany({
+      where: {
+        id: { in: overdueUserIds },
+      },
       data: {
         status: UserStatus.EXPIRED,
-        refresh_token: null,
+      },
+    });
+
+    await this.prisma.userSession.updateMany({
+      where: {
+        user_id: { in: overdueUserIds },
+        revoked_at: null,
+      },
+      data: {
+        revoked_at: new Date(),
       },
     });
 
@@ -214,7 +236,6 @@ export class UsersService {
     data: Partial<{
       name: string;
       password_hash: string;
-      refresh_token: string | null;
       password_must_change: boolean;
       is_first_login: boolean;
       password_change_deadline_at: Date | null;
@@ -495,9 +516,16 @@ export class UsersService {
 
     const updateData: Prisma.UserUpdateInput = { status: updatedStatus };
 
-    // Only clear refresh token when deactivating
     if (updatedStatus === UserStatus.DEACTIVATED) {
-      updateData.refresh_token = null;
+      await this.prisma.userSession.updateMany({
+        where: {
+          user_id: userId,
+          revoked_at: null,
+        },
+        data: {
+          revoked_at: new Date(),
+        },
+      });
     }
 
     return this.prisma.user.update({
@@ -574,7 +602,6 @@ export class UsersService {
       password_must_change: user.password_must_change,
       temporary_password_issued_at: user.temporary_password_issued_at,
       password_change_deadline_at: user.password_change_deadline_at,
-      refresh_token: user.refresh_token,
       status: user.status,
     };
 
@@ -585,8 +612,17 @@ export class UsersService {
         password_must_change: true,
         temporary_password_issued_at: issuedAt,
         password_change_deadline_at: passwordChangeDeadlineAt,
-        refresh_token: null,
         status: UserStatus.PENDING,
+      },
+    });
+
+    await this.prisma.userSession.updateMany({
+      where: {
+        user_id: userId,
+        revoked_at: null,
+      },
+      data: {
+        revoked_at: new Date(),
       },
     });
 

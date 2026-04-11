@@ -56,4 +56,12 @@ export class UserProfileDto {
     example: true,
   })
   is_first_login!: boolean;
+
+  @ApiProperty({
+    description:
+      "Configured inactivity timeout in minutes used by frontend idle timer",
+    enum: [30, 60, 120, 240],
+    example: 30,
+  })
+  sessionTimeoutMinutes!: number;
 }

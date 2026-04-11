@@ -13,7 +13,7 @@ import type { Request, Response } from "express";
 import { SignupPayloadDto } from "@/auth/dto/signup.dto";
 import { UserProfileDto } from "@/auth/dto/auth-response.dto";
 import { JwtRefreshGuard } from "@/auth/guards/jwt-refresh.guard";
-import { JwtRefreshPayload } from "@/auth/interfaces/jwt-refresh-payload.interface";
+import { JwtRefreshPayloadDto } from "@/auth/dto/jwt-payload.dto";
 import { User } from "@/generated/prisma/client";
 import { Public } from "@/auth/decorator/public.decorator";
 import { AllowTempPasswordToken } from "@/auth/decorator/allow-temp-password-token.decorator";
@@ -81,9 +81,13 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const user = req.user as JwtRefreshPayload;
+    const user = req.user as JwtRefreshPayloadDto;
     const { access_token, refresh_token, password_change_required } =
-      await this.authService.refreshTokens(user.sub, user.refreshToken);
+      await this.authService.refreshTokens(
+        user.sub,
+        user.refreshToken,
+        user.sid,
+      );
 
     if (refresh_token) {
       this.authService.setRefreshTokenCookie(res, refresh_token);
@@ -99,8 +103,8 @@ export class AuthController {
   @AuthDocs.logout()
   @ResponseMessage("User logged out successfully")
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const userId = (req.user as User).id;
-    await this.authService.logout(userId);
+    const user = req.user as User & { sid?: string };
+    await this.authService.logout(user.id, user.sid);
     this.authService.clearRefreshTokenCookie(res);
     return { message: "Logged out successfully" };
   }
@@ -110,7 +114,13 @@ export class AuthController {
   @AllowTempPasswordToken()
   @AuthDocs.getProfile()
   @ResponseMessage("User profile retrieved successfully")
-  getProfile(@Req() req: Request): UserProfileDto {
-    return req.user as UserProfileDto;
+  async getProfile(@Req() req: Request): Promise<UserProfileDto> {
+    const user = req.user as UserProfileDto;
+    const systemConfig = await this.authService.getSessionTimeoutConfig();
+
+    return {
+      ...user,
+      sessionTimeoutMinutes: systemConfig.sessionTimeoutMinutes,
+    };
   }
 }
