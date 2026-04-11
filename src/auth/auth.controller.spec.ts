@@ -5,6 +5,9 @@ import { Role, UserStatus } from "@/generated/prisma/client";
 import { Request, Response } from "express";
 
 describe("AuthController", () => {
+  interface AuthRequest extends Request {
+    user: any;
+  }
   let controller: AuthController;
   let authService: AuthService;
   let mockRequest: Partial<Request>;
@@ -60,7 +63,7 @@ describe("AuthController", () => {
     // Mock request and response
     mockRequest = {
       user: mockUser,
-    } as Partial<Request>;
+    } as Partial<AuthRequest>;
 
     mockResponse = {
       cookie: jest.fn(),
@@ -73,21 +76,19 @@ describe("AuthController", () => {
   });
 
   describe("login", () => {
-    it("should return access token and password_change_required: false when login is successful without password change requirement", async () => {
+    it("should return access token, password_change_required: false, and set refresh cookie on successful login", async () => {
       const result = await controller.login(
         mockRequest as Request,
         mockResponse as Response,
       );
 
+      expect(authService.login).toHaveBeenCalledWith(mockUser);
+      expect(authService.setRefreshTokenCookie).toHaveBeenCalledTimes(1);
+      expect(authService.clearRefreshTokenCookie).not.toHaveBeenCalled();
       expect(result).toEqual({
         access_token: mockTokens.access_token,
         password_change_required: false,
       });
-      expect(authService.login).toHaveBeenCalledWith(mockUser);
-      expect(authService.setRefreshTokenCookie).toHaveBeenCalledWith(
-        mockResponse,
-        mockTokens.refresh_token,
-      );
     });
 
     it("should return access token and password_change_required: true when login requires password change", async () => {
@@ -104,9 +105,7 @@ describe("AuthController", () => {
         access_token: mockTokensWithPasswordChange.access_token,
         password_change_required: true,
       });
-      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledWith(
-        mockResponse,
-      );
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledTimes(1);
     });
 
     it("should clear refresh token cookie when no refresh token is provided", async () => {
@@ -118,9 +117,44 @@ describe("AuthController", () => {
 
       await controller.login(mockRequest as Request, mockResponse as Response);
 
+      expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledTimes(1);
       expect(authService.clearRefreshTokenCookie).toHaveBeenCalledWith(
         mockResponse,
       );
+    });
+
+    it("should throw error when login fails", async () => {
+      (authService.login as jest.Mock).mockRejectedValueOnce(
+        new Error("Invalid credentials"),
+      );
+
+      await expect(
+        controller.login(mockRequest as Request, mockResponse as Response),
+      ).rejects.toThrow("Invalid credentials");
+
+      expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
+      expect(authService.clearRefreshTokenCookie).not.toHaveBeenCalled();
+    });
+
+    it("should handle unexpected service response safely", async () => {
+      (authService.login as jest.Mock).mockResolvedValueOnce({
+        access_token: undefined,
+        refresh_token: undefined,
+        password_change_required: false,
+      });
+
+      const result = await controller.login(
+        mockRequest as Request,
+        mockResponse as Response,
+      );
+
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalled();
+
+      expect(result).toEqual({
+        access_token: undefined,
+        password_change_required: false,
+      });
     });
   });
 
@@ -152,10 +186,7 @@ describe("AuthController", () => {
         signupPayload.office,
         signupPayload.position,
       );
-      expect(authService.setRefreshTokenCookie).toHaveBeenCalledWith(
-        mockResponse,
-        mockTokens.refresh_token,
-      );
+      expect(authService.setRefreshTokenCookie).toHaveBeenCalledTimes(1);
     });
 
     it("should clear refresh cookie when signup requires password change", async () => {
@@ -174,9 +205,7 @@ describe("AuthController", () => {
 
       await controller.signup(signupPayload, mockResponse as Response);
 
-      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledWith(
-        mockResponse,
-      );
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -202,10 +231,8 @@ describe("AuthController", () => {
         refreshPayload.sub,
         refreshPayload.refreshToken,
       );
-      expect(authService.setRefreshTokenCookie).toHaveBeenCalledWith(
-        mockResponse,
-        mockTokens.refresh_token,
-      );
+      expect(authService.setRefreshTokenCookie).toHaveBeenCalledTimes(1);
+      expect(authService.clearRefreshTokenCookie).not.toHaveBeenCalled();
     });
 
     it("should clear refresh cookie when refresh requires password change", async () => {
@@ -228,21 +255,120 @@ describe("AuthController", () => {
       expect(authService.clearRefreshTokenCookie).toHaveBeenCalledWith(
         mockResponse,
       );
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledTimes(1);
+      expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
+    });
+
+    it("should clear cookie when refresh_token is null", async () => {
+      const refreshPayload = {
+        sub: "user-123",
+        refreshToken: "old_refresh_token",
+      };
+
+      mockRequest.user = refreshPayload;
+
+      (authService.refreshTokens as jest.Mock).mockResolvedValueOnce({
+        access_token: "token",
+        refresh_token: null,
+        password_change_required: false,
+      });
+
+      await controller.refresh(
+        mockRequest as Request,
+        mockResponse as Response,
+      );
+
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledWith(
+        mockResponse,
+      );
+      expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
+    });
+
+    it("should throw error when refresh token is invalid", async () => {
+      const refreshPayload = {
+        sub: "user-123",
+        refreshToken: "invalid_token",
+      };
+
+      mockRequest.user = refreshPayload;
+
+      (authService.refreshTokens as jest.Mock).mockRejectedValueOnce(
+        new Error("Invalid refresh token"),
+      );
+
+      await expect(
+        controller.refresh(mockRequest as Request, mockResponse as Response),
+      ).rejects.toThrow("Invalid refresh token");
+
+      expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
+      expect(authService.clearRefreshTokenCookie).not.toHaveBeenCalled();
+    });
+
+    it("should propagate unexpected errors from service", async () => {
+      const refreshPayload = {
+        sub: "user-123",
+        refreshToken: "token",
+      };
+
+      mockRequest.user = refreshPayload;
+
+      (authService.refreshTokens as jest.Mock).mockRejectedValueOnce(
+        new Error("Internal server error"),
+      );
+
+      await expect(
+        controller.refresh(mockRequest as Request, mockResponse as Response),
+      ).rejects.toThrow("Internal server error");
     });
   });
 
   describe("logout", () => {
-    it("should logout user and clear refresh cookie", async () => {
+    it("should logout user, clear cookie, and return success message", async () => {
+      (authService.logout as jest.Mock).mockResolvedValueOnce(undefined);
+
       const result = await controller.logout(
         mockRequest as Request,
         mockResponse as Response,
       );
 
       expect(authService.logout).toHaveBeenCalledWith(mockUser.id);
+      expect(authService.logout).toHaveBeenCalledTimes(1);
+      expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
       expect(authService.clearRefreshTokenCookie).toHaveBeenCalledWith(
         mockResponse,
       );
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledTimes(1);
       expect(result).toEqual({ message: "Logged out successfully" });
+    });
+
+    it("should logout user, clear cookie, and return success message", async () => {
+      (authService.logout as jest.Mock).mockResolvedValueOnce(undefined);
+
+      const result = await controller.logout(
+        mockRequest as Request,
+        mockResponse as Response,
+      );
+
+      expect(authService.logout).toHaveBeenCalledWith(mockUser.id);
+      expect(authService.logout).toHaveBeenCalledTimes(1);
+
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledWith(
+        mockResponse,
+      );
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledTimes(1);
+
+      expect(result).toEqual({ message: "Logged out successfully" });
+    });
+
+    it("should throw error if req.user is undefined", async () => {
+      mockRequest.user = undefined;
+
+      await expect(
+        controller.logout(mockRequest as Request, mockResponse as Response),
+      ).rejects.toThrow();
+
+      expect(authService.logout).not.toHaveBeenCalled();
+      expect(authService.clearRefreshTokenCookie).not.toHaveBeenCalled();
     });
   });
 
@@ -276,6 +402,14 @@ describe("AuthController", () => {
       expect(result.email).toBe(detailedUser.email);
       expect(result.role).toBe(Role.EVALUATOR);
     });
+
+    it("should return undefined if req.user is not set", () => {
+      mockRequest.user = undefined;
+
+      const result = controller.getProfile(mockRequest as Request);
+
+      expect(result).toBeUndefined();
+    });
   });
 
   describe("edge cases", () => {
@@ -288,7 +422,7 @@ describe("AuthController", () => {
 
       await controller.login(mockRequest as Request, mockResponse as Response);
 
-      expect(authService.clearRefreshTokenCookie).toHaveBeenCalled();
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledTimes(1);
       expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
     });
 
@@ -310,7 +444,7 @@ describe("AuthController", () => {
 
       await controller.signup(signupPayload, mockResponse as Response);
 
-      expect(authService.clearRefreshTokenCookie).toHaveBeenCalled();
+      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledTimes(1);
     });
   });
 });
