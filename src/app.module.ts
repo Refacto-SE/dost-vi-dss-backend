@@ -19,6 +19,7 @@ import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { TransformResponseInterceptor } from "@/common/interceptors/transform-response.interceptor";
 import { HttpExceptionFilter } from "@/common/filters/http-exception.filter";
 import { ScheduleModule } from "@nestjs/schedule";
+import { SystemConfigModule } from "@/system-config/system-config.module";
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { ScheduleModule } from "@nestjs/schedule";
     AnalyticsModule,
     EvaluationModule,
     MLClientModule,
+    SystemConfigModule,
   ],
   providers: [
     PrismaService,

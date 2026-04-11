@@ -1,0 +1,3 @@
+export const ALLOWED_SESSION_TIMEOUT_MINUTES = [1, 30, 60, 120, 240] as const;
+
+export const DEFAULT_SESSION_TIMEOUT_MINUTES = 30;
