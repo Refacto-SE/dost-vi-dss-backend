@@ -7,16 +7,14 @@ export class SystemConfigService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getSystemConfig() {
-    let config = await this.prisma.systemConfig.findFirst();
-    if (!config) {
-      config = await this.prisma.systemConfig.create({
-        data: {
-          id: 1,
-          sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
-        },
-      });
-    }
-    return config;
+    return this.prisma.systemConfig.upsert({
+      where: { id: 1 },
+      update: {},
+      create: {
+        id: 1,
+        sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
+      },
+    });
   }
 
   async updateSessionTimeout(sessionTimeoutMinutes: number) {

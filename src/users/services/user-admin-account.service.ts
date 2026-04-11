@@ -128,7 +128,7 @@ export class UserAdminAccountService {
     }
 
     if (updatedStatus === UserStatus.DEACTIVATED) {
-      await this.usersRepository.revokeActiveSessionsByUserId(userId);
+      return this.usersRepository.executeDeactivationWithSessionRevoke(userId);
     }
 
     return this.usersRepository.updateStatusViewById(userId, updatedStatus);

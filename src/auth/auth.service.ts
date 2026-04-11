@@ -69,13 +69,14 @@ export class AuthService {
   }
 
   async login(user: Omit<User, "password_hash">) {
-    const sessionId = randomUUID();
+    const includeRefreshToken = !user.password_must_change;
+    const sessionId = includeRefreshToken ? randomUUID() : undefined;
     const tokens = await this.authTokenService.issueTokens(user, {
-      includeRefreshToken: !user.password_must_change,
+      includeRefreshToken,
       sessionId,
     });
 
-    if (tokens.refresh_token) {
+    if (tokens.refresh_token && sessionId) {
       await this.authSessionService.createSession(
         user.id,
         sessionId,

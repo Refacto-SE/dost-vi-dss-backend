@@ -3,7 +3,7 @@ import { Strategy } from "passport-jwt";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Request } from "express";
-import { JwtPayloadDto } from "@/auth/dto/jwt-payload.dto";
+import { JwtRefreshPayloadDto } from "@/auth/dto/jwt-payload.dto";
 import { AUTH_CONSTANTS } from "@/auth/constants/auth.constants";
 
 @Injectable()
@@ -36,10 +36,7 @@ export class RefreshTokenStrategy extends PassportStrategy(
     });
   }
 
-  validate(
-    req: Request,
-    payload: JwtPayloadDto,
-  ): { sub: string; email: string; refreshToken: string | undefined } {
+  validate(req: Request, payload: JwtRefreshPayloadDto): JwtRefreshPayloadDto {
     // Extract refresh token from cookie
     const refreshToken = req.cookies?.[AUTH_CONSTANTS.COOKIE_NAME] as
       | string

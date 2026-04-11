@@ -14,9 +14,11 @@ export class JwtPayloadDto {
 export class JwtRefreshPayloadDto {
   sub!: string;
   email!: string;
+  name!: string;
   role!: string;
+  token_scope?: JwtTokenScope;
   sid?: string;
   iat!: number;
   exp!: number;
-  refreshToken!: string;
+  refreshToken?: string;
 }

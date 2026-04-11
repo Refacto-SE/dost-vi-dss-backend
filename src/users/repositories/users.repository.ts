@@ -24,6 +24,11 @@ export class UsersRepository {
     return this.prisma.user.updateMany({
       where: {
         id: { in: userIds },
+        status: UserStatus.PENDING,
+        password_must_change: true,
+        password_change_deadline_at: {
+          lt: new Date(),
+        },
       },
       data: {
         status,
@@ -52,6 +57,32 @@ export class UsersRepository {
       data: {
         revoked_at: new Date(),
       },
+    });
+  }
+
+  async executeDeactivationWithSessionRevoke(userId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.userSession.updateMany({
+        where: {
+          user_id: userId,
+          revoked_at: null,
+        },
+        data: {
+          revoked_at: new Date(),
+        },
+      });
+
+      return tx.user.update({
+        where: { id: userId },
+        data: { status: UserStatus.DEACTIVATED },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          status: true,
+        },
+      });
     });
   }
 

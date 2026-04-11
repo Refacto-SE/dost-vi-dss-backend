@@ -5,6 +5,7 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
 import { LocalGuard } from "@/auth/guards/local.guard";
@@ -82,6 +83,11 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const user = req.user as JwtRefreshPayloadDto;
+
+    if (!user.refreshToken) {
+      throw new UnauthorizedException("Access Denied");
+    }
+
     const { access_token, refresh_token, password_change_required } =
       await this.authService.refreshTokens(
         user.sub,

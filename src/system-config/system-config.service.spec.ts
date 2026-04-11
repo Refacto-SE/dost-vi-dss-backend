@@ -7,8 +7,7 @@ describe("SystemConfigService", () => {
   let service: SystemConfigService;
   let prismaService: {
     systemConfig: {
-      findFirst: jest.Mock;
-      create: jest.Mock;
+      upsert: jest.Mock;
       update: jest.Mock;
     };
   };
@@ -16,8 +15,7 @@ describe("SystemConfigService", () => {
   beforeEach(async () => {
     prismaService = {
       systemConfig: {
-        findFirst: jest.fn(),
-        create: jest.fn(),
+        upsert: jest.fn(),
         update: jest.fn(),
       },
     };
@@ -41,11 +39,17 @@ describe("SystemConfigService", () => {
 
   it("returns existing config when present", async () => {
     const existing = { id: 1, sessionTimeoutMinutes: 30 };
-    prismaService.systemConfig.findFirst.mockResolvedValue(existing);
+    prismaService.systemConfig.upsert.mockResolvedValue(existing);
 
     await expect(service.getSystemConfig()).resolves.toEqual(existing);
-    expect(prismaService.systemConfig.findFirst).toHaveBeenCalledTimes(1);
-    expect(prismaService.systemConfig.create).not.toHaveBeenCalled();
+    expect(prismaService.systemConfig.upsert).toHaveBeenCalledWith({
+      where: { id: 1 },
+      update: {},
+      create: {
+        id: 1,
+        sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
+      },
+    });
   });
 
   it("creates default config when missing", async () => {
@@ -53,17 +57,21 @@ describe("SystemConfigService", () => {
       id: 1,
       sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
     };
-    prismaService.systemConfig.findFirst.mockResolvedValue(null);
-    prismaService.systemConfig.create.mockResolvedValue(created);
+    prismaService.systemConfig.upsert.mockResolvedValue(created);
 
     await expect(service.getSystemConfig()).resolves.toEqual(created);
-    expect(prismaService.systemConfig.create).toHaveBeenCalledWith({
-      data: { id: 1, sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES },
+    expect(prismaService.systemConfig.upsert).toHaveBeenCalledWith({
+      where: { id: 1 },
+      update: {},
+      create: {
+        id: 1,
+        sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
+      },
     });
   });
 
   it("updates session timeout using current config id", async () => {
-    prismaService.systemConfig.findFirst.mockResolvedValue({
+    prismaService.systemConfig.upsert.mockResolvedValue({
       id: 1,
       sessionTimeoutMinutes: 15,
     });

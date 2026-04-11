@@ -41,12 +41,12 @@ describe("SystemConfigController", () => {
   });
 
   it("updates session timeout", async () => {
-    const updated = { id: 1, sessionTimeoutMinutes: 45 };
+    const updated = { id: 1, sessionTimeoutMinutes: 60 };
     systemConfigService.updateSessionTimeout.mockResolvedValue(updated);
 
     await expect(
-      controller.updateConfig({ sessionTimeoutMinutes: 45 }),
+      controller.updateConfig({ sessionTimeoutMinutes: 60 }),
     ).resolves.toEqual(updated);
-    expect(systemConfigService.updateSessionTimeout).toHaveBeenCalledWith(45);
+    expect(systemConfigService.updateSessionTimeout).toHaveBeenCalledWith(60);
   });
 });
