@@ -1,23 +1,28 @@
 import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
-import { JwtService } from "@nestjs/jwt";
 import { AuthPayloadDto } from "@/auth/dto/auth.dto";
 import { User } from "@/generated/prisma/client";
 import { Role, UserStatus } from "@/generated/prisma/enums";
 import * as bcrypt from "bcrypt";
+import { randomUUID } from "crypto";
 import { ConfigService } from "@nestjs/config";
 import { Response } from "express";
 import {
   AUTH_CONSTANTS,
   getCookieOptions,
 } from "@/auth/constants/auth.constants";
+import { SystemConfigService } from "@/system-config/system-config.service";
+import { AuthTokenService } from "@/auth/services/auth-token.service";
+import { AuthSessionService } from "@/auth/services/auth-session.service";
 
 @Injectable()
 export class AuthService {
   constructor(
-    private usersService: UsersService,
-    private jwtService: JwtService,
-    private configService: ConfigService,
+    private readonly usersService: UsersService,
+    private readonly configService: ConfigService,
+    private readonly systemConfigService: SystemConfigService,
+    private readonly authTokenService: AuthTokenService,
+    private readonly authSessionService: AuthSessionService,
   ) {}
 
   async updateUserStatus(userId: string, status: UserStatus) {
@@ -52,7 +57,6 @@ export class AuthService {
 
     const {
       password_hash: _password_hash,
-      refresh_token: _refresh_token,
       password_change_deadline_at: _password_change_deadline_at,
       temporary_password_issued_at: _temporary_password_issued_at,
       ...result
@@ -60,56 +64,24 @@ export class AuthService {
     return result;
   }
 
-  private async getTokens(
-    user: Omit<User, "password_hash">,
-    options?: { includeRefreshToken?: boolean },
-  ) {
-    const includeRefreshToken = options?.includeRefreshToken ?? true;
-    const tokenScope = user.password_must_change
-      ? "password_change_only"
-      : "full_access";
-
-    const payload = {
-      [AUTH_CONSTANTS.JWT_SUBJECT_KEY]: user.id,
-      [AUTH_CONSTANTS.JWT_EMAIL_KEY]: user.email,
-      name: user.name,
-      [AUTH_CONSTANTS.JWT_ROLE_KEY]: user.role,
-      token_scope: tokenScope,
-    };
-
-    const access_token = await this.jwtService.signAsync(payload, {
-      secret: this.configService.getOrThrow<string>("JWT_ACCESS_SECRET"),
-      expiresIn: AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY,
-    });
-
-    const refresh_token = includeRefreshToken
-      ? await this.jwtService.signAsync(payload, {
-          secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
-          expiresIn: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY,
-        })
-      : undefined;
-
-    return {
-      access_token,
-      refresh_token,
-      password_change_required: user.password_must_change,
-    };
-  }
-
-  private async updateRefreshToken(userId: string, refreshToken: string) {
-    const hashedRefreshToken = await bcrypt.hash(refreshToken, 10);
-    await this.usersService.update(userId, {
-      refresh_token: hashedRefreshToken,
-    });
+  async getSessionTimeoutConfig() {
+    return this.systemConfigService.getSystemConfig();
   }
 
   async login(user: Omit<User, "password_hash">) {
-    const tokens = await this.getTokens(user, {
-      includeRefreshToken: !user.password_must_change,
+    const includeRefreshToken = !user.password_must_change;
+    const sessionId = includeRefreshToken ? randomUUID() : undefined;
+    const tokens = await this.authTokenService.issueTokens(user, {
+      includeRefreshToken,
+      sessionId,
     });
 
-    if (tokens.refresh_token) {
-      await this.updateRefreshToken(user.id, tokens.refresh_token);
+    if (tokens.refresh_token && sessionId) {
+      await this.authSessionService.createSession(
+        user.id,
+        sessionId,
+        tokens.refresh_token,
+      );
     } else {
       await this.logout(user.id);
     }
@@ -118,7 +90,7 @@ export class AuthService {
   }
 
   async issueAccessTokenOnly(user: Omit<User, "password_hash">) {
-    const tokens = await this.getTokens(user, {
+    const tokens = await this.authTokenService.issueTokens(user, {
       includeRefreshToken: false,
     });
 
@@ -148,11 +120,16 @@ export class AuthService {
     return this.login(userWithoutPassword);
   }
 
-  async refreshTokens(userId: string, refreshToken: string) {
+  async refreshTokens(
+    userId: string,
+    refreshToken: string,
+    sessionId?: string,
+  ) {
     const user = await this.usersService.findOneById(userId);
 
-    if (!user || !user.refresh_token)
+    if (!user || !sessionId || !refreshToken) {
       throw new UnauthorizedException("Access Denied");
+    }
 
     if (user.status === UserStatus.EXPIRED) {
       await this.logout(user.id);
@@ -179,25 +156,40 @@ export class AuthService {
       );
     }
 
-    const isMatch = await bcrypt.compare(refreshToken, user.refresh_token);
-    if (!isMatch) throw new UnauthorizedException("Access Denied");
+    await this.authSessionService.validateRefreshSession(
+      userId,
+      sessionId,
+      refreshToken,
+    );
 
     const { password_hash: _password_hash, ...userWithoutPassword } = user;
-    const tokens = await this.getTokens(userWithoutPassword, {
-      includeRefreshToken: !user.password_must_change,
-    });
+    const tokens = await this.authTokenService.issueTokens(
+      userWithoutPassword,
+      {
+        includeRefreshToken: !user.password_must_change,
+        sessionId,
+      },
+    );
 
     if (tokens.refresh_token) {
-      await this.updateRefreshToken(userId, tokens.refresh_token);
+      await this.authSessionService.rotateSession(
+        sessionId,
+        tokens.refresh_token,
+      );
     } else {
+      await this.authSessionService.revokeSession(sessionId);
       await this.logout(userId);
     }
 
     return tokens;
   }
 
-  async logout(userId: string) {
-    await this.usersService.update(userId, { refresh_token: null });
+  async logout(userId: string, sessionId?: string) {
+    if (sessionId) {
+      await this.authSessionService.revokeSession(sessionId);
+    } else {
+      await this.authSessionService.revokeAllUserSessions(userId);
+    }
   }
 
   /**

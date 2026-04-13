@@ -1,3 +1,4 @@
+import { ALLOWED_SESSION_TIMEOUT_MINUTES } from "@/system-config/constants/session-timeout.constants";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class AuthResponseDto {
@@ -56,4 +57,12 @@ export class UserProfileDto {
     example: true,
   })
   is_first_login!: boolean;
+
+  @ApiProperty({
+    description:
+      "Configured inactivity timeout in minutes used by frontend idle timer",
+    enum: ALLOWED_SESSION_TIMEOUT_MINUTES,
+    example: 30,
+  })
+  sessionTimeoutMinutes!: number;
 }

@@ -220,6 +220,7 @@ export class AuthDocs {
           role: "ADMIN",
           status: "ACTIVE",
           is_first_login: true,
+          sessionTimeoutMinutes: 30,
         },
       ),
       CommonDocs.unauthorizedResponse("/api/v1/auth/profile"),
