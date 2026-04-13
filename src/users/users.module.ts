@@ -6,6 +6,7 @@ import { MailService } from "./mail/mail.service";
 import { AuthModule } from "@/auth/auth.module";
 import { UsersRepository } from "@/users/repositories";
 import {
+  InitialAdminBootstrapService,
   UserAdminAccountService,
   UserMaintenanceService,
   UserPasswordHelperService,
@@ -27,6 +28,7 @@ import {
     UserProfileService,
     UserAdminAccountService,
     UserMaintenanceService,
+    InitialAdminBootstrapService,
   ],
   exports: [UsersService],
   controllers: [UsersController],

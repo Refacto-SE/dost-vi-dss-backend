@@ -154,6 +154,12 @@ ML_SERVICE_AUTH_KEY=your_ml_service_auth_key_here
 
 USER_EMAIL=your_authenticated_email
 GOOGLE_APP_PASSWORD=your_google_app_password
+
+# Initial Admin Bootstrap (optional, first deploy only)
+INIT_ADMIN_EMAIL=
+INIT_ADMIN_NAME=Initial Administrator
+INIT_ADMIN_OFFICE=DOST Region VI
+INIT_ADMIN_POSITION=System Administrator
 ```
 
 > ⚠️ Never commit `.env` files to version control  
@@ -291,8 +297,9 @@ docker build -t dost-vi-dss-backend .
 docker run -p 4000:4000 \
   -e DATABASE_URL="postgresql://dss_user:password@host.docker.internal:5432/dost_dss_dev" \
   -e JWT_ACCESS_SECRET="your_jwt_access_secret" \
-  -e JWT_REFRESH_SECRET="your_jwt_refresh_secret"
+  -e JWT_REFRESH_SECRET="your_jwt_refresh_secret" \
   -e ML_SERVICE_URL="http://ml-service:8000" \
+  -e INIT_ADMIN_EMAIL="admin@your-domain.com" \
   dost-vi-dss-backend
 ```
 
@@ -399,6 +406,20 @@ Deployment is managed through Docker containers and orchestrated via the infrast
 - ✅ Configure secure secrets management
 
 > 📦 This repository is deployment-ready but does not manage infrastructure directly
+
+### Initial Admin Bootstrap (First Deploy)
+
+- Do **not** create the first admin user in migration files.
+- Set `INIT_ADMIN_EMAIL` (and optional profile fields) on first deployment.
+- During startup, the backend checks if that email exists:
+  - if missing: creates a `PENDING` `ADMIN` account, generates a temporary password, and sends it to that email
+  - if present: skips creation (idempotent)
+- After first successful login:
+  - rotate the account password
+
+For the bootstrap admin, temporary password expiry is disabled until first login to avoid lockout if onboarding is delayed.
+
+This pattern keeps credentials out of source control and works cleanly with Docker-based deployments.
 
 ---
 

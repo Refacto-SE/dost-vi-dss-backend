@@ -47,7 +47,7 @@ export class MailService {
   async sendTemporaryPasswordEmail(
     email: string,
     password: string,
-    passwordChangeDeadlineAt: Date,
+    passwordChangeDeadlineAt: Date | null,
     isResend: boolean,
   ) {
     const frontendUrl = this.configService.getOrThrow<string>("CORS_ORIGIN");
@@ -55,27 +55,36 @@ export class MailService {
 
     const url = `${frontendUrl}/login`;
     const subject = "Your DOST VI DSS account is ready";
-    const formattedDeadline = passwordChangeDeadlineAt.toLocaleString("en-PH", {
-      year: "numeric",
-      month: "long",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-      timeZone: "Asia/Manila",
-    });
+    const hasDeadline = passwordChangeDeadlineAt != null;
+    const formattedDeadline = hasDeadline
+      ? passwordChangeDeadlineAt.toLocaleString("en-PH", {
+          year: "numeric",
+          month: "long",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true,
+          timeZone: "Asia/Manila",
+        })
+      : null;
     const text = [
       "Welcome to DOST VI DSS,",
       "",
       `Temporary password: ${password}`,
-      "This temporary password expires in 3 days.",
+      hasDeadline
+        ? "This temporary password expires in 3 days."
+        : "This temporary password does not expire until your first successful login.",
       "",
       "Login here:",
       url,
       "",
-      `Password change deadline: ${formattedDeadline} (Asia/Manila)`,
-      "",
-      "Important: If your password is not changed before this deadline, login will be blocked. You will need to contact your administrator to request a new temporary password.",
+      ...(hasDeadline
+        ? [
+            `Password change deadline: ${formattedDeadline} (Asia/Manila)`,
+            "",
+            "Important: If your password is not changed before this deadline, login will be blocked. You will need to contact your administrator to request a new temporary password.",
+          ]
+        : []),
       "",
       "After signing in, change your password immediately.",
       "",
@@ -123,10 +132,16 @@ export class MailService {
               </p>
 
               <p style="margin:0 0 16px;font-size:13px;color:#9a3412;font-weight:600;line-height:1.6;">
-                This temporary password expires in 3 days.
+                ${
+                  hasDeadline
+                    ? "This temporary password expires in 3 days."
+                    : "This temporary password does not expire until your first successful login."
+                }
               </p>
 
-              <!-- Deadline -->
+              ${
+                hasDeadline
+                  ? `<!-- Deadline -->
               <div style="margin-bottom:18px;padding:12px 14px;background:#fff7ed;border-radius:10px;">
                 <span style="font-size:12px;font-weight:600;color:#9a3412;display:inline-block;vertical-align:middle;">
                   Deadline:
@@ -134,7 +149,9 @@ export class MailService {
                 <span style="display:block;font-size:13px;color:#c2410c;margin-top:4px;">
                   ${formattedDeadline} (Asia/Manila)
                 </span>
-              </div>
+              </div>`
+                  : ""
+              }
 
               <!-- Password -->
               <div style="margin-bottom:22px;">
@@ -173,7 +190,11 @@ export class MailService {
             <div style="padding:18px 32px;background:#f9fafb;">
 
               <p style="margin:0 0 10px;font-size:13px;color:#111827;font-weight:600;">
-                Missing the deadline will block access. Contact your administrator to request a new temporary password.
+                ${
+                  hasDeadline
+                    ? "Missing the deadline will block access. Contact your administrator to request a new temporary password."
+                    : "Change your password immediately after login to secure your account."
+                }
               </p>
 
               <p style="margin:0;font-size:12px;color:#6b7280;">

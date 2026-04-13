@@ -116,6 +116,68 @@ export class UserAdminAccountService {
     };
   }
 
+  async bootstrapInitialAdmin(
+    name: string,
+    email: string,
+    office: string,
+    position: string,
+  ) {
+    const existingUser = await this.usersRepository.findOneByEmail(email);
+    if (existingUser) {
+      return {
+        created: false,
+        userId: existingUser.id,
+      };
+    }
+
+    const temporaryPassword = this.passwordHelper.generateTemporaryPassword();
+
+    const user = await this.usersRepository.createUser({
+      name,
+      email,
+      password_hash: await this.passwordHelper.hashPassword(temporaryPassword),
+      password_must_change: true,
+      temporary_password_issued_at: new Date(),
+      password_change_deadline_at: null,
+      role: Role.ADMIN,
+      status: UserStatus.PENDING,
+      office,
+      position,
+    });
+
+    try {
+      await this.mailService.sendTemporaryPasswordEmail(
+        email,
+        temporaryPassword,
+        null,
+        false,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send bootstrap temporary password email for ${email}; rolling back user creation.`,
+        error instanceof Error ? error.stack : undefined,
+      );
+
+      try {
+        await this.usersRepository.deleteUserById(user.id);
+      } catch (rollbackError) {
+        this.logger.error(
+          `Rollback failed for bootstrap user ${user.id} after email delivery failure.`,
+          rollbackError instanceof Error ? rollbackError.stack : undefined,
+        );
+      }
+
+      throw new InternalServerErrorException(
+        "Failed to send bootstrap temporary password email. Initial admin creation has been rolled back.",
+      );
+    }
+
+    return {
+      created: true,
+      userId: user.id,
+    };
+  }
+
   async updateUserStatus(userId: string, updatedStatus: UserStatus) {
     const user = await this.usersRepository.findStatusViewById(userId);
 

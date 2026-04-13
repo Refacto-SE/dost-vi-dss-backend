@@ -1,12 +1,24 @@
 import { NestFactory } from "@nestjs/core";
 import { ValidationPipe, VersioningType, Logger } from "@nestjs/common";
 import { AppModule } from "@/app.module";
+import { InitialAdminBootstrapService } from "@/users/services";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 
 async function bootstrap() {
   const logger = new Logger("Bootstrap");
   const app = await NestFactory.create(AppModule);
+
+  const initialAdminBootstrapService = app.get(InitialAdminBootstrapService);
+  try {
+    await initialAdminBootstrapService.ensureInitialAdmin();
+  } catch (error) {
+    logger.error(
+      "Initial admin bootstrap failed",
+      error instanceof Error ? error.stack : undefined,
+    );
+    throw error;
+  }
 
   // Cookie parser for refresh tokens
   app.use(cookieParser());
