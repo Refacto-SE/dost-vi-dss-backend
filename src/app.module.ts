@@ -14,10 +14,12 @@ import { EvaluationModule } from "@/evaluation/evaluation.module";
 import { APP_GUARD, APP_INTERCEPTOR, APP_FILTER } from "@nestjs/core";
 import { JwtAuthGuard } from "@/auth/guards/jwt.guard";
 import { RolesGuard } from "@/auth/guards/roles.guard";
+import { TempPasswordRestrictionGuard } from "@/auth/guards/temp-password-restriction.guard";
 import { ThrottlerModule, ThrottlerGuard } from "@nestjs/throttler";
 import { TransformResponseInterceptor } from "@/common/interceptors/transform-response.interceptor";
 import { HttpExceptionFilter } from "@/common/filters/http-exception.filter";
 import { ScheduleModule } from "@nestjs/schedule";
+import { SystemConfigModule } from "@/system-config/system-config.module";
 
 @Module({
   imports: [
@@ -54,12 +56,17 @@ import { ScheduleModule } from "@nestjs/schedule";
     AnalyticsModule,
     EvaluationModule,
     MLClientModule,
+    SystemConfigModule,
   ],
   providers: [
     PrismaService,
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: TempPasswordRestrictionGuard,
     },
     {
       provide: APP_GUARD,

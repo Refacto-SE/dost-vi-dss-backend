@@ -1,4 +1,4 @@
-import { ProjectStatus, FileType } from "src/generated/prisma/enums";
+import { ProjectStatus, FileType } from "@/generated/prisma/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class ProjectProposalResponseDto {

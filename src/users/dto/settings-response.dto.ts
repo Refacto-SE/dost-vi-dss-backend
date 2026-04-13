@@ -15,3 +15,11 @@ export class ChangePasswordResponseDto {
   })
   message!: string;
 }
+
+export class CompleteTourResponseDto {
+  @ApiProperty({
+    description: "Message after successfully completing the onboarding tour",
+    example: "Tour completed successfully",
+  })
+  message!: string;
+}

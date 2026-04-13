@@ -27,6 +27,13 @@ export class UserProfileInfoDto {
     nullable: true,
   })
   position!: string;
+
+  @ApiProperty({
+    example: true,
+    description:
+      "Indicates whether this is the user's first login and the app tour should be shown",
+  })
+  is_first_login!: boolean;
 }
 
 export class ChangePasswordDto {
@@ -35,6 +42,7 @@ export class ChangePasswordDto {
     description: "The user's current password",
   })
   @IsNotEmpty()
+  @IsString()
   @MinLength(8)
   current_password!: string;
 
@@ -44,6 +52,7 @@ export class ChangePasswordDto {
     minLength: 8,
   })
   @IsNotEmpty()
+  @IsString()
   @MinLength(8)
   new_password!: string;
 }

@@ -1,4 +1,4 @@
-import { DocumentType, FileType } from "src/generated/prisma/enums";
+import { DocumentType, FileType } from "@/generated/prisma/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class FileResponseDto {

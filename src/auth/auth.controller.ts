@@ -5,6 +5,7 @@ import {
   Post,
   Req,
   Res,
+  UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
 import { LocalGuard } from "@/auth/guards/local.guard";
@@ -13,9 +14,10 @@ import type { Request, Response } from "express";
 import { SignupPayloadDto } from "@/auth/dto/signup.dto";
 import { UserProfileDto } from "@/auth/dto/auth-response.dto";
 import { JwtRefreshGuard } from "@/auth/guards/jwt-refresh.guard";
-import { JwtRefreshPayload } from "@/auth/interfaces/jwt-refresh-payload.interface";
+import { JwtRefreshPayloadDto } from "@/auth/dto/jwt-payload.dto";
 import { User } from "@/generated/prisma/client";
 import { Public } from "@/auth/decorator/public.decorator";
+import { AllowTempPasswordToken } from "@/auth/decorator/allow-temp-password-token.decorator";
 import { ApiTags, ApiBearerAuth } from "@nestjs/swagger";
 import { AuthDocs } from "@/auth/docs/auth.docs";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
@@ -31,11 +33,16 @@ export class AuthController {
   @AuthDocs.login()
   @ResponseMessage("User authenticated successfully")
   async login(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const { access_token, refresh_token } = await this.authService.login(
-      req.user as User,
-    );
-    this.authService.setRefreshTokenCookie(res, refresh_token);
-    return { access_token };
+    const { access_token, refresh_token, password_change_required } =
+      await this.authService.login(req.user as User);
+
+    if (refresh_token) {
+      this.authService.setRefreshTokenCookie(res, refresh_token);
+    } else {
+      this.authService.clearRefreshTokenCookie(res);
+    }
+
+    return { access_token, password_change_required };
   }
 
   @Public()
@@ -47,16 +54,23 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const { name, email, password, role, office, position } = signupPayloadDto;
-    const { access_token, refresh_token } = await this.authService.signup(
-      name,
-      email,
-      password,
-      role,
-      office,
-      position,
-    );
-    this.authService.setRefreshTokenCookie(res, refresh_token);
-    return { access_token };
+    const { access_token, refresh_token, password_change_required } =
+      await this.authService.signup(
+        name,
+        email,
+        password,
+        role,
+        office,
+        position,
+      );
+
+    if (refresh_token) {
+      this.authService.setRefreshTokenCookie(res, refresh_token);
+    } else {
+      this.authService.clearRefreshTokenCookie(res);
+    }
+
+    return { access_token, password_change_required };
   }
 
   @Public()
@@ -68,11 +82,26 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const user = req.user as JwtRefreshPayload;
-    const { access_token, refresh_token } =
-      await this.authService.refreshTokens(user.sub, user.refreshToken);
-    this.authService.setRefreshTokenCookie(res, refresh_token);
-    return { access_token };
+    const user = req.user as JwtRefreshPayloadDto;
+
+    if (!user.refreshToken) {
+      throw new UnauthorizedException("Access Denied");
+    }
+
+    const { access_token, refresh_token, password_change_required } =
+      await this.authService.refreshTokens(
+        user.sub,
+        user.refreshToken,
+        user.sid,
+      );
+
+    if (refresh_token) {
+      this.authService.setRefreshTokenCookie(res, refresh_token);
+    } else {
+      this.authService.clearRefreshTokenCookie(res);
+    }
+
+    return { access_token, password_change_required };
   }
 
   @Post("logout")
@@ -80,17 +109,24 @@ export class AuthController {
   @AuthDocs.logout()
   @ResponseMessage("User logged out successfully")
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
-    const userId = (req.user as User).id;
-    await this.authService.logout(userId);
+    const user = req.user as User & { sid?: string };
+    await this.authService.logout(user.id, user.sid);
     this.authService.clearRefreshTokenCookie(res);
     return { message: "Logged out successfully" };
   }
 
   @Get("profile")
   @ApiBearerAuth("JWT-auth")
+  @AllowTempPasswordToken()
   @AuthDocs.getProfile()
   @ResponseMessage("User profile retrieved successfully")
-  getProfile(@Req() req: Request): UserProfileDto {
-    return req.user as UserProfileDto;
+  async getProfile(@Req() req: Request): Promise<UserProfileDto> {
+    const user = req.user as UserProfileDto;
+    const systemConfig = await this.authService.getSessionTimeoutConfig();
+
+    return {
+      ...user,
+      sessionTimeoutMinutes: systemConfig.sessionTimeoutMinutes,
+    };
   }
 }

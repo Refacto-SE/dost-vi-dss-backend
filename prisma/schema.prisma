@@ -33,15 +33,36 @@ model User {
   password_hash String
   role          Role
   status        UserStatus
+  is_first_login Boolean   @default(true)
   office        String
   position      String
-  refresh_token String?
   created_at    DateTime   @default(now())
+  password_must_change         Boolean   @default(false)
+  password_change_deadline_at  DateTime?
+  temporary_password_issued_at DateTime?
 
   evaluations          Evaluation[]
   evaluation_feedbacks EvaluationFeedback[]
+  sessions             UserSession[]
 
   @@map("user")
+}
+
+model UserSession {
+  id                 String   @id @default(uuid()) @db.Uuid
+  user_id            String   @db.Uuid
+  refresh_token_hash String
+  last_activity_at   DateTime @default(now())
+  expires_at         DateTime
+  revoked_at         DateTime?
+  created_at         DateTime @default(now())
+  updated_at         DateTime @default(now()) @updatedAt
+
+  user User @relation(fields: [user_id], references: [id], onDelete: Cascade)
+
+  @@index([user_id])
+  @@index([revoked_at])
+  @@map("user_session")
 }
 
 model Project {
@@ -94,7 +115,7 @@ model Evaluation {
   model_version_id   String @db.Uuid
   evaluator_id       String? @db.Uuid
 
-  success_score    Float
+  success_label    SuccessLabel
   confidence_score Float
 
   evaluated_at DateTime @default(now())
@@ -238,6 +259,14 @@ model Model_Version {
   @@map("model_version")
 }
 
+model SystemConfig {
+  id                    Int      @id @default(1)
+  sessionTimeoutMinutes Int      @default(30)
+  updated_at            DateTime @default(now()) @updatedAt
+
+  @@map("system_config")
+}
+
 enum Role {
   ADMIN
   EVALUATOR
@@ -246,6 +275,8 @@ enum Role {
 enum UserStatus {
   ACTIVE
   DEACTIVATED
+  PENDING
+  EXPIRED
 }
 
 enum ProjectStatus {
@@ -253,6 +284,12 @@ enum ProjectStatus {
   TERMINATED
   GRADUATED
   WITHDRAWN
+}
+
+enum SuccessLabel {
+  Low
+  Medium
+  High
 }
 
 enum FileType {

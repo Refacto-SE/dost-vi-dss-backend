@@ -17,7 +17,7 @@ COPY prisma ./prisma
 COPY prisma.config.ts ./
 
 # Generate Prisma Client - this creates it at /app/generated/prisma
-RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
+RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" DIRECT_URL="postgresql://dummy:dummy@localhost:5432/dummy" npx prisma generate
 
 # Copy source code
 COPY tsconfig.json ./
@@ -30,19 +30,24 @@ RUN npm run build
 # Production stage
 FROM node:22-alpine
 
-RUN apk add --no-cache openssl
+RUN apk add --no-cache openssl && \
+    addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nestjs
 
 WORKDIR /app
 
-# Copy package files
+# Copy package files and prisma schema so postinstall scripts have everything they need
 COPY package*.json ./
-
-# Install ONLY production dependencies
-RUN npm ci --omit=dev --ignore-scripts
-
-# Copy Prisma files
 COPY prisma ./prisma
 COPY prisma.config.ts ./
+
+# Install ONLY production dependencies WITH --ignore-scripts to bypass husky gracefully
+RUN npm ci --omit=dev --ignore-scripts
+
+# Explicitly install the Prisma CLI in the production image so `migrate deploy` works without downloading at runtime.
+# We do not use --ignore-scripts here so Prisma can successfully download its engine binaries as root.
+RUN npm install prisma@^7.2.0 --no-save
+
 
 # Copy built application
 COPY --from=builder /app/dist ./dist
@@ -51,7 +56,7 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/src/generated ./dist/generated
 
 # Create uploads directory for file storage
-RUN mkdir -p /app/uploads && chmod 755 /app/uploads
+RUN mkdir -p /app/uploads && chown -R nestjs:nodejs /app/uploads
 
 ENV NODE_ENV=production
 ENV PORT=4000
@@ -61,5 +66,7 @@ EXPOSE 4000
 # Define volume for persistent file uploads
 VOLUME ["/app/uploads"]
 
-# Default command - docker-compose will override this with migration + start
+# Run as non-root user for security
+USER nestjs
+
 CMD ["node", "dist/main.js"]

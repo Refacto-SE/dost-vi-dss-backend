@@ -1,6 +1,16 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { UsersService } from "@/users/users.service";
 import { PrismaService } from "@/prisma/prisma.service";
+import { MailService } from "@/users/mail/mail.service";
+import { UsersRepository } from "@/users/repositories";
+import {
+  UserAdminAccountService,
+  UserMaintenanceService,
+  UserPasswordHelperService,
+  UserProfileService,
+  UserReadService,
+  UserWriteService,
+} from "@/users/services";
 
 describe("UsersService", () => {
   let service: UsersService;
@@ -24,10 +34,25 @@ describe("UsersService", () => {
   };
 
   beforeEach(async () => {
+    jest.clearAllMocks();
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         UsersService,
+        UsersRepository,
+        UserPasswordHelperService,
+        UserReadService,
+        UserProfileService,
+        UserAdminAccountService,
+        UserWriteService,
+        UserMaintenanceService,
         { provide: PrismaService, useValue: prismaMock },
+        {
+          provide: MailService,
+          useValue: {
+            sendTemporaryPasswordEmail: jest.fn(),
+          },
+        },
       ],
     }).compile();
 
@@ -129,5 +154,72 @@ describe("UsersService", () => {
         hasNextPage: false,
       },
     });
+  });
+
+  it("should return profile info including is_first_login", async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      name: "Admin User",
+      email: "admin@test.com",
+      office: "DOST Regional Office",
+      position: "Senior Evaluator",
+      is_first_login: true,
+    });
+
+    const result = await service.getProfileInfo("user-1");
+
+    expect(prismaMock.user.findUnique).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      select: {
+        name: true,
+        email: true,
+        office: true,
+        position: true,
+        is_first_login: true,
+      },
+    });
+    expect(result).toEqual({
+      name: "Admin User",
+      email: "admin@test.com",
+      office: "DOST Regional Office",
+      position: "Senior Evaluator",
+      is_first_login: true,
+    });
+  });
+
+  it("should set is_first_login to false when completing tour", async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      id: "user-1",
+      is_first_login: true,
+    });
+    prismaMock.user.update.mockResolvedValueOnce({
+      id: "user-1",
+      is_first_login: false,
+    });
+
+    await service.completeTour("user-1");
+
+    expect(prismaMock.user.findUnique).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      select: { id: true, is_first_login: true },
+    });
+    expect(prismaMock.user.update).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      data: { is_first_login: false },
+    });
+  });
+
+  it("should not update when tour is already completed", async () => {
+    prismaMock.user.findUnique.mockResolvedValueOnce({
+      id: "user-1",
+      is_first_login: false,
+    });
+
+    await service.completeTour("user-1");
+
+    expect(prismaMock.user.findUnique).toHaveBeenCalledWith({
+      where: { id: "user-1" },
+      select: { id: true, is_first_login: true },
+    });
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,13 @@ import type {
   Section,
   User,
 } from "../../src/generated/prisma/client";
+import { SuccessLabel } from "../../src/generated/prisma/enums";
+
+const SAMPLE_CLASSIFICATIONS: SuccessLabel[] = [
+  SuccessLabel.Low,
+  SuccessLabel.Medium,
+  SuccessLabel.High,
+];
 
 export async function seedEvaluations(
   tx: TransactionClient,
@@ -68,7 +75,10 @@ export async function seedEvaluations(
               ? models.financialModel.id
               : models.organizationalModel.id,
         evaluator_id: evaluator.id,
-        success_score: 70 + Math.random() * 20, // Random score 70-90
+        success_label:
+          SAMPLE_CLASSIFICATIONS[
+            Math.floor(Math.random() * SAMPLE_CLASSIFICATIONS.length)
+          ],
         confidence_score: 80 + Math.random() * 15, // Random confidence 80-95
       },
     });

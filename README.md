@@ -151,10 +151,35 @@ JWT_REFRESH_SECRET=your_jwt_refresh_secret_key_here
 # ML Service Configuration
 ML_SERVICE_URL=http://localhost:8000
 ML_SERVICE_AUTH_KEY=your_ml_service_auth_key_here
+
+USER_EMAIL=your_authenticated_email
+GOOGLE_APP_PASSWORD=your_google_app_password
+
+# Initial Admin Bootstrap (optional, first deploy only)
+INIT_ADMIN_EMAIL=
+INIT_ADMIN_NAME=Initial Administrator
+INIT_ADMIN_OFFICE=DOST Region VI
+INIT_ADMIN_POSITION=System Administrator
 ```
 
 > ⚠️ Never commit `.env` files to version control  
 > ⚠️ Use strong, randomly generated secrets in production
+
+---
+
+## App Password Setup for Email Service (Using Gmail)
+
+1. Go to your [Google Account Security settings](https://myaccount.google.com/security).
+
+2. Under "How you sign in to Google", enable 2-Step Verification if you haven't already.
+
+3. Once 2-Step Verification is enabled, go to [Google App Password](https://myaccount.google.com/apppasswords).
+
+4. Log in with the account that has 2-Step Verification enabled and type a name for the application.
+
+5. Copy and paste the generated app password into your `.env` file as `GOOGLE_APP_PASSWORD`. Remove any spaces from the generated password when pasting it into the `.env` file.
+
+> ⚠️ Never share this password or commit it to version control. Keep it secret as it grants full email access.
 
 ---
 
@@ -272,8 +297,9 @@ docker build -t dost-vi-dss-backend .
 docker run -p 4000:4000 \
   -e DATABASE_URL="postgresql://dss_user:password@host.docker.internal:5432/dost_dss_dev" \
   -e JWT_ACCESS_SECRET="your_jwt_access_secret" \
-  -e JWT_REFRESH_SECRET="your_jwt_refresh_secret"
+  -e JWT_REFRESH_SECRET="your_jwt_refresh_secret" \
   -e ML_SERVICE_URL="http://ml-service:8000" \
+  -e INIT_ADMIN_EMAIL="admin@your-domain.com" \
   dost-vi-dss-backend
 ```
 
@@ -380,6 +406,20 @@ Deployment is managed through Docker containers and orchestrated via the infrast
 - ✅ Configure secure secrets management
 
 > 📦 This repository is deployment-ready but does not manage infrastructure directly
+
+### Initial Admin Bootstrap (First Deploy)
+
+- Do **not** create the first admin user in migration files.
+- Set `INIT_ADMIN_EMAIL` (and optional profile fields) on first deployment.
+- During startup, the backend checks if that email exists:
+  - if missing: creates a `PENDING` `ADMIN` account, generates a temporary password, and sends it to that email
+  - if present: skips creation (idempotent)
+- After first successful login:
+  - rotate the account password
+
+For the bootstrap admin, temporary password expiry is disabled until first login to avoid lockout if onboarding is delayed.
+
+This pattern keeps credentials out of source control and works cleanly with Docker-based deployments.
 
 ---
 

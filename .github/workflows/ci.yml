@@ -40,17 +40,20 @@ jobs:
       - name: Generate Prisma Client
         run: npm run db:generate
         env:
+          DIRECT_URL: postgresql://test_user:test_password@localhost:5432/test_db
           DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
 
       - name: Validate Prisma schema
         run: npx prisma validate
         env:
           DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
+          DIRECT_URL: postgresql://test_user:test_password@localhost:5432/test_db
 
       - name: Run migrations
         run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
+          DIRECT_URL: postgresql://test_user:test_password@localhost:5432/test_db
 
       - name: Lint check
         run: npm run lint
@@ -62,6 +65,7 @@ jobs:
         run: npm run test
         env:
           DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
+          DIRECT_URL: postgresql://test_user:test_password@localhost:5432/test_db
           JWT_ACCESS_SECRET: test_access_secret_ci
           JWT_REFRESH_SECRET: test_refresh_secret_ci
 
@@ -69,6 +73,7 @@ jobs:
         run: npm run test:e2e
         env:
           DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
+          DIRECT_URL: postgresql://test_user:test_password@localhost:5432/test_db
           JWT_ACCESS_SECRET: test_access_secret_ci
           JWT_REFRESH_SECRET: test_refresh_secret_ci
 
