@@ -195,6 +195,89 @@ describe("EvaluationStorageService", () => {
     );
   });
 
+  it("maps ML response into aggregate payload and returns success response", async () => {
+    proponentRepoMock.create.mockResolvedValue({ id: "prop-1" });
+    projectRepoMock.create.mockResolvedValue({ id: "project-1" });
+    evaluationAggregateRepoMock.createEvaluationAggregate.mockResolvedValue(
+      undefined,
+    );
+
+    const result = await service.storeEvaluationResults(
+      "evaluator-1",
+      mlResponse,
+    );
+
+    expect(projectRepoMock.create).toHaveBeenCalledWith(
+      {
+        proponent_id: "prop-1",
+        project_title: "AgriBoost",
+        budget: "1000000",
+        sector: "Agriculture",
+        status: "INPROGRESS",
+      },
+      txMock,
+    );
+
+    expect(
+      evaluationAggregateRepoMock.createEvaluationAggregate,
+    ).toHaveBeenCalledWith(
+      {
+        projectId: "project-1",
+        evaluatorId: "evaluator-1",
+        metaEvaluation: {
+          overall_success_rate: 85,
+          overall_confidence: 90,
+          status_label: "High Potential",
+        },
+        analysisSummary: {
+          strengths: "Strong team",
+          areas_for_attention: "Market validation",
+          market_assessment: "Promising",
+        },
+        aiSummary: {
+          content: "Proceed with pilot testing.",
+        },
+        sections: [],
+      },
+      txMock,
+    );
+
+    expect(result).toEqual({
+      projectId: "project-1",
+      message: "Evaluation completed successfully",
+    });
+  });
+
+  it("passes transaction timeout options to prisma", async () => {
+    proponentRepoMock.create.mockResolvedValue({ id: "prop-1" });
+    projectRepoMock.create.mockResolvedValue({ id: "project-1" });
+    evaluationAggregateRepoMock.createEvaluationAggregate.mockResolvedValue(
+      undefined,
+    );
+
+    await service.storeEvaluationResults("evaluator-1", mlResponse);
+
+    expect(prismaMock.$transaction).toHaveBeenCalledWith(
+      expect.any(Function),
+      expect.objectContaining({
+        maxWait: 15000,
+        timeout: 15000,
+      }),
+    );
+  });
+
+  it("propagates errors when aggregate persistence fails", async () => {
+    proponentRepoMock.create.mockResolvedValue({ id: "prop-1" });
+    projectRepoMock.create.mockResolvedValue({ id: "project-1" });
+    evaluationAggregateRepoMock.createEvaluationAggregate.mockRejectedValue(
+      new Error("Aggregate create failed"),
+    );
+
+    await expect(
+      service.storeEvaluationResults("evaluator-1", mlResponse),
+    ).rejects.toThrow("Aggregate create failed");
+  });
+
   it("fails fast when ML response does not include retraining record", async () => {
     const invalidResponse = {
       ...mlResponse,
