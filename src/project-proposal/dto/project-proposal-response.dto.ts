@@ -1,23 +1,94 @@
 import { ProjectStatus, FileType } from "@/generated/prisma/enums";
 import { ApiProperty } from "@nestjs/swagger";
+import { Type } from "class-transformer";
+import {
+  IsArray,
+  IsDate,
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  ValidateNested,
+} from "class-validator";
+
+class ProponentResponseDto {
+  @IsString()
+  id!: string;
+
+  @IsString()
+  name!: string;
+
+  @IsString()
+  email!: string;
+
+  @IsString()
+  address!: string;
+
+  @IsString()
+  contact_number!: string;
+}
+
+class SectionInfoDto {
+  @IsString()
+  id!: string;
+
+  @IsString()
+  name!: string;
+
+  @IsString()
+  description!: string;
+}
+
+class ProjectSectionResponseDto {
+  @IsString()
+  id!: string;
+
+  @IsString()
+  section_id!: string;
+
+  @ValidateNested()
+  @Type(() => SectionInfoDto)
+  section!: SectionInfoDto;
+}
+
+class ProjectFileResponseDto {
+  @IsString()
+  id!: string;
+
+  @IsString()
+  filename!: string;
+
+  @IsEnum(FileType)
+  file_type!: FileType;
+
+  @IsIn(["PROJECT_PROPOSAL", "TNA"])
+  document_type!: "PROJECT_PROPOSAL" | "TNA";
+
+  @Type(() => Date)
+  @IsDate()
+  uploaded_at!: Date;
+}
 
 export class ProjectProposalResponseDto {
   @ApiProperty({
     description: "Unique identifier for the project",
     example: "550e8400-e29b-41d4-a716-446655440000",
   })
+  @IsString()
   id!: string;
 
   @ApiProperty({
     description: "UUID of the proponent organization",
     example: "770e8400-e29b-41d4-a716-446655440002",
   })
+  @IsString()
   proponent_id!: string;
 
   @ApiProperty({
     description: "Title of the project proposal",
     example: "Community-Based Aquaculture Development Project",
   })
+  @IsString()
   project_title!: string;
 
   @ApiProperty({
@@ -25,12 +96,15 @@ export class ProjectProposalResponseDto {
     enum: ProjectStatus,
     example: "INPROGRESS",
   })
+  @IsEnum(ProjectStatus)
   status!: ProjectStatus;
 
   @ApiProperty({
     description: "Timestamp when project was created",
     example: "2026-01-15T10:30:00.000Z",
   })
+  @Type(() => Date)
+  @IsDate()
   created_at!: Date;
 
   @ApiProperty({
@@ -39,6 +113,8 @@ export class ProjectProposalResponseDto {
     nullable: true,
     required: false,
   })
+  @IsOptional()
+  @IsString()
   budget?: string | null;
 
   @ApiProperty({
@@ -47,6 +123,8 @@ export class ProjectProposalResponseDto {
     nullable: true,
     required: false,
   })
+  @IsOptional()
+  @IsString()
   sector?: string | null;
 
   @ApiProperty({
@@ -68,28 +146,21 @@ export class ProjectProposalResponseDto {
       contact_number: "+63-917-123-4567",
     },
   })
-  proponent?: {
-    id: string;
-    name: string;
-    email: string;
-    address: string;
-    contact_number: string;
-  };
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ProponentResponseDto)
+  proponent?: ProponentResponseDto;
 
   @ApiProperty({
     description: "Project evaluation sections",
     required: false,
     type: "array",
   })
-  project_sections?: Array<{
-    id: string;
-    section_id: string;
-    section: {
-      id: string;
-      name: string;
-      description: string;
-    };
-  }>;
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProjectSectionResponseDto)
+  project_sections?: ProjectSectionResponseDto[];
 
   @ApiProperty({
     description: "Uploaded project files",
@@ -105,11 +176,9 @@ export class ProjectProposalResponseDto {
       },
     ],
   })
-  project_files?: Array<{
-    id: string;
-    filename: string;
-    file_type: FileType;
-    document_type: "PROJECT_PROPOSAL" | "TNA";
-    uploaded_at: Date;
-  }>;
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ProjectFileResponseDto)
+  project_files?: ProjectFileResponseDto[];
 }
