@@ -35,6 +35,10 @@ describe("SystemConfigService", () => {
     service = module.get<SystemConfigService>(SystemConfigService);
   });
 
+  afterEach(() => {
+    jest.clearAllMocks();
+  });
+
   it("should be defined", () => {
     expect(service).toBeDefined();
   });
