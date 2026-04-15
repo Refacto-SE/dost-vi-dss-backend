@@ -192,14 +192,21 @@ export class AuthService {
     }
   }
 
+  private getRefreshCookieOptions() {
+    const env = this.configService.get<string>("NODE_ENV") || "development";
+    const apiUrl = this.configService.get<string>("API_URL");
+    const secureOverride = this.configService.get<string>("AUTH_COOKIE_SECURE");
+
+    return getCookieOptions({ env, apiUrl, secureOverride });
+  }
+
   /**
    * Set refresh token as HttpOnly cookie
    * @param res - Express response object
    * @param refreshToken - JWT refresh token
    */
   setRefreshTokenCookie(res: Response, refreshToken: string): void {
-    const env = this.configService.get<string>("NODE_ENV") || "development";
-    const cookieOptions = getCookieOptions(env);
+    const cookieOptions = this.getRefreshCookieOptions();
 
     res.cookie(AUTH_CONSTANTS.COOKIE_NAME, refreshToken, cookieOptions);
   }
@@ -209,8 +216,7 @@ export class AuthService {
    * @param res - Express response object
    */
   clearRefreshTokenCookie(res: Response): void {
-    const env = this.configService.get<string>("NODE_ENV") || "development";
-    const cookieOptions = getCookieOptions(env);
+    const cookieOptions = this.getRefreshCookieOptions();
 
     // Clear cookie with same options (required for proper deletion)
     res.clearCookie(AUTH_CONSTANTS.COOKIE_NAME, {
