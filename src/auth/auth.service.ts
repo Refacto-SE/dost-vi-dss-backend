@@ -195,9 +195,8 @@ export class AuthService {
   private getRefreshCookieOptions() {
     const env = this.configService.get<string>("NODE_ENV") || "development";
     const apiUrl = this.configService.get<string>("API_URL");
-    const secureOverride = this.configService.get<string>("AUTH_COOKIE_SECURE");
 
-    return getCookieOptions({ env, apiUrl, secureOverride });
+    return getCookieOptions({ env, apiUrl });
   }
 
   /**

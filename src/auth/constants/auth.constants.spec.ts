@@ -57,24 +57,6 @@ describe("auth.constants cookie security", () => {
     ).toBe(false);
   });
 
-  it("supports explicit secure override from environment", () => {
-    expect(
-      shouldUseSecureCookies({
-        env: "production",
-        apiUrl: "http://172.16.0.10:4000",
-        secureOverride: "true",
-      }),
-    ).toBe(true);
-
-    expect(
-      shouldUseSecureCookies({
-        env: "production",
-        apiUrl: "https://api.example.com",
-        secureOverride: "false",
-      }),
-    ).toBe(false);
-  });
-
   it("returns expected cookie options shape", () => {
     const options = getCookieOptions({
       env: "production",
