@@ -154,7 +154,7 @@ export class ProjectProposalDocs {
       ApiOperation({
         summary: "Update project status",
         description:
-          "Update only the project status (INPROGRESS, TERMINATED, etc.)",
+          "Update project status. repayment_rate is required for GRADUATED, TERMINATED, and WITHDRAWN, and ignored for INPROGRESS.",
       }),
       CommonDocs.standardResponse(
         ProjectProposalResponseDto,
