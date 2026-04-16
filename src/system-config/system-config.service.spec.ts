@@ -7,7 +7,8 @@ describe("SystemConfigService", () => {
   let service: SystemConfigService;
   let prismaService: {
     systemConfig: {
-      upsert: jest.Mock;
+      findUnique: jest.Mock;
+      create: jest.Mock;
       update: jest.Mock;
     };
   };
@@ -15,7 +16,8 @@ describe("SystemConfigService", () => {
   beforeEach(async () => {
     prismaService = {
       systemConfig: {
-        upsert: jest.fn(),
+        findUnique: jest.fn(),
+        create: jest.fn(),
         update: jest.fn(),
       },
     };
@@ -38,42 +40,52 @@ describe("SystemConfigService", () => {
   });
 
   it("returns existing config when present", async () => {
-    const existing = { id: 1, sessionTimeoutMinutes: 30 };
-    prismaService.systemConfig.upsert.mockResolvedValue(existing);
+    const existing = {
+      id: 1,
+      sessionTimeoutMinutes: 30,
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
+    };
+    prismaService.systemConfig.findUnique.mockResolvedValue(existing);
 
     await expect(service.getSystemConfig()).resolves.toEqual(existing);
-    expect(prismaService.systemConfig.upsert).toHaveBeenCalledWith({
+    expect(prismaService.systemConfig.findUnique).toHaveBeenCalledWith({
       where: { id: 1 },
-      update: {},
-      create: {
-        id: 1,
-        sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
-      },
     });
+    expect(prismaService.systemConfig.create).not.toHaveBeenCalled();
   });
 
   it("creates default config when missing", async () => {
     const created = {
       id: 1,
       sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
     };
-    prismaService.systemConfig.upsert.mockResolvedValue(created);
+    prismaService.systemConfig.findUnique.mockResolvedValue(null);
+    prismaService.systemConfig.create.mockResolvedValue(created);
 
     await expect(service.getSystemConfig()).resolves.toEqual(created);
-    expect(prismaService.systemConfig.upsert).toHaveBeenCalledWith({
-      where: { id: 1 },
-      update: {},
-      create: {
+    expect(prismaService.systemConfig.create).toHaveBeenCalledWith({
+      data: {
         id: 1,
         sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
+        likelySuccessfulMin: 75,
+        moderateRiskMin: 60,
+        atRiskMin: 45,
       },
     });
   });
 
   it("updates session timeout using current config id", async () => {
-    prismaService.systemConfig.upsert.mockResolvedValue({
+    prismaService.systemConfig.findUnique.mockResolvedValue({
       id: 1,
       sessionTimeoutMinutes: 15,
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
     });
     const updated = { id: 1, sessionTimeoutMinutes: 60 };
     prismaService.systemConfig.update.mockResolvedValue(updated);
@@ -82,6 +94,68 @@ describe("SystemConfigService", () => {
     expect(prismaService.systemConfig.update).toHaveBeenCalledWith({
       where: { id: 1 },
       data: { sessionTimeoutMinutes: 60 },
+    });
+  });
+
+  it("updates threshold settings", async () => {
+    prismaService.systemConfig.findUnique.mockResolvedValue({
+      id: 1,
+      sessionTimeoutMinutes: 30,
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
+    });
+    const updated = {
+      id: 1,
+      likelySuccessfulMin: 80,
+      moderateRiskMin: 65,
+      atRiskMin: 50,
+    };
+    prismaService.systemConfig.update.mockResolvedValue(updated);
+
+    await expect(
+      service.updateThresholdSettings({
+        likelySuccessfulMin: 80,
+        moderateRiskMin: 65,
+        atRiskMin: 50,
+      }),
+    ).resolves.toEqual(updated);
+
+    expect(prismaService.systemConfig.update).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: {
+        likelySuccessfulMin: 80,
+        moderateRiskMin: 65,
+        atRiskMin: 50,
+      },
+    });
+  });
+
+  it("rejects invalid threshold order", async () => {
+    await expect(
+      service.updateThresholdSettings({
+        likelySuccessfulMin: 60,
+        moderateRiskMin: 60,
+        atRiskMin: 45,
+      }),
+    ).rejects.toThrow(
+      "Invalid threshold order: likelySuccessfulMin must be greater than moderateRiskMin, and moderateRiskMin must be greater than atRiskMin.",
+    );
+  });
+
+  it("returns threshold settings", async () => {
+    prismaService.systemConfig.findUnique.mockResolvedValue({
+      id: 1,
+      sessionTimeoutMinutes: 30,
+      likelySuccessfulMin: 78,
+      moderateRiskMin: 62,
+      atRiskMin: 47,
+    });
+
+    await expect(service.getThresholdSettings()).resolves.toEqual({
+      likelySuccessfulMin: 78,
+      moderateRiskMin: 62,
+      atRiskMin: 47,
     });
   });
 });

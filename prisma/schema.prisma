@@ -263,6 +263,9 @@ model Model_Version {
 model SystemConfig {
   id                    Int      @id @default(1)
   sessionTimeoutMinutes Int      @default(30)
+  likelySuccessfulMin   Int      @default(75)
+  moderateRiskMin       Int      @default(60)
+  atRiskMin             Int      @default(45)
   updated_at            DateTime @default(now()) @updatedAt
 
   @@map("system_config")

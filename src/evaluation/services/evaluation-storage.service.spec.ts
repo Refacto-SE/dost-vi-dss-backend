@@ -5,6 +5,9 @@ import { ProjectRepository } from "@/project-proposal/repositories/project.repos
 import { ProponentRepository } from "@/project-proposal/repositories/proponent.repository";
 import { EvaluationAggregateRepository } from "@/evaluation/repositories/evaluation-aggregate.repository";
 import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
+import { SystemConfigService } from "@/system-config/system-config.service";
+import { StatusLabelClassifierService } from "@/evaluation/services/status-label-classifier.service";
+import { STATUS_LABELS } from "@/evaluation/constants/status-label.constants";
 
 describe("EvaluationStorageService", () => {
   let service: EvaluationStorageService;
@@ -21,6 +24,12 @@ describe("EvaluationStorageService", () => {
   };
   const evaluationAggregateRepoMock = {
     createEvaluationAggregate: jest.fn(),
+  };
+  const systemConfigServiceMock = {
+    getThresholdSettings: jest.fn(),
+  };
+  const statusLabelClassifierMock = {
+    classify: jest.fn(),
   };
 
   const mlResponse: MLResponseDto = {
@@ -66,6 +75,14 @@ describe("EvaluationStorageService", () => {
           provide: EvaluationAggregateRepository,
           useValue: evaluationAggregateRepoMock,
         },
+        {
+          provide: SystemConfigService,
+          useValue: systemConfigServiceMock,
+        },
+        {
+          provide: StatusLabelClassifierService,
+          useValue: statusLabelClassifierMock,
+        },
       ],
     }).compile();
 
@@ -81,6 +98,14 @@ describe("EvaluationStorageService", () => {
       .mockResolvedValueOnce({ id: "project-2" });
     evaluationAggregateRepoMock.createEvaluationAggregate.mockResolvedValue(
       undefined,
+    );
+    systemConfigServiceMock.getThresholdSettings.mockResolvedValue({
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
+    });
+    statusLabelClassifierMock.classify.mockReturnValue(
+      STATUS_LABELS.LIKELY_SUCCESSFUL,
     );
 
     await service.storeEvaluationResults("evaluator-1", mlResponse);
@@ -116,6 +141,23 @@ describe("EvaluationStorageService", () => {
     expect(projectRepoMock.create).toHaveBeenNthCalledWith(
       2,
       expect.objectContaining({ proponent_id: "prop-2" }),
+      txMock,
+    );
+
+    expect(statusLabelClassifierMock.classify).toHaveBeenCalledWith(85, {
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
+    });
+
+    expect(
+      evaluationAggregateRepoMock.createEvaluationAggregate,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metaEvaluation: expect.objectContaining({
+          status_label: STATUS_LABELS.LIKELY_SUCCESSFUL,
+        }),
+      }),
       txMock,
     );
   });

@@ -4,6 +4,8 @@ import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
 import { ProponentRepository } from "@/project-proposal/repositories/proponent.repository";
 import { EvaluationAggregateRepository } from "@/evaluation/repositories/evaluation-aggregate.repository";
+import { SystemConfigService } from "@/system-config/system-config.service";
+import { StatusLabelClassifierService } from "@/evaluation/services/status-label-classifier.service";
 
 /**
  * Handles storage of complete evaluation results from ML service.
@@ -18,6 +20,8 @@ export class EvaluationStorageService {
     private projectRepo: ProjectRepository,
     private proponentRepo: ProponentRepository,
     private evaluationAggregateRepo: EvaluationAggregateRepository,
+    private systemConfigService: SystemConfigService,
+    private statusLabelClassifier: StatusLabelClassifierService,
   ) {}
 
   /**
@@ -28,6 +32,17 @@ export class EvaluationStorageService {
     evaluatorId: string,
     mlResponse: MLResponseDto,
   ): Promise<{ projectId: string; message: string }> {
+    const thresholdSettings =
+      await this.systemConfigService.getThresholdSettings();
+    const computedStatusLabel = this.statusLabelClassifier.classify(
+      mlResponse.meta_evaluation.overall_success_rate,
+      {
+        likelySuccessfulMin: thresholdSettings.likelySuccessfulMin,
+        moderateRiskMin: thresholdSettings.moderateRiskMin,
+        atRiskMin: thresholdSettings.atRiskMin,
+      },
+    );
+
     return await this.prisma.$transaction(
       async (tx) => {
         // Step 1: Create isolated Proponent instance per upload
@@ -64,7 +79,7 @@ export class EvaluationStorageService {
               overall_success_rate:
                 mlResponse.meta_evaluation.overall_success_rate,
               overall_confidence: mlResponse.meta_evaluation.overall_confidence,
-              status_label: mlResponse.meta_evaluation.status_label,
+              status_label: computedStatusLabel,
             },
             analysisSummary: {
               strengths: mlResponse.analysis_summary.strengths,
