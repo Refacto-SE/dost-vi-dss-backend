@@ -10,7 +10,7 @@ import {
   ApiBearerAuth,
   ApiProperty,
 } from "@nestjs/swagger";
-import { IsIn, IsNumber, Max, Min } from "class-validator";
+import { IsIn, IsInt, IsNumber, Max, Min } from "class-validator";
 import { ALLOWED_SESSION_TIMEOUT_MINUTES } from "./constants/session-timeout.constants";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import {
@@ -25,7 +25,7 @@ class ThresholdSettingsDto {
     minimum: THRESHOLD_BOUNDS.min,
     maximum: THRESHOLD_BOUNDS.max,
   })
-  @IsNumber()
+  @IsInt()
   @Min(THRESHOLD_BOUNDS.min)
   @Max(THRESHOLD_BOUNDS.max)
   likelySuccessfulMin!: number;
@@ -36,7 +36,7 @@ class ThresholdSettingsDto {
     minimum: THRESHOLD_BOUNDS.min,
     maximum: THRESHOLD_BOUNDS.max,
   })
-  @IsNumber()
+  @IsInt()
   @Min(THRESHOLD_BOUNDS.min)
   @Max(THRESHOLD_BOUNDS.max)
   moderateRiskMin!: number;
@@ -47,7 +47,7 @@ class ThresholdSettingsDto {
     minimum: THRESHOLD_BOUNDS.min,
     maximum: THRESHOLD_BOUNDS.max,
   })
-  @IsNumber()
+  @IsInt()
   @Min(THRESHOLD_BOUNDS.min)
   @Max(THRESHOLD_BOUNDS.max)
   atRiskMin!: number;

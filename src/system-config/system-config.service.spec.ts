@@ -7,7 +7,8 @@ describe("SystemConfigService", () => {
   let service: SystemConfigService;
   let prismaService: {
     systemConfig: {
-      upsert: jest.Mock;
+      findUnique: jest.Mock;
+      create: jest.Mock;
       update: jest.Mock;
     };
   };
@@ -15,7 +16,8 @@ describe("SystemConfigService", () => {
   beforeEach(async () => {
     prismaService = {
       systemConfig: {
-        upsert: jest.fn(),
+        findUnique: jest.fn(),
+        create: jest.fn(),
         update: jest.fn(),
       },
     };
@@ -45,20 +47,13 @@ describe("SystemConfigService", () => {
       moderateRiskMin: 60,
       atRiskMin: 45,
     };
-    prismaService.systemConfig.upsert.mockResolvedValue(existing);
+    prismaService.systemConfig.findUnique.mockResolvedValue(existing);
 
     await expect(service.getSystemConfig()).resolves.toEqual(existing);
-    expect(prismaService.systemConfig.upsert).toHaveBeenCalledWith({
+    expect(prismaService.systemConfig.findUnique).toHaveBeenCalledWith({
       where: { id: 1 },
-      update: {},
-      create: {
-        id: 1,
-        sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
-        likelySuccessfulMin: 75,
-        moderateRiskMin: 60,
-        atRiskMin: 45,
-      },
     });
+    expect(prismaService.systemConfig.create).not.toHaveBeenCalled();
   });
 
   it("creates default config when missing", async () => {
@@ -69,13 +64,12 @@ describe("SystemConfigService", () => {
       moderateRiskMin: 60,
       atRiskMin: 45,
     };
-    prismaService.systemConfig.upsert.mockResolvedValue(created);
+    prismaService.systemConfig.findUnique.mockResolvedValue(null);
+    prismaService.systemConfig.create.mockResolvedValue(created);
 
     await expect(service.getSystemConfig()).resolves.toEqual(created);
-    expect(prismaService.systemConfig.upsert).toHaveBeenCalledWith({
-      where: { id: 1 },
-      update: {},
-      create: {
+    expect(prismaService.systemConfig.create).toHaveBeenCalledWith({
+      data: {
         id: 1,
         sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
         likelySuccessfulMin: 75,
@@ -86,7 +80,7 @@ describe("SystemConfigService", () => {
   });
 
   it("updates session timeout using current config id", async () => {
-    prismaService.systemConfig.upsert.mockResolvedValue({
+    prismaService.systemConfig.findUnique.mockResolvedValue({
       id: 1,
       sessionTimeoutMinutes: 15,
       likelySuccessfulMin: 75,
@@ -104,7 +98,7 @@ describe("SystemConfigService", () => {
   });
 
   it("updates threshold settings", async () => {
-    prismaService.systemConfig.upsert.mockResolvedValue({
+    prismaService.systemConfig.findUnique.mockResolvedValue({
       id: 1,
       sessionTimeoutMinutes: 30,
       likelySuccessfulMin: 75,
@@ -150,7 +144,7 @@ describe("SystemConfigService", () => {
   });
 
   it("returns threshold settings", async () => {
-    prismaService.systemConfig.upsert.mockResolvedValue({
+    prismaService.systemConfig.findUnique.mockResolvedValue({
       id: 1,
       sessionTimeoutMinutes: 30,
       likelySuccessfulMin: 78,

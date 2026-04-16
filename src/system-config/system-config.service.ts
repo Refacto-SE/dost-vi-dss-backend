@@ -22,6 +22,10 @@ export interface SystemConfigWithThresholds {
 export class SystemConfigService {
   constructor(private readonly prisma: PrismaService) {}
 
+  private async findSystemConfig() {
+    return this.prisma.systemConfig.findUnique({ where: { id: 1 } });
+  }
+
   private validateThresholdSettings(
     thresholdSettings: ThresholdSettings,
   ): void {
@@ -39,17 +43,30 @@ export class SystemConfigService {
   }
 
   async getSystemConfig(): Promise<SystemConfigWithThresholds> {
-    return this.prisma.systemConfig.upsert({
-      where: { id: 1 },
-      update: {},
-      create: {
-        id: 1,
-        sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
-        likelySuccessfulMin: DEFAULT_THRESHOLD_SETTINGS.likelySuccessfulMin,
-        moderateRiskMin: DEFAULT_THRESHOLD_SETTINGS.moderateRiskMin,
-        atRiskMin: DEFAULT_THRESHOLD_SETTINGS.atRiskMin,
-      },
-    });
+    const existing = await this.findSystemConfig();
+    if (existing) {
+      return existing;
+    }
+
+    try {
+      return await this.prisma.systemConfig.create({
+        data: {
+          id: 1,
+          sessionTimeoutMinutes: DEFAULT_SESSION_TIMEOUT_MINUTES,
+          likelySuccessfulMin: DEFAULT_THRESHOLD_SETTINGS.likelySuccessfulMin,
+          moderateRiskMin: DEFAULT_THRESHOLD_SETTINGS.moderateRiskMin,
+          atRiskMin: DEFAULT_THRESHOLD_SETTINGS.atRiskMin,
+        },
+      });
+    } catch {
+      const afterConflict = await this.findSystemConfig();
+      if (afterConflict) {
+        return afterConflict;
+      }
+      throw new BadRequestException(
+        "Failed to initialize system configuration.",
+      );
+    }
   }
 
   async updateSessionTimeout(sessionTimeoutMinutes: number) {
@@ -76,7 +93,8 @@ export class SystemConfigService {
   }
 
   async getThresholdSettings(): Promise<ThresholdSettings> {
-    const config = await this.getSystemConfig();
+    const config =
+      (await this.findSystemConfig()) ?? (await this.getSystemConfig());
 
     return {
       likelySuccessfulMin: config.likelySuccessfulMin,
