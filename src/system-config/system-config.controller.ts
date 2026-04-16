@@ -10,21 +10,13 @@ import {
   ApiBearerAuth,
   ApiProperty,
 } from "@nestjs/swagger";
-import {
-  IsIn,
-  IsNumber,
-  IsOptional,
-  Max,
-  Min,
-  ValidateNested,
-} from "class-validator";
+import { IsIn, IsNumber, Max, Min } from "class-validator";
 import { ALLOWED_SESSION_TIMEOUT_MINUTES } from "./constants/session-timeout.constants";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
 import {
   DEFAULT_THRESHOLD_SETTINGS,
   THRESHOLD_BOUNDS,
 } from "./constants/threshold.constants";
-import { Type } from "class-transformer";
 
 class ThresholdSettingsDto {
   @ApiProperty({
@@ -68,21 +60,12 @@ export class UpdateSystemConfigDto {
     description:
       "Allowed values are 30/60/120/240 minutes (plus 1 minute for testing).",
   })
-  @IsOptional()
   @IsNumber()
   @IsIn(ALLOWED_SESSION_TIMEOUT_MINUTES)
   sessionTimeoutMinutes!: number;
-
-  @ApiProperty({
-    type: ThresholdSettingsDto,
-    required: false,
-    description: "Threshold settings for status classification.",
-  })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => ThresholdSettingsDto)
-  thresholdSettings?: ThresholdSettingsDto;
 }
+
+export class UpdateThresholdSettingsDto extends ThresholdSettingsDto {}
 
 @ApiTags("System Config")
 @Controller({ path: "system-config", version: "1" })
@@ -99,33 +82,21 @@ export class SystemConfigController {
     return this.systemConfigService.getSystemConfig();
   }
 
-  @Patch()
+  @Patch("session-timeout")
   @Roles(Role.ADMIN)
-  @ApiOperation({ summary: "Update system configuration (Admin only)" })
+  @ApiOperation({ summary: "Update session timeout (Admin only)" })
   @ResponseMessage("Session timeout updated successfully.")
   async updateConfig(@Body() updateDto: UpdateSystemConfigDto) {
-    const updates: Array<Promise<unknown>> = [];
+    return this.systemConfigService.updateSessionTimeout(
+      updateDto.sessionTimeoutMinutes,
+    );
+  }
 
-    if (typeof updateDto.sessionTimeoutMinutes === "number") {
-      updates.push(
-        this.systemConfigService.updateSessionTimeout(
-          updateDto.sessionTimeoutMinutes,
-        ),
-      );
-    }
-
-    if (updateDto.thresholdSettings) {
-      updates.push(
-        this.systemConfigService.updateThresholdSettings(
-          updateDto.thresholdSettings,
-        ),
-      );
-    }
-
-    if (updates.length > 0) {
-      await Promise.all(updates);
-    }
-
-    return this.systemConfigService.getSystemConfig();
+  @Patch("thresholds")
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: "Update threshold settings (Admin only)" })
+  @ResponseMessage("Threshold settings updated successfully.")
+  async updateThresholds(@Body() updateDto: UpdateThresholdSettingsDto) {
+    return this.systemConfigService.updateThresholdSettings(updateDto);
   }
 }

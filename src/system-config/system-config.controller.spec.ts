@@ -74,15 +74,12 @@ describe("SystemConfigController", () => {
       atRiskMin: 50,
     };
     systemConfigService.updateThresholdSettings.mockResolvedValue(updated);
-    systemConfigService.getSystemConfig.mockResolvedValue(updated);
 
     await expect(
-      controller.updateConfig({
-        thresholdSettings: {
-          likelySuccessfulMin: 80,
-          moderateRiskMin: 65,
-          atRiskMin: 50,
-        },
+      controller.updateThresholds({
+        likelySuccessfulMin: 80,
+        moderateRiskMin: 65,
+        atRiskMin: 50,
       }),
     ).resolves.toEqual(updated);
 
