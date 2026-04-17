@@ -806,6 +806,66 @@ describe("AppController (e2e)", () => {
     });
   });
 
+  describe("Dashboard", () => {
+    it("retrieves dashboard data with evaluated projects", async () => {
+      const evaluationFlow = await runEvaluationFlow(
+        app.getHttpServer(),
+        evaluator,
+      );
+
+      const dashboardResponse = await request(app.getHttpServer())
+        .get("/api/v1/analytics/dashboard")
+        .set("Authorization", bearerToken(evaluationFlow.accessToken))
+        .expect(200);
+
+      expect(dashboardResponse.body.data).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            project_id: evaluationFlow.projectId,
+            project_title: "Solar-Powered Community Water System",
+            proponent_name: "Greenfield Waterworks Cooperative",
+            sector: "Renewable Energy",
+            success_score: expect.any(Number),
+            confidence_score: expect.any(Number),
+            status_label: expect.any(String),
+            evaluated_at: expect.any(String),
+            section_factors: expect.arrayContaining([
+              expect.objectContaining({
+                factor_name: expect.any(String),
+                success_label: expect.any(String),
+              }),
+            ]),
+          }),
+        ]),
+      );
+
+      const persistedProject = await prisma.project.findUnique({
+        where: { id: evaluationFlow.projectId },
+        select: {
+          project_title: true,
+          sector: true,
+          meta_evaluation: {
+            select: {
+              overall_success_rate: true,
+              overall_confidence: true,
+              status_label: true,
+              evaluated_at: true,
+            },
+          },
+        },
+      });
+
+      expect(persistedProject?.meta_evaluation).not.toBeNull();
+      expect(persistedProject?.meta_evaluation?.status_label).toBeDefined();
+    });
+
+    it("denies dashboard access to unauthenticated users", async () => {
+      await request(app.getHttpServer())
+        .get("/api/v1/analytics/dashboard")
+        .expect(401);
+    });
+  });
+
   describe("Evaluation workflow", () => {
     it("uploads documents and triggers evaluation", async () => {
       const evaluationFlow = await runEvaluationFlow(
@@ -1059,6 +1119,120 @@ describe("AppController (e2e)", () => {
       );
     });
 
+    it("filters projects by status, proponent, and search query", async () => {
+      const evaluationFlow = await runEvaluationFlow(
+        app.getHttpServer(),
+        evaluator,
+      );
+
+      const persistedProject = await prisma.project.findUnique({
+        where: { id: evaluationFlow.projectId },
+        select: {
+          id: true,
+          status: true,
+          proponent_id: true,
+        },
+      });
+
+      expect(persistedProject).not.toBeNull();
+
+      const statusFilteredResponse = await request(app.getHttpServer())
+        .get("/api/v1/projects")
+        .query({
+          page: 1,
+          limit: 5,
+          status: ProjectStatus.INPROGRESS,
+        })
+        .set("Authorization", bearerToken(evaluationFlow.accessToken))
+        .expect(200);
+
+      const statusFilteredPayload = statusFilteredResponse.body.data as
+        | Array<{ id?: string; status?: ProjectStatus }>
+        | {
+            data?: Array<{ id?: string; status?: ProjectStatus }>;
+            meta?: { totalCount?: number };
+          };
+
+      const statusFilteredItems = Array.isArray(statusFilteredPayload)
+        ? statusFilteredPayload
+        : (statusFilteredPayload.data ?? []);
+
+      expect(statusFilteredItems).toEqual([
+        expect.objectContaining({
+          id: persistedProject?.id,
+          status: ProjectStatus.INPROGRESS,
+        }),
+      ]);
+
+      if (!Array.isArray(statusFilteredPayload)) {
+        expect(statusFilteredPayload.meta?.totalCount).toBe(1);
+      }
+
+      const proponentFilteredResponse = await request(app.getHttpServer())
+        .get("/api/v1/projects")
+        .query({
+          page: 1,
+          limit: 5,
+          proponent_id: persistedProject?.proponent_id,
+        })
+        .set("Authorization", bearerToken(evaluationFlow.accessToken))
+        .expect(200);
+
+      const proponentFilteredPayload = proponentFilteredResponse.body.data as
+        | Array<{ id?: string; project_title?: string }>
+        | {
+            data?: Array<{ id?: string; project_title?: string }>;
+            meta?: { totalCount?: number };
+          };
+
+      const proponentFilteredItems = Array.isArray(proponentFilteredPayload)
+        ? proponentFilteredPayload
+        : (proponentFilteredPayload.data ?? []);
+
+      expect(proponentFilteredItems).toEqual([
+        expect.objectContaining({
+          id: persistedProject?.id,
+          project_title: "Solar-Powered Community Water System",
+        }),
+      ]);
+
+      if (!Array.isArray(proponentFilteredPayload)) {
+        expect(proponentFilteredPayload.meta?.totalCount).toBe(1);
+      }
+
+      const searchFilteredResponse = await request(app.getHttpServer())
+        .get("/api/v1/projects")
+        .query({
+          page: 1,
+          limit: 5,
+          search: "Solar-Powered Community Water System",
+        })
+        .set("Authorization", bearerToken(evaluationFlow.accessToken))
+        .expect(200);
+
+      const searchFilteredPayload = searchFilteredResponse.body.data as
+        | Array<{ id?: string; project_title?: string }>
+        | {
+            data?: Array<{ id?: string; project_title?: string }>;
+            meta?: { totalCount?: number };
+          };
+
+      const searchFilteredItems = Array.isArray(searchFilteredPayload)
+        ? searchFilteredPayload
+        : (searchFilteredPayload.data ?? []);
+
+      expect(searchFilteredItems).toEqual([
+        expect.objectContaining({
+          id: persistedProject?.id,
+          project_title: "Solar-Powered Community Water System",
+        }),
+      ]);
+
+      if (!Array.isArray(searchFilteredPayload)) {
+        expect(searchFilteredPayload.meta?.totalCount).toBe(1);
+      }
+    });
+
     it("returns project status counts", async () => {
       const evaluationFlow = await runEvaluationFlow(
         app.getHttpServer(),
@@ -1249,87 +1423,6 @@ describe("AppController (e2e)", () => {
   });
 
   describe("User administration", () => {
-    it("retrieves profile info for authenticated user", async () => {
-      const evaluatorLogin = await loginUser(
-        app.getHttpServer(),
-        evaluator.email,
-        evaluator.password,
-      );
-
-      const profileInfoResponse = await request(app.getHttpServer())
-        .get("/api/v1/users/profile-info")
-        .set("Authorization", bearerToken(evaluatorLogin.accessToken))
-        .expect(200);
-
-      expect(profileInfoResponse.body.data).toEqual(
-        expect.objectContaining({
-          name: "Evaluator User",
-          email: evaluator.email,
-          office: "DOST Region VI",
-          position: "Evaluator",
-          is_first_login: false,
-        }),
-      );
-    });
-
-    it("updates profile info for authenticated user", async () => {
-      const evaluatorLogin = await loginUser(
-        app.getHttpServer(),
-        evaluator.email,
-        evaluator.password,
-      );
-
-      await request(app.getHttpServer())
-        .patch("/api/v1/users/change-profile-info")
-        .set("Authorization", bearerToken(evaluatorLogin.accessToken))
-        .send({
-          new_name: "Evaluator Updated",
-          new_office: "DOST Region VI - Updated",
-          new_position: "Senior Evaluator",
-        })
-        .expect(200);
-
-      const updatedEvaluator = await prisma.user.findUnique({
-        where: { id: evaluator.id },
-        select: {
-          name: true,
-          office: true,
-          position: true,
-        },
-      });
-
-      expect(updatedEvaluator).toEqual({
-        name: "Evaluator Updated",
-        office: "DOST Region VI - Updated",
-        position: "Senior Evaluator",
-      });
-    });
-
-    it("completes first-login tour", async () => {
-      await prisma.user.update({
-        where: { id: evaluator.id },
-        data: { is_first_login: true },
-      });
-
-      const evaluatorLogin = await loginUser(
-        app.getHttpServer(),
-        evaluator.email,
-        evaluator.password,
-      );
-
-      await request(app.getHttpServer())
-        .patch("/api/v1/users/complete-tour")
-        .set("Authorization", bearerToken(evaluatorLogin.accessToken))
-        .expect(200);
-
-      const updatedEvaluator = await prisma.user.findUnique({
-        where: { id: evaluator.id },
-        select: { is_first_login: true },
-      });
-
-      expect(updatedEvaluator?.is_first_login).toBe(false);
-    });
-
     it("retrieves users summary and paginated users list", async () => {
       const adminLogin = await loginUser(
         app.getHttpServer(),
@@ -1385,6 +1478,38 @@ describe("AppController (e2e)", () => {
         ]),
       );
 
+      const searchUsersResponse = await request(app.getHttpServer())
+        .get("/api/v1/users/all")
+        .query({ page: 1, limit: 5, search: "Evaluator" })
+        .set("Authorization", bearerToken(adminLogin.accessToken))
+        .expect(200);
+
+      const searchUsersPayload = searchUsersResponse.body.data as
+        | Array<{ email?: string; name?: string }>
+        | {
+            data?: Array<{ email?: string; name?: string }>;
+            meta?: {
+              page?: number;
+              limit?: number;
+              totalCount?: number;
+            };
+          };
+
+      const searchUsersItems = Array.isArray(searchUsersPayload)
+        ? searchUsersPayload
+        : (searchUsersPayload.data ?? []);
+
+      expect(searchUsersItems).toHaveLength(1);
+      expect(searchUsersItems[0]).toEqual(
+        expect.objectContaining({
+          email: evaluator.email,
+          name: "Evaluator User",
+        }),
+      );
+
+      if (!Array.isArray(searchUsersPayload)) {
+        expect(searchUsersPayload.meta?.totalCount).toBe(1);
+      }
       if (!Array.isArray(allUsersPayload) && allUsersPayload.meta) {
         expect(allUsersPayload.meta).toEqual(
           expect.objectContaining({
@@ -1567,63 +1692,140 @@ describe("AppController (e2e)", () => {
     });
   });
 
-  describe("Analytics", () => {
-    it("retrieves dashboard data with evaluated projects", async () => {
-      const evaluationFlow = await runEvaluationFlow(
+  describe("Settings flow", () => {
+    it("retrieves profile info for authenticated user", async () => {
+      const evaluatorLogin = await loginUser(
         app.getHttpServer(),
-        evaluator,
+        evaluator.email,
+        evaluator.password,
       );
 
-      const dashboardResponse = await request(app.getHttpServer())
-        .get("/api/v1/analytics/dashboard")
-        .set("Authorization", bearerToken(evaluationFlow.accessToken))
+      const profileInfoResponse = await request(app.getHttpServer())
+        .get("/api/v1/users/profile-info")
+        .set("Authorization", bearerToken(evaluatorLogin.accessToken))
         .expect(200);
 
-      expect(dashboardResponse.body.data).toEqual(
-        expect.arrayContaining([
-          expect.objectContaining({
-            project_id: evaluationFlow.projectId,
-            project_title: "Solar-Powered Community Water System",
-            proponent_name: "Greenfield Waterworks Cooperative",
-            sector: "Renewable Energy",
-            success_score: expect.any(Number),
-            confidence_score: expect.any(Number),
-            status_label: expect.any(String),
-            evaluated_at: expect.any(String),
-            section_factors: expect.arrayContaining([
-              expect.objectContaining({
-                factor_name: expect.any(String),
-                success_label: expect.any(String),
-              }),
-            ]),
-          }),
-        ]),
+      expect(profileInfoResponse.body.data).toEqual(
+        expect.objectContaining({
+          name: "Evaluator User",
+          email: evaluator.email,
+          office: "DOST Region VI",
+          position: "Evaluator",
+          is_first_login: false,
+        }),
+      );
+    });
+
+    it("updates profile info for authenticated user", async () => {
+      const evaluatorLogin = await loginUser(
+        app.getHttpServer(),
+        evaluator.email,
+        evaluator.password,
       );
 
-      const persistedProject = await prisma.project.findUnique({
-        where: { id: evaluationFlow.projectId },
+      await request(app.getHttpServer())
+        .patch("/api/v1/users/change-profile-info")
+        .set("Authorization", bearerToken(evaluatorLogin.accessToken))
+        .send({
+          new_name: "Evaluator Updated",
+          new_office: "DOST Region VI - Updated",
+          new_position: "Senior Evaluator",
+        })
+        .expect(200);
+
+      const updatedEvaluator = await prisma.user.findUnique({
+        where: { id: evaluator.id },
         select: {
-          project_title: true,
-          sector: true,
-          meta_evaluation: {
-            select: {
-              overall_success_rate: true,
-              overall_confidence: true,
-              status_label: true,
-              evaluated_at: true,
-            },
-          },
+          name: true,
+          office: true,
+          position: true,
         },
       });
 
-      expect(persistedProject?.meta_evaluation).not.toBeNull();
-      expect(persistedProject?.meta_evaluation?.status_label).toBeDefined();
+      expect(updatedEvaluator).toEqual({
+        name: "Evaluator Updated",
+        office: "DOST Region VI - Updated",
+        position: "Senior Evaluator",
+      });
     });
 
-    it("denies dashboard access to unauthenticated users", async () => {
+    it("completes first-login tour", async () => {
+      await prisma.user.update({
+        where: { id: evaluator.id },
+        data: { is_first_login: true },
+      });
+
+      const evaluatorLogin = await loginUser(
+        app.getHttpServer(),
+        evaluator.email,
+        evaluator.password,
+      );
+
       await request(app.getHttpServer())
-        .get("/api/v1/analytics/dashboard")
+        .patch("/api/v1/users/complete-tour")
+        .set("Authorization", bearerToken(evaluatorLogin.accessToken))
+        .expect(200);
+
+      const updatedEvaluator = await prisma.user.findUnique({
+        where: { id: evaluator.id },
+        select: { is_first_login: true },
+      });
+
+      expect(updatedEvaluator?.is_first_login).toBe(false);
+    });
+
+    it("changes password for authenticated user", async () => {
+      const evaluatorLogin = await loginUser(
+        app.getHttpServer(),
+        evaluator.email,
+        evaluator.password,
+      );
+
+      const newPassword = "EvaluatorChanged123!";
+
+      const changePasswordResponse = await request(app.getHttpServer())
+        .patch("/api/v1/users/change-password")
+        .set("Authorization", bearerToken(evaluatorLogin.accessToken))
+        .send({
+          current_password: evaluator.password,
+          new_password: newPassword,
+        })
+        .expect(200);
+
+      expect(changePasswordResponse.body.data).toEqual(
+        expect.objectContaining({
+          access_token: expect.any(String),
+          password_change_required: false,
+        }),
+      );
+
+      await request(app.getHttpServer())
+        .post("/api/v1/auth/login")
+        .send({
+          email: evaluator.email,
+          password: evaluator.password,
+        })
         .expect(401);
+
+      const relogin = await loginUser(
+        app.getHttpServer(),
+        evaluator.email,
+        newPassword,
+      );
+
+      expect(relogin.passwordChangeRequired).toBe(false);
+
+      const profileResponse = await request(app.getHttpServer())
+        .get("/api/v1/users/profile-info")
+        .set("Authorization", bearerToken(relogin.accessToken))
+        .expect(200);
+
+      expect(profileResponse.body.data).toEqual(
+        expect.objectContaining({
+          name: "Evaluator User",
+          email: evaluator.email,
+        }),
+      );
     });
   });
 });
