@@ -6,7 +6,6 @@ import {
 } from "@nestjs/common";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { PrismaService } from "@/prisma/prisma.service";
-import { ProjectStatus } from "@/generated/prisma/enums";
 import {
   ProjectRepository,
   ProjectSectionRepository,
@@ -709,23 +708,25 @@ describe("ProjectProposalService", () => {
 
       expect(projectRepo.exportProjectBase).not.toHaveBeenCalled();
     });
-  });
 
-  describe("updateStatus", () => {
-    it("should delegate to update() with status wrapped in dto", async () => {
-      // updateStatus is a thin wrapper — the real test is that it calls
-      // update() with { status } rather than the raw enum value directly
-      const expected = { id: PROJECT_ID, status: ProjectStatus.GRADUATED };
+    it("should pass repayment_rate through for terminal status", async () => {
+      const expected = {
+        id: PROJECT_ID,
+        status: ProjectStatus.GRADUATED,
+        repayment_rate: 95,
+      };
+
       validator.validateProjectExists.mockResolvedValue(undefined);
       updateService.updateProject.mockResolvedValue(expected as any);
 
-      const result = await service.updateStatus(
-        PROJECT_ID,
-        ProjectStatus.GRADUATED,
-      );
+      const result = await service.updateStatus(PROJECT_ID, {
+        status: ProjectStatus.GRADUATED,
+        repayment_rate: 95,
+      });
 
       expect(updateService.updateProject).toHaveBeenCalledWith(PROJECT_ID, {
         status: ProjectStatus.GRADUATED,
+        repayment_rate: 95,
       });
       expect(result).toEqual(expected);
     });
@@ -736,8 +737,12 @@ describe("ProjectProposalService", () => {
       );
 
       await expect(
-        service.updateStatus("nonexistent", ProjectStatus.GRADUATED),
+        service.updateStatus("nonexistent", {
+          status: ProjectStatus.GRADUATED,
+          repayment_rate: 80,
+        }),
       ).rejects.toThrow(NotFoundException);
+
       expect(updateService.updateProject).not.toHaveBeenCalled();
     });
   });

@@ -5,6 +5,7 @@ import {
   ExportQueryDto,
   ExportRange,
   GetProjectsQueryDto,
+  UpdateProjectStatusDto,
   UpdateProjectSummaryDto,
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
