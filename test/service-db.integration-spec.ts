@@ -23,6 +23,7 @@ import { ProponentManagementService } from "@/project-proposal/services/proponen
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { ProjectValidator } from "@/project-proposal/validators/project.validator";
 import { EvaluationAggregateRepository } from "@/evaluation/repositories/evaluation-aggregate.repository";
+import { RecommendationRepository } from "@/evaluation/repositories/recommendation.repository";
 import { EvaluationStorageService } from "@/evaluation/services/evaluation-storage.service";
 import { StatusLabelClassifierService } from "@/evaluation/services/status-label-classifier.service";
 import { DashboardService } from "@/analytics/services/dashboard.service";
@@ -204,6 +205,7 @@ describe("Service Layer DB Integration", () => {
   let projectCreationService: ProjectCreationService;
   let projectProposalService: ProjectProposalService;
   let evaluationAggregateRepository: EvaluationAggregateRepository;
+  let recommendationRepository: RecommendationRepository;
   let evaluationStorageService: EvaluationStorageService;
   let dashboardService: DashboardService;
   let mailServiceMock: {
@@ -256,6 +258,7 @@ describe("Service Layer DB Integration", () => {
     );
 
     evaluationAggregateRepository = new EvaluationAggregateRepository();
+    recommendationRepository = new RecommendationRepository(prisma);
     evaluationStorageService = new EvaluationStorageService(
       prisma,
       projectRepository,
@@ -730,5 +733,179 @@ describe("Service Layer DB Integration", () => {
       factor_name: "Financial Viability",
       success_label: SuccessLabel.High,
     });
+  });
+
+  it("deactivates user and revokes all active sessions atomically", async () => {
+    // Create a user with ACTIVE status
+    const user = await prisma.user.create({
+      data: {
+        name: "Evaluator Five",
+        email: "evaluator.five@example.com",
+        password_hash: await bcrypt.hash("secret-pass", 10),
+        role: Role.EVALUATOR,
+        status: UserStatus.ACTIVE,
+        office: "DOST Region VI",
+        position: "Evaluator",
+      },
+    });
+
+    // Create multiple active sessions for this user
+    await prisma.userSession.create({
+      data: {
+        user_id: user.id,
+        refresh_token_hash: await bcrypt.hash("session-token-1", 10),
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+      },
+    });
+
+    await prisma.userSession.create({
+      data: {
+        user_id: user.id,
+        refresh_token_hash: await bcrypt.hash("session-token-2", 10),
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+      },
+    });
+
+    // Verify both sessions are active (revoked_at is null)
+    let activeSessions = await prisma.userSession.findMany({
+      where: { user_id: user.id, revoked_at: null },
+    });
+    expect(activeSessions).toHaveLength(2);
+
+    // Execute deactivation which should revoke sessions AND change status atomically
+    const deactivatedUser =
+      await usersRepository.executeDeactivationWithSessionRevoke(user.id);
+
+    // Verify user status changed to DEACTIVATED
+    expect(deactivatedUser.status).toBe(UserStatus.DEACTIVATED);
+
+    // Verify all sessions are now revoked (revoked_at is set)
+    activeSessions = await prisma.userSession.findMany({
+      where: { user_id: user.id, revoked_at: null },
+    });
+    expect(activeSessions).toHaveLength(0);
+
+    // Verify revoked_at was set on both sessions
+    const revokedSessions = await prisma.userSession.findMany({
+      where: { user_id: user.id },
+    });
+    expect(revokedSessions).toHaveLength(2);
+    expect(revokedSessions.every((s) => s.revoked_at !== null)).toBe(true);
+  });
+
+  it("replaces recommendation action items atomically", async () => {
+    // Create evaluation with recommendation and action items
+    const evaluator = await prisma.user.create({
+      data: {
+        name: "Evaluator Six",
+        email: "evaluator.six@example.com",
+        password_hash: await bcrypt.hash("secret-pass", 10),
+        role: Role.EVALUATOR,
+        status: UserStatus.ACTIVE,
+        office: "DOST Region VI",
+        position: "Evaluator",
+      },
+    });
+
+    await evaluationStorageService.storeEvaluationResults(
+      evaluator.id,
+      buildMlResponse(SECTION_ROWS[2].id),
+    );
+
+    // Get the created meta evaluation and project
+    const metaEvaluation = await prisma.metaEvaluation.findFirst();
+    const projectId = metaEvaluation!.project_id;
+
+    // Query project sections and evaluations to find recommendation
+    const projectSections = await prisma.project_Section.findMany({
+      where: { project_id: projectId },
+      include: {
+        evaluations: {
+          include: {
+            recommendations: {
+              include: { action_items: { orderBy: { display_order: "asc" } } },
+            },
+          },
+        },
+      },
+    });
+
+    const recommendation = projectSections[0].evaluations[0].recommendations;
+    const originalActionItems = recommendation!.action_items;
+    expect(originalActionItems).toHaveLength(2);
+
+    // Replace action items with new ones using RecommendationRepository
+    const newActionItems = await recommendationRepository.replaceActionItems(
+      recommendation!.id,
+      [
+        { description: "New action item one", display_order: 1 },
+        { description: "New action item two", display_order: 2 },
+        { description: "New action item three", display_order: 3 },
+      ],
+    );
+
+    // Verify new action items are created and old ones deleted
+    expect(newActionItems).toHaveLength(3);
+    expect(newActionItems[0].description).toBe("New action item one");
+    expect(newActionItems[1].description).toBe("New action item two");
+    expect(newActionItems[2].description).toBe("New action item three");
+
+    // Verify old action items are gone
+    const allActionItems = await prisma.actionItem.findMany({
+      where: { recommendation_id: recommendation!.id },
+    });
+    expect(allActionItems).toHaveLength(3);
+    expect(
+      allActionItems.every(
+        (ai) => !originalActionItems.map((oa) => oa.id).includes(ai.id),
+      ),
+    ).toBe(true);
+  });
+
+  it("removes user with cascading deletions", async () => {
+    // Create a user
+    const user = await prisma.user.create({
+      data: {
+        name: "User To Delete",
+        email: "delete.user@example.com",
+        password_hash: await bcrypt.hash("secret-pass", 10),
+        role: Role.EVALUATOR,
+        status: UserStatus.ACTIVE,
+        office: "DOST Region VI",
+        position: "Evaluator",
+      },
+    });
+
+    const userId = user.id;
+
+    // Create sessions for the user
+    await prisma.userSession.create({
+      data: {
+        user_id: userId,
+        refresh_token_hash: await bcrypt.hash("session-token", 10),
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+      },
+    });
+
+    // Verify user and session exist
+    let existingUser = await prisma.user.findUnique({ where: { id: userId } });
+    let existingSessions = await prisma.userSession.findMany({
+      where: { user_id: userId },
+    });
+    expect(existingUser).not.toBeNull();
+    expect(existingSessions).toHaveLength(1);
+
+    // Remove user
+    await userAdminAccountService.removeUser(userId);
+
+    // Verify user is deleted
+    existingUser = await prisma.user.findUnique({ where: { id: userId } });
+    expect(existingUser).toBeNull();
+
+    // Verify sessions are cascaded deleted
+    existingSessions = await prisma.userSession.findMany({
+      where: { user_id: userId },
+    });
+    expect(existingSessions).toHaveLength(0);
   });
 });
