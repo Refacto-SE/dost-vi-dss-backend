@@ -14,7 +14,7 @@ import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.
 import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
 import { NotFoundException } from "@nestjs/common";
 import { EvaluationResponseDto } from "./dto/evaluation-response.dto";
-import { SuccessLabel } from "@/generated/prisma/enums";
+import { ProjectStatus, SuccessLabel } from "@/generated/prisma/enums";
 
 const EVALUATOR_ID = "550e8400-e29b-41d4-a716-446655440000";
 const PROJECT_ID = "project-123";
@@ -482,10 +482,10 @@ describe("EvaluationService", () => {
 
   describe("updateProjectStatus", () => {
     it.each([
-      ["GRADUATED", true],
-      ["TERMINATED", false],
-      ["WITHDRAWN", false],
-      ["INPROGRESS", false],
+      [ProjectStatus.GRADUATED, true],
+      [ProjectStatus.TERMINATED, false],
+      [ProjectStatus.WITHDRAWN, false],
+      [ProjectStatus.INPROGRESS, false],
     ] as const)(
       "should delegate %s status to project status service",
       async (status, retraining_triggered) => {
@@ -495,11 +495,13 @@ describe("EvaluationService", () => {
         };
         mockProjectStatusService.updateStatus.mockResolvedValue(expected);
 
-        const result = await service.updateProjectStatus(PROJECT_ID, status);
+        const result = await service.updateProjectStatus(PROJECT_ID, {
+          status,
+        });
 
         expect(mockProjectStatusService.updateStatus).toHaveBeenCalledWith(
           PROJECT_ID,
-          status,
+          { status },
         );
         expect(result).toEqual(expected);
       },
@@ -511,7 +513,9 @@ describe("EvaluationService", () => {
       );
 
       await expect(
-        service.updateProjectStatus("nonexistent", "GRADUATED"),
+        service.updateProjectStatus("nonexistent", {
+          status: ProjectStatus.GRADUATED,
+        }),
       ).rejects.toThrow(NotFoundException);
     });
   });

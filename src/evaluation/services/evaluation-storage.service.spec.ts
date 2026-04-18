@@ -227,7 +227,7 @@ describe("EvaluationStorageService", () => {
         metaEvaluation: {
           overall_success_rate: 85,
           overall_confidence: 90,
-          status_label: "High Potential",
+          status_label: STATUS_LABELS.LIKELY_SUCCESSFUL,
         },
         analysisSummary: {
           strengths: "Strong team",
