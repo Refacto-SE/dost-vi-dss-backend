@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { ProjectProposalController } from "@/project-proposal/project-proposal.controller";
 import { PrismaModule } from "@/prisma/prisma.module";
+import { TrainingDataRepository } from "@/evaluation/repositories";
 
 // Import repositories
 import {
@@ -29,6 +30,7 @@ import {
     ProjectRepository,
     ProponentRepository,
     ProjectSectionRepository,
+    TrainingDataRepository,
 
     // Validators
     ProjectValidator,

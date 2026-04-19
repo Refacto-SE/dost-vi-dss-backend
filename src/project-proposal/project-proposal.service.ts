@@ -16,6 +16,7 @@ import {
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { ProjectRepository } from "@/project-proposal/repositories";
+import { TrainingDataRepository } from "@/evaluation/repositories";
 import { ProjectValidator } from "@/project-proposal/validators";
 import {
   ProjectCreationService,
@@ -31,6 +32,7 @@ import {
   ExportAllProjectDto,
   ExportOneProjectDto,
 } from "@/project-proposal/dto";
+import { PrismaService } from "@/prisma/prisma.service";
 
 /**
  * Orchestrator for project proposal operations.
@@ -40,6 +42,8 @@ import {
 export class ProjectProposalService {
   constructor(
     private projectRepo: ProjectRepository,
+    private trainingDataRepo: TrainingDataRepository,
+    private prisma: PrismaService,
     private validator: ProjectValidator,
     private proponentService: ProponentManagementService,
     private updateService: ProjectUpdateService,
@@ -168,9 +172,36 @@ export class ProjectProposalService {
     const normalizedRepaymentRate =
       status === ProjectStatus.INPROGRESS ? null : repayment_rate;
 
-    return this.update(projectId, {
-      status,
-      repayment_rate: normalizedRepaymentRate,
+    const existingTrainingData =
+      await this.trainingDataRepo.findByProjectId(projectId);
+
+    if (!existingTrainingData && terminalStatuses.includes(status)) {
+      // Allow legacy projects without training data to be updated without crashing
+      // A proper logger would be used here, but we will just silently skip
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updatedProject = await this.projectRepo.update(
+        projectId,
+        {
+          status,
+          repayment_rate: normalizedRepaymentRate,
+        },
+        tx,
+      );
+
+      if (existingTrainingData) {
+        await this.trainingDataRepo.updateOutcomeSnapshot(
+          projectId,
+          {
+            project_status_snapshot: status,
+            repayment_rate_snapshot: normalizedRepaymentRate ?? null,
+          },
+          tx,
+        );
+      }
+
+      return updatedProject;
     });
   }
 
