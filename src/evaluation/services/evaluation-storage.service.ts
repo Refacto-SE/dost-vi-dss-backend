@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, BadRequestException } from "@nestjs/common";
 import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
@@ -6,6 +6,7 @@ import { ProponentRepository } from "@/project-proposal/repositories/proponent.r
 import { EvaluationAggregateRepository } from "@/evaluation/repositories/evaluation-aggregate.repository";
 import { SystemConfigService } from "@/system-config/system-config.service";
 import { StatusLabelClassifierService } from "@/evaluation/services/status-label-classifier.service";
+import { TrainingDataService } from "@/evaluation/services/training-data.service";
 
 /**
  * Handles storage of complete evaluation results from ML service.
@@ -22,6 +23,7 @@ export class EvaluationStorageService {
     private evaluationAggregateRepo: EvaluationAggregateRepository,
     private systemConfigService: SystemConfigService,
     private statusLabelClassifier: StatusLabelClassifierService,
+    private trainingDataService: TrainingDataService,
   ) {}
 
   /**
@@ -32,6 +34,12 @@ export class EvaluationStorageService {
     evaluatorId: string,
     mlResponse: MLResponseDto,
   ): Promise<{ projectId: string; message: string }> {
+    if (!mlResponse.record) {
+      throw new BadRequestException(
+        "ML response is missing the retraining record payload",
+      );
+    }
+
     const thresholdSettings =
       await this.systemConfigService.getThresholdSettings();
     const computedStatusLabel = this.statusLabelClassifier.classify(
@@ -91,6 +99,16 @@ export class EvaluationStorageService {
               content: mlResponse.meta_evaluation.recommendationSummary,
             },
             sections: mlResponse.sections,
+          },
+          tx,
+        );
+
+        await this.trainingDataService.createFromEvaluation(
+          {
+            projectId: project.id,
+            record: mlResponse.record,
+            projectStatusSnapshot: project.status,
+            repaymentRateSnapshot: project.repayment_rate ?? null,
           },
           tx,
         );

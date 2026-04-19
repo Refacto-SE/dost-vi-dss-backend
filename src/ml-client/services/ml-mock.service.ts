@@ -26,15 +26,15 @@ export class MLMockService {
     const mockSections = [
       {
         id: "550e8400-e29b-41d4-a716-446655440001",
-        name: "Technical Readiness",
+        name: "Technical Viability",
       },
       {
         id: "550e8400-e29b-41d4-a716-446655440002",
-        name: "Financial Capacity",
+        name: "Financial Viability",
       },
       {
         id: "550e8400-e29b-41d4-a716-446655440003",
-        name: "Organizational Readiness",
+        name: "Market Potential",
       },
       {
         id: "550e8400-e29b-41d4-a716-446655440004",
@@ -54,9 +54,9 @@ export class MLMockService {
       (section) => ({
         section_id: section.id,
         section_name: section.name as
-          | "Technical Readiness"
-          | "Financial Capacity"
-          | "Organizational Readiness"
+          | "Technical Viability"
+          | "Financial Viability"
+          | "Market Potential"
           | "Management Capability"
           | "Socio-Economic Impact"
           | "Environmental and Health Impact & Gender Sensitivity",
@@ -133,6 +133,28 @@ export class MLMockService {
           "Risk mitigation strategies need strengthening, timeline could be more detailed",
         market_assessment:
           "Good market potential with clear demand validation and competitive positioning",
+      },
+      record: {
+        profit_status: "profit",
+        organization_type: "corporation",
+        enterprise_type: "medium",
+        years_operated: 5,
+        total_workers: 12,
+        ifund: 500000,
+        total_project_cost: 1200000,
+        proponent_equity: 200000,
+        marketing_aspect:
+          "The project targets rural farming communities with an established distribution strategy.",
+        technological_aspect:
+          "The production process uses semi-automated equipment with local technical support.",
+        financial_aspect:
+          "Projected ROI is positive and the proponent has access to initial funding.",
+        management_aspect:
+          "The management team has relevant domain experience and defined responsibilities.",
+        socio_economic_aspect:
+          "The project is expected to create local employment and support nearby suppliers.",
+        environmental_aspect:
+          "The operation follows basic waste-management practices and low-impact production methods.",
       },
     };
   }
