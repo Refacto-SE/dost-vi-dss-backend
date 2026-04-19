@@ -5,6 +5,7 @@ import { CreateEvaluationDto } from "@/evaluation/dto/create-evaluation.dto";
 import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
 import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
 import { EvaluationResponseDto } from "@/evaluation/dto/evaluation-response.dto";
+import { SubmitEvaluationFeedbackDto } from "@/evaluation/dto/submit-evaluation-feedback.dto";
 import { EvaluationPrerequisitesValidator } from "@/evaluation/validators";
 import {
   EvaluationStorageService,
@@ -104,18 +105,14 @@ export class EvaluationService {
    * Get single evaluated project details.
    * Retrieves full evaluation data from database by project ID.
    */
-  async getEvaluatedProject(projectId: string): Promise<EvaluationResponseDto> {
-    return this.evaluatedProjectQuery.getEvaluatedProject(projectId);
-  }
-
-  /**
-   * Add feedback for predictions
-   */
-  addPredictionFeedback(
+  async getEvaluatedProject(
     projectId: string,
-    feedback: { is_accurate: boolean; comment?: string },
-  ): { message: string } {
-    return this.feedbackService.recordPredictionFeedback(projectId, feedback);
+    submittedBy?: string,
+  ): Promise<EvaluationResponseDto> {
+    return this.evaluatedProjectQuery.getEvaluatedProject(
+      projectId,
+      submittedBy,
+    );
   }
 
   /**
@@ -137,8 +134,24 @@ export class EvaluationService {
   async updateProjectStatus(
     projectId: string,
     updateStatusDto: UpdateProjectStatusDto,
-  ): Promise<{ message: string; retraining_triggered?: boolean }> {
+  ): Promise<{ message: string }> {
     return this.projectStatusService.updateStatus(projectId, updateStatusDto);
+  }
+
+  /**
+   * Submit evaluation feedback with aspect labels.
+   * Stores feedback rows used later for mode-based retraining labels.
+   */
+  async submitEvaluationFeedback(
+    projectId: string,
+    dto: SubmitEvaluationFeedbackDto,
+    submittedBy?: string,
+  ): Promise<{ message: string; project_id: string }> {
+    return this.feedbackService.submitEvaluationFeedback(
+      projectId,
+      dto,
+      submittedBy,
+    );
   }
 
   async updateRecommendation(
