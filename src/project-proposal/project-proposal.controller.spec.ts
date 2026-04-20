@@ -10,6 +10,7 @@ import {
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { NotFoundException } from "@nestjs/common";
+import { plainToInstance } from "class-transformer";
 
 describe("ProjectProposalController", () => {
   let controller: ProjectProposalController;
@@ -69,7 +70,7 @@ describe("ProjectProposalController", () => {
         status: ProjectStatus.INPROGRESS,
         proponent_id: "proponent-1",
         page: 2,
-        limit: 10,
+        limit: 5,
         search: "agri",
       } as GetProjectsQueryDto;
 
@@ -77,7 +78,7 @@ describe("ProjectProposalController", () => {
         data: [{ id: "project-1", project_title: "Agri Tech" }],
         meta: {
           page: 2,
-          limit: 10,
+          limit: 5,
           itemCount: 1,
           totalCount: 1,
           pageCount: 1,
@@ -91,7 +92,7 @@ describe("ProjectProposalController", () => {
       const result = await controller.findAll(query);
 
       expect(service.findAll).toHaveBeenCalledWith(
-        { page: 2, limit: 10 },
+        { page: 2, limit: 5 },
         {
           status: ProjectStatus.INPROGRESS,
           proponent_id: "proponent-1",
@@ -102,12 +103,12 @@ describe("ProjectProposalController", () => {
       expect(result).toEqual(expected);
     });
 
-    it("should call service.findAll with undefined fields when no query params are provided", async () => {
+    it("should call service.findAll with DTO default pagination when no query params are provided", async () => {
       const emptyResponse = {
         data: [],
         meta: {
-          page: undefined,
-          limit: undefined,
+          page: 1,
+          limit: 5,
           itemCount: 0,
           totalCount: 0,
           pageCount: 0,
@@ -118,12 +119,14 @@ describe("ProjectProposalController", () => {
 
       service.findAll.mockResolvedValue(emptyResponse);
 
-      await controller.findAll({} as GetProjectsQueryDto);
+      const query = plainToInstance(GetProjectsQueryDto, {});
 
-      // Verifies the controller correctly destructures and forwards undefined
-      // values rather than omitting keys or substituting defaults
+      await controller.findAll(query);
+
+      // Mirrors runtime behavior with ValidationPipe({ transform: true })
+      // where DTO defaults are applied for missing query params.
       expect(service.findAll).toHaveBeenCalledWith(
-        { page: undefined, limit: undefined },
+        { page: 1, limit: 5 },
         { status: undefined, proponent_id: undefined, search: undefined },
       );
     });
@@ -187,7 +190,7 @@ describe("ProjectProposalController", () => {
       service.findAll.mockRejectedValue(new Error("DB connection failed"));
 
       await expect(
-        controller.findAll({ page: 1, limit: 10 } as GetProjectsQueryDto),
+        controller.findAll({ page: 1, limit: 5 } as GetProjectsQueryDto),
       ).rejects.toThrow("DB connection failed");
     });
 

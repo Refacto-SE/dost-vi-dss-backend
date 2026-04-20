@@ -1,11 +1,14 @@
-import { ProjectStatus, FileType } from "@/generated/prisma/enums";
+import {
+  DocumentType,
+  FileType,
+  ProjectStatus,
+} from "@/generated/prisma/enums";
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   IsArray,
   IsDate,
   IsEnum,
-  IsIn,
   IsOptional,
   IsString,
   ValidateNested,
@@ -61,8 +64,8 @@ class ProjectFileResponseDto {
   @IsEnum(FileType)
   file_type!: FileType;
 
-  @IsIn(["PROJECT_PROPOSAL", "TNA"])
-  document_type!: "PROJECT_PROPOSAL" | "TNA";
+  @IsEnum(DocumentType)
+  document_type!: DocumentType;
 
   @Type(() => Date)
   @IsDate()
