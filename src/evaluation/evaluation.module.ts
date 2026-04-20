@@ -77,6 +77,6 @@ import { SystemConfigModule } from "@/system-config/system-config.module";
     // Main service
     EvaluationService,
   ],
-  exports: [EvaluationService],
+  exports: [EvaluationService, TrainingDataService],
 })
 export class EvaluationModule {}

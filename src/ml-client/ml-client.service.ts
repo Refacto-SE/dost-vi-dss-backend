@@ -5,6 +5,7 @@ import {
   MLHealthResponse,
   RetrainRequestDto,
   RetrainResponseDto,
+  MLAccuracyResponseDto,
 } from "@/ml-client/dto";
 import { MLHttpService } from "@/ml-client/services";
 
@@ -31,5 +32,12 @@ export class MLClientService {
    */
   async healthCheck(): Promise<MLHealthResponse> {
     return this.httpService.checkHealth();
+  }
+
+  /**
+   * Get model accuracy from ML Service
+   */
+  async getModelAccuracy(): Promise<MLAccuracyResponseDto> {
+    return this.httpService.getModelAccuracy();
   }
 }
