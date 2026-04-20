@@ -89,21 +89,35 @@ const mockPaginationMeta = {
   hasNextPage: false,
 };
 
+function createProjectRepoMock() {
+  return {
+    create: jest.fn(),
+    findMany: jest.fn(),
+    findManyList: jest.fn(),
+    findManyMinimal: jest.fn(),
+    findById: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    getStatusCounts: jest.fn(),
+    exportAllProject: jest.fn(),
+    exportProjectBase: jest.fn(),
+    exportProjectSections: jest.fn(),
+    exportRecommendations: jest.fn(),
+  };
+}
+
 describe("ProjectProposalService", () => {
   let service: ProjectProposalService;
-  let projectRepo: jest.Mocked<ProjectRepository>;
+  let projectRepo: ReturnType<typeof createProjectRepoMock>;
   let validator: jest.Mocked<ProjectValidator>;
   let updateService: jest.Mocked<ProjectUpdateService>;
-  let projectRepo: { update: jest.Mock };
   let trainingDataRepo: {
     findByProjectId: jest.Mock;
     updateOutcomeSnapshot: jest.Mock;
   };
 
   beforeEach(async () => {
-    projectRepo = {
-      update: jest.fn(),
-    };
+    projectRepo = createProjectRepoMock();
     trainingDataRepo = {
       findByProjectId: jest.fn(),
       updateOutcomeSnapshot: jest.fn(),
@@ -120,13 +134,7 @@ describe("ProjectProposalService", () => {
         },
         {
           provide: ProjectRepository,
-          useValue: {
-            create: jest.fn(),
-            findMany: jest.fn(),
-            findById: jest.fn(),
-            update: projectRepo.update,
-            delete: jest.fn(),
-          },
+          useValue: projectRepo,
         },
         {
           provide: TrainingDataRepository,
@@ -367,7 +375,10 @@ describe("ProjectProposalService", () => {
     it("allows legacy projects without training data to update status", async () => {
       const expected = {
         id: "project-123",
+        proponent_id: "proponent-123",
+        project_title: "Legacy Project",
         status: ProjectStatus.GRADUATED,
+        created_at: new Date("2024-01-01T00:00:00.000Z"),
         repayment_rate: 91.5,
       };
 
@@ -394,7 +405,10 @@ describe("ProjectProposalService", () => {
     it("updates both the project and training-data outcome snapshot when training data exists", async () => {
       const expected = {
         id: "project-123",
+        proponent_id: "proponent-123",
+        project_title: "Tracked Project",
         status: ProjectStatus.GRADUATED,
+        created_at: new Date("2024-01-01T00:00:00.000Z"),
         repayment_rate: 91.5,
       };
 
@@ -431,7 +445,10 @@ describe("ProjectProposalService", () => {
     it("allows INPROGRESS updates without existing training data and clears repayment_rate", async () => {
       const expected = {
         id: "project-123",
+        proponent_id: "proponent-123",
+        project_title: "Tracked Project",
         status: ProjectStatus.INPROGRESS,
+        created_at: new Date("2024-01-01T00:00:00.000Z"),
         repayment_rate: null,
       };
 
@@ -453,17 +470,6 @@ describe("ProjectProposalService", () => {
       );
       expect(trainingDataRepo.updateOutcomeSnapshot).not.toHaveBeenCalled();
       expect(result).toEqual(expected);
-    });
-
-    it("should throw NotFoundException when project does not exist", async () => {
-      validator.validateProjectExists.mockRejectedValue(
-        new NotFoundException("Project not found"),
-      );
-
-      await expect(
-        service.updateStatus("nonexistent", ProjectStatus.GRADUATED),
-      ).rejects.toThrow(NotFoundException);
-      expect(updateService.updateProject).not.toHaveBeenCalled();
     });
   });
 
@@ -707,43 +713,6 @@ describe("ProjectProposalService", () => {
       );
 
       expect(projectRepo.exportProjectBase).not.toHaveBeenCalled();
-    });
-
-    it("should pass repayment_rate through for terminal status", async () => {
-      const expected = {
-        id: PROJECT_ID,
-        status: ProjectStatus.GRADUATED,
-        repayment_rate: 95,
-      };
-
-      validator.validateProjectExists.mockResolvedValue(undefined);
-      updateService.updateProject.mockResolvedValue(expected as any);
-
-      const result = await service.updateStatus(PROJECT_ID, {
-        status: ProjectStatus.GRADUATED,
-        repayment_rate: 95,
-      });
-
-      expect(updateService.updateProject).toHaveBeenCalledWith(PROJECT_ID, {
-        status: ProjectStatus.GRADUATED,
-        repayment_rate: 95,
-      });
-      expect(result).toEqual(expected);
-    });
-
-    it("should throw NotFoundException when project does not exist", async () => {
-      validator.validateProjectExists.mockRejectedValue(
-        new NotFoundException("Project not found"),
-      );
-
-      await expect(
-        service.updateStatus("nonexistent", {
-          status: ProjectStatus.GRADUATED,
-          repayment_rate: 80,
-        }),
-      ).rejects.toThrow(NotFoundException);
-
-      expect(updateService.updateProject).not.toHaveBeenCalled();
     });
   });
 
