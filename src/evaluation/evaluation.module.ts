@@ -35,6 +35,7 @@ import {
   TrainingDataService,
   RecommendationService,
   StatusLabelClassifierService,
+  RetrainingService,
 } from "@/evaluation/services";
 import { SystemConfigModule } from "@/system-config/system-config.module";
 
@@ -71,6 +72,7 @@ import { SystemConfigModule } from "@/system-config/system-config.module";
     TrainingDataService,
     RecommendationService,
     StatusLabelClassifierService,
+    RetrainingService,
 
     // Main service
     EvaluationService,

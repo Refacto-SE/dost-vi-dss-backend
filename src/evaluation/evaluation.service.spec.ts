@@ -21,6 +21,10 @@ describe("EvaluationService", () => {
     updateRecommendation: jest.fn(),
     replaceActionItems: jest.fn(),
   };
+  const mockEvaluatedProjectQueryService = {
+    getAllEvaluatedProjects: jest.fn(),
+    getEvaluatedProject: jest.fn(),
+  };
 
   beforeEach(async () => {
     const mockPrismaService = {
@@ -76,7 +80,7 @@ describe("EvaluationService", () => {
         },
         {
           provide: TrainingDataService,
-          useValue: { recordProjectOutcome: jest.fn() },
+          useValue: { syncProjectOutcomeSnapshot: jest.fn() },
         },
         {
           provide: ModelVersionRepository,
@@ -84,16 +88,14 @@ describe("EvaluationService", () => {
         },
         {
           provide: EvaluatedProjectQueryService,
-          useValue: {
-            getAllEvaluatedProjects: jest.fn(),
-            getEvaluatedProject: jest.fn(),
-          },
+          useValue: mockEvaluatedProjectQueryService,
         },
         {
           provide: FeedbackService,
           useValue: {
             recordPredictionFeedback: jest.fn(),
             recordRecommendationFeedback: jest.fn(),
+            submitEvaluationFeedback: jest.fn(),
           },
         },
         {
@@ -112,6 +114,32 @@ describe("EvaluationService", () => {
 
   it("should be defined", () => {
     expect(service).toBeDefined();
+  });
+
+  describe("getEvaluatedProject", () => {
+    it("should delegate project id and user id to query service", async () => {
+      const projectId = "project-123";
+      const userId = "user-123";
+      const expected = {
+        project_id: projectId,
+        training_data: null,
+        feedback_state: {
+          submitted: false,
+          submitted_at: null,
+        },
+      };
+
+      mockEvaluatedProjectQueryService.getEvaluatedProject.mockResolvedValueOnce(
+        expected,
+      );
+
+      const result = await service.getEvaluatedProject(projectId, userId);
+
+      expect(
+        mockEvaluatedProjectQueryService.getEvaluatedProject,
+      ).toHaveBeenCalledWith(projectId, userId);
+      expect(result).toEqual(expected);
+    });
   });
 
   describe("updateRecommendation", () => {

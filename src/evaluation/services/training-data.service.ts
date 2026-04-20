@@ -1,68 +1,103 @@
-import { Injectable, Logger } from "@nestjs/common";
-import { PrismaService } from "@/prisma/prisma.service";
+import {
+  Injectable,
+  Logger,
+  NotFoundException,
+  InternalServerErrorException,
+} from "@nestjs/common";
 import { TrainingDataRepository } from "@/evaluation/repositories";
+import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
+import { EvaluationRecordDto } from "@/ml-client/dto";
+import {
+  Prisma,
+  Training_Data,
+  ProjectStatus,
+} from "@/generated/prisma/client";
 
-/**
- * Handles training data operations for model improvement.
- * Manages feedback accumulation and retraining triggers.
- */
 @Injectable()
 export class TrainingDataService {
   private readonly logger = new Logger(TrainingDataService.name);
-  private readonly RETRAINING_THRESHOLD = 50; // Configurable
 
   constructor(
-    private trainingDataRepo: TrainingDataRepository,
-    private prisma: PrismaService,
+    private readonly trainingDataRepo: TrainingDataRepository,
+    private readonly projectRepo: ProjectRepository,
   ) {}
 
-  /**
-   * Records training data when a project completes its lifecycle.
-   * Returns true if retraining threshold is reached.
-   */
-  async recordProjectOutcome(
-    projectId: string,
-    repaymentSuccess: number, // 1 for GRADUATED, 0 otherwise
-  ): Promise<{ retrainingTriggered: boolean; trainingCount: number }> {
-    // Use transaction to create all training data atomically
-    await this.prisma.$transaction(async (tx) => {
-      const projectSections = await tx.project_Section.findMany({
-        where: { project_id: projectId },
-      });
-
-      // Create training data for each section
-      for (const section of projectSections) {
-        await tx.training_Data.create({
-          data: {
-            project_section_id: section.id,
-            processed_text: `Training data for completed project ${projectId}`,
-            repayment_success: repaymentSuccess,
-          },
-        });
-      }
-    });
-
-    // Check if retraining threshold is met
-    const totalTrainingData = await this.trainingDataRepo.count();
-    const retrainingTriggered = totalTrainingData >= this.RETRAINING_THRESHOLD;
-
-    if (retrainingTriggered) {
-      this.logger.log(
-        `Retraining threshold (${this.RETRAINING_THRESHOLD}) reached. Total training data: ${totalTrainingData}`,
-      );
-      // TODO: Trigger actual ML service retraining endpoint
-    }
-
-    return {
-      retrainingTriggered,
-      trainingCount: totalTrainingData,
-    };
+  async createFromEvaluation(
+    data: {
+      projectId: string;
+      record: EvaluationRecordDto;
+      projectStatusSnapshot: ProjectStatus;
+    },
+    tx?: Prisma.TransactionClient,
+  ): Promise<Training_Data> {
+    return this.trainingDataRepo.create(
+      {
+        project_id: data.projectId,
+        ...data.record,
+        project_status_snapshot: data.projectStatusSnapshot,
+        repayment_rate_snapshot: null,
+      },
+      tx,
+    );
   }
 
-  /**
-   * Gets current training data count.
-   */
+  async getByProjectId(projectId: string): Promise<Training_Data | null> {
+    return this.trainingDataRepo.findByProjectId(projectId);
+  }
+
+  async syncProjectOutcomeSnapshot(projectId: string): Promise<Training_Data> {
+    const project = await this.projectRepo.findById(projectId);
+
+    if (!project) {
+      throw new NotFoundException(`Project ${projectId} not found`);
+    }
+
+    const existing = await this.trainingDataRepo.findByProjectId(projectId);
+    if (!existing) {
+      this.logger.error(
+        `Cannot sync training outcome because training data is missing for project ${projectId}`,
+      );
+      throw new InternalServerErrorException(
+        `Training data for project ${projectId} is missing`,
+      );
+    }
+
+    return this.trainingDataRepo.updateOutcomeSnapshot(projectId, {
+      project_status_snapshot: project.status,
+      repayment_rate_snapshot: project.repayment_rate ?? null,
+    });
+  }
+
   async getTrainingDataCount(): Promise<number> {
     return this.trainingDataRepo.count();
+  }
+
+  async getEligibleTrainingDataCount(): Promise<number> {
+    return this.trainingDataRepo.countEligibleUnincluded();
+  }
+
+  async getEligibleTrainingData(limit: number): Promise<Training_Data[]> {
+    return this.trainingDataRepo.findEligibleForRetraining(limit);
+  }
+
+  async claimEligibleTrainingData(
+    limit: number,
+    claimToken: string,
+  ): Promise<Training_Data[]> {
+    return this.trainingDataRepo.claimEligibleForRetraining(limit, claimToken);
+  }
+
+  async markRecordsIncluded(projectIds: string[]): Promise<void> {
+    await this.trainingDataRepo.markAsIncluded(projectIds);
+  }
+
+  async markRetrainAttemptFailed(
+    projectIds: string[],
+    errorMessage: string,
+  ): Promise<void> {
+    await this.trainingDataRepo.markRetrainAttemptFailed(
+      projectIds,
+      errorMessage,
+    );
   }
 }

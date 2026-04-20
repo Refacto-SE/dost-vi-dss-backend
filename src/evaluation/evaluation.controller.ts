@@ -1,4 +1,5 @@
-import { Controller, Post, Get, Body, Param, Patch } from "@nestjs/common";
+import { Controller, Post, Get, Body, Param, Patch, Req } from "@nestjs/common";
+import { Request } from "express";
 import { EvaluationService } from "@/evaluation/evaluation.service";
 import { PrismaService } from "@/prisma/prisma.service";
 import { Roles } from "@/auth/decorator/roles.decorator";
@@ -9,6 +10,7 @@ import { ResponseMessage } from "@/common/decorators/response-message.decorator"
 import { CreateEvaluationDto } from "@/evaluation/dto/create-evaluation.dto";
 import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
 import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
+import { SubmitEvaluationFeedbackDto } from "@/evaluation/dto/submit-evaluation-feedback.dto";
 
 @ApiTags("evaluation")
 @ApiBearerAuth("JWT-auth")
@@ -37,8 +39,33 @@ export class EvaluationController {
   @Get("evaluation/:projectId")
   @EvaluationDocs.getLatest()
   @ResponseMessage("Evaluation results retrieved successfully")
-  async getEvaluation(@Param("projectId") projectId: string) {
-    return this.evaluationService.getEvaluatedProject(projectId);
+  async getEvaluation(
+    @Param("projectId") projectId: string,
+    @Req() req: Request,
+  ) {
+    const user = req.user as { id?: string } | undefined;
+    return this.evaluationService.getEvaluatedProject(projectId, user?.id);
+  }
+
+  /**
+   * POST /evaluation/:projectId/feedback
+   * Submit evaluation feedback with aspect labels.
+   * Stores feedback rows used for mode-based retraining labels.
+   */
+  @Post("evaluation/:projectId/feedback")
+  @EvaluationDocs.submitEvaluationFeedback()
+  @ResponseMessage("Evaluation feedback submitted successfully")
+  async submitEvaluationFeedback(
+    @Param("projectId") projectId: string,
+    @Body() dto: SubmitEvaluationFeedbackDto,
+    @Req() req: Request,
+  ) {
+    const user = req.user as { id?: string } | undefined;
+    return this.evaluationService.submitEvaluationFeedback(
+      projectId,
+      dto,
+      user?.id,
+    );
   }
 
   /**

@@ -230,6 +230,7 @@ export class ProjectRepository {
       where: { id },
       include: {
         proponent: true,
+        training_data: true,
         project_sections: {
           include: {
             section: true,
@@ -245,8 +246,10 @@ export class ProjectRepository {
   async update(
     id: string,
     data: UpdateProjectProposalDto,
+    tx?: Prisma.TransactionClient,
   ): Promise<ProjectProposalResponseDto> {
-    return this.prisma.project.update({
+    const client = tx || this.prisma;
+    return client.project.update({
       where: { id },
       data,
       include: {

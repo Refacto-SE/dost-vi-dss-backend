@@ -3,4 +3,6 @@ export {
   MLResponseDto,
   MLHealthResponse,
   MLErrorResponse,
+  EvaluationRecordDto,
 } from "./ml-response.dto";
+export type { RetrainRequestDto, RetrainResponseDto } from "./ml-response.dto";

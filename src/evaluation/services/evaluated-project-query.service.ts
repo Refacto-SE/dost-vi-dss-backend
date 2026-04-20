@@ -9,6 +9,7 @@ import {
   MetaEvaluationRepository,
 } from "@/evaluation/repositories";
 import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
+import { FeedbackService } from "@/evaluation/services/feedback.service";
 import { SuccessLabel } from "@/generated/prisma/enums";
 
 /**
@@ -65,13 +66,17 @@ export class EvaluatedProjectQueryService {
     private projectRepo: ProjectRepository,
     private projectSectionRepo: ProjectSectionRepository,
     private metaEvaluationRepo: MetaEvaluationRepository,
+    private feedbackService: FeedbackService,
   ) {}
 
   /**
    * Get detailed evaluation results for a single project.
    * Retrieves project, meta evaluation, and all section evaluations with details.
    */
-  async getEvaluatedProject(projectId: string): Promise<EvaluationResponseDto> {
+  async getEvaluatedProject(
+    projectId: string,
+    currentUserId?: string,
+  ): Promise<EvaluationResponseDto> {
     // Fetch project with proponent using repository
     const project = await this.projectRepo.findById(projectId).catch(() => {
       throw new NotFoundException(`Project ${projectId} not found`);
@@ -103,6 +108,12 @@ export class EvaluatedProjectQueryService {
 
     // Build section results
     const sectionResults = this.buildSectionResults(projectSections);
+    const modeLabels =
+      await this.feedbackService.getModeLabelsForProject(projectId);
+    const feedbackState = await this.feedbackService.getUserFeedbackStatus(
+      projectId,
+      currentUserId,
+    );
 
     // Get evaluator info from any section (all sections have the same evaluator for a project)
     const evaluation = projectSections[0]?.evaluations[0];
@@ -144,6 +155,45 @@ export class EvaluatedProjectQueryService {
         generated_at: metaEvaluation.ai_summary?.generated_at || new Date(),
       },
       section_results: sectionResults,
+      feedback_state: feedbackState,
+      training_data: project.training_data
+        ? {
+            features: {
+              profit_status: project.training_data.profit_status,
+              organization_type: project.training_data.organization_type,
+              enterprise_type: project.training_data.enterprise_type,
+              years_operated: project.training_data.years_operated,
+              total_workers: project.training_data.total_workers,
+              ifund: project.training_data.ifund,
+              total_project_cost: project.training_data.total_project_cost,
+              proponent_equity: project.training_data.proponent_equity,
+              marketing_aspect: project.training_data.marketing_aspect,
+              technological_aspect: project.training_data.technological_aspect,
+              financial_aspect: project.training_data.financial_aspect,
+              management_aspect: project.training_data.management_aspect,
+              socio_economic_aspect:
+                project.training_data.socio_economic_aspect,
+              environmental_aspect: project.training_data.environmental_aspect,
+            },
+            labels: {
+              marketing_label: modeLabels?.marketing_label ?? null,
+              technological_label: modeLabels?.technological_label ?? null,
+              financial_label: modeLabels?.financial_label ?? null,
+              management_label: modeLabels?.management_label ?? null,
+              socio_economic_label: modeLabels?.socio_economic_label ?? null,
+              environmental_label: modeLabels?.environmental_label ?? null,
+            },
+            outcome: {
+              project_status_snapshot:
+                project.training_data.project_status_snapshot,
+              repayment_rate_snapshot:
+                project.training_data.repayment_rate_snapshot,
+            },
+            included_in_training: project.training_data.included_in_training,
+            included_in_training_at:
+              project.training_data.included_in_training_at,
+          }
+        : null,
     };
 
     return dto;

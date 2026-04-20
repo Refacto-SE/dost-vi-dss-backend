@@ -5,6 +5,7 @@ import { EvaluationResponseDto } from "@/evaluation/dto/evaluation-response.dto"
 import { UpdateRecommendationDto } from "@/evaluation/dto/update-recommendation.dto";
 import { RecommendationRecordDto } from "@/evaluation/dto/recommendation-record.dto";
 import { UpdateRecommendationActionItemsDto } from "@/evaluation/dto/update-recommendation-action-items.dto";
+import { SubmitEvaluationFeedbackDto } from "@/evaluation/dto/submit-evaluation-feedback.dto";
 
 /**
  * Swagger documentation for Evaluation endpoints
@@ -131,7 +132,7 @@ export class EvaluationDocs {
       ApiOperation({
         summary: "Get evaluation results",
         description:
-          "Retrieve complete evaluation results for a project including meta-evaluation (overall scores, status label, analysis summary, AI summary), proponent details, project information, and all section-level evaluations with explanations, recommendations, and action items.",
+          "Retrieve complete evaluation results for a project including meta-evaluation (overall scores, status label, analysis summary, AI summary), proponent details, project information, all section-level evaluations with explanations, recommendations, and action items, plus the current authenticated user's feedback submission state for that project.",
       }),
       ApiParam({
         name: "projectId",
@@ -151,6 +152,104 @@ export class EvaluationDocs {
         "/api/v1/evaluation/:projectId",
       ),
       CommonDocs.unauthorizedResponse("/api/v1/evaluation/:projectId"),
+    );
+  }
+
+  /**
+   * Documentation for POST /evaluation/:projectId/feedback
+   * Submit evaluation feedback with aspect labels.
+   */
+  static submitEvaluationFeedback() {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Submit evaluation feedback",
+        description:
+          "Submit evaluator feedback with aspect labels for a project evaluation. Feedback rows become the source of truth; mode (majority) labels are derived from these rows when retraining runs.",
+      }),
+      ApiParam({
+        name: "projectId",
+        type: String,
+        description: "UUID of the project",
+        example: "550e8400-e29b-41d4-a716-446655440000",
+      }),
+      ApiBody({
+        type: SubmitEvaluationFeedbackDto,
+        examples: {
+          complete: {
+            summary: "Project feedback with all labels",
+            value: {
+              marketing_label: "High",
+              technological_label: "Medium",
+              financial_label: "High",
+              management_label: "High",
+              socio_economic_label: "High",
+              environmental_label: "Medium",
+            },
+          },
+        },
+      }),
+      ApiResponse({
+        status: 201,
+        description: "Evaluation feedback submitted successfully",
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 201 },
+            message: {
+              type: "string",
+              example: "Evaluation feedback submitted successfully",
+            },
+            timestamp: {
+              type: "string",
+              format: "date-time",
+              example: "2026-04-18T10:00:00.000Z",
+            },
+            path: {
+              type: "string",
+              example: "/api/v1/evaluation/:projectId/feedback",
+            },
+            correlationId: {
+              type: "string",
+              format: "uuid",
+              example: "550e8400-e29b-41d4-a716-446655440000",
+            },
+            data: {
+              type: "object",
+              properties: {
+                message: {
+                  type: "string",
+                  example: "Evaluation feedback submitted successfully",
+                },
+                project_id: {
+                  type: "string",
+                  format: "uuid",
+                },
+                feedback_state: {
+                  type: "object",
+                  properties: {
+                    submitted: { type: "boolean", example: true },
+                    submitted_at: {
+                      type: "string",
+                      format: "date-time",
+                      nullable: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }),
+      CommonDocs.badRequestResponse(
+        "Validation failed or evaluation not found",
+        "/api/v1/evaluation/:projectId/feedback",
+      ),
+      CommonDocs.notFoundResponse(
+        "Project or evaluation",
+        "/api/v1/evaluation/:projectId/feedback",
+      ),
+      CommonDocs.unauthorizedResponse("/api/v1/evaluation/:projectId/feedback"),
     );
   }
 

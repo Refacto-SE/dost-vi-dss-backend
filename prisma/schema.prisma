@@ -79,6 +79,7 @@ model Project {
   proponent        Proponent         @relation(fields: [proponent_id], references: [id])
   project_sections Project_Section[]
   meta_evaluation  MetaEvaluation?
+  training_data    Training_Data?
 
   @@map("project")
 }
@@ -104,7 +105,6 @@ model Project_Section {
   project       Project         @relation(fields: [project_id], references: [id], onDelete: Cascade)
   section       Section         @relation(fields: [section_id], references: [id])
   evaluations   Evaluation[]
-  training_data Training_Data[]
 
   @@unique([project_id, section_id])
   @@map("project_section")
@@ -219,10 +219,12 @@ model EvaluationFeedback {
   evaluation_id String @db.Uuid
   submitted_by  String? @db.Uuid
 
-  feedback_text          String  @db.Text
-  is_accurate            Boolean
-  suggested_success_rate Float?
-  notes                  String? @db.Text
+  marketing_label        SuccessLabel?
+  technological_label    SuccessLabel?
+  financial_label        SuccessLabel?
+  management_label       SuccessLabel?
+  socio_economic_label   SuccessLabel?
+  environmental_label    SuccessLabel?
 
   created_at DateTime @default(now())
 
@@ -233,13 +235,32 @@ model EvaluationFeedback {
 }
 
 model Training_Data {
-  id                 String   @id @default(uuid()) @db.Uuid
-  project_section_id String   @db.Uuid
-  processed_text     String   @db.Text
-  repayment_success  Int
-  added_at           DateTime @default(now())
+  id                       String         @id @default(uuid()) @db.Uuid
+  project_id               String         @unique @db.Uuid
+  profit_status            String
+  organization_type        String
+  enterprise_type          String
+  years_operated           Int
+  total_workers            Int
+  ifund                    Float
+  total_project_cost       Float
+  proponent_equity         Float
+  marketing_aspect         String         @db.Text
+  technological_aspect     String         @db.Text
+  financial_aspect         String         @db.Text
+  management_aspect        String         @db.Text
+  socio_economic_aspect    String         @db.Text
+  environmental_aspect     String         @db.Text
+  project_status_snapshot  ProjectStatus?
+  repayment_rate_snapshot  Float?
+  included_in_training     Boolean        @default(false)
+  included_in_training_at  DateTime?
+  last_retrain_attempt_at  DateTime?
+  last_retrain_error       String?        @db.Text
+  created_at               DateTime       @default(now())
+  updated_at               DateTime       @default(now()) @updatedAt
 
-  project_section Project_Section @relation(fields: [project_section_id], references: [id])
+  project Project @relation(fields: [project_id], references: [id], onDelete: Cascade)
 
   @@map("training_data")
 }

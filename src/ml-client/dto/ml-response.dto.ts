@@ -156,6 +156,50 @@ export class AnalysisSummaryDto {
   market_assessment!: string;
 }
 
+export class EvaluationRecordDto {
+  @IsString()
+  profit_status!: string;
+
+  @IsString()
+  organization_type!: string;
+
+  @IsString()
+  enterprise_type!: string;
+
+  @IsNumber()
+  years_operated!: number;
+
+  @IsNumber()
+  total_workers!: number;
+
+  @IsNumber()
+  ifund!: number;
+
+  @IsNumber()
+  total_project_cost!: number;
+
+  @IsNumber()
+  proponent_equity!: number;
+
+  @IsString()
+  marketing_aspect!: string;
+
+  @IsString()
+  technological_aspect!: string;
+
+  @IsString()
+  financial_aspect!: string;
+
+  @IsString()
+  management_aspect!: string;
+
+  @IsString()
+  socio_economic_aspect!: string;
+
+  @IsString()
+  environmental_aspect!: string;
+}
+
 export class MLResponseDto {
   @ValidateNested()
   @Type(() => ProponentDto)
@@ -177,6 +221,35 @@ export class MLResponseDto {
   @ValidateNested()
   @Type(() => AnalysisSummaryDto)
   analysis_summary!: AnalysisSummaryDto;
+
+  @ValidateNested()
+  @Type(() => EvaluationRecordDto)
+  record!: EvaluationRecordDto;
+}
+
+export interface RetrainPayloadLabels {
+  marketing_aspect: string | null;
+  technological_aspect: string | null;
+  financial_aspect: string | null;
+  management_aspect: string | null;
+  socio_economic_aspect: string | null;
+  environmental_aspect: string | null;
+  repayment_rate: number | null;
+}
+
+export interface RetrainPayloadRecord {
+  features: EvaluationRecordDto;
+  labels: RetrainPayloadLabels;
+}
+
+export interface RetrainRequestDto {
+  records: RetrainPayloadRecord[];
+}
+
+export interface RetrainResponseDto {
+  message?: string;
+  retrain_executed?: boolean;
+  [key: string]: unknown;
 }
 
 export class MLHealthResponse {

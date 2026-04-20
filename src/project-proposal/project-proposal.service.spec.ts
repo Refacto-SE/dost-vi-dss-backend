@@ -1,5 +1,9 @@
 import { Test, TestingModule } from "@nestjs/testing";
-import { BadRequestException, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  InternalServerErrorException,
+  NotFoundException,
+} from "@nestjs/common";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
@@ -7,6 +11,7 @@ import {
   ProjectRepository,
   ProjectSectionRepository,
 } from "@/project-proposal/repositories";
+import { TrainingDataRepository } from "@/evaluation/repositories";
 import { ProjectValidator } from "@/project-proposal/validators";
 import {
   ProjectCreationService,
@@ -18,49 +23,28 @@ describe("ProjectProposalService", () => {
   let service: ProjectProposalService;
   let validator: ProjectValidator;
   let updateService: ProjectUpdateService;
+  let projectRepo: { update: jest.Mock };
+  let trainingDataRepo: {
+    findByProjectId: jest.Mock;
+    updateOutcomeSnapshot: jest.Mock;
+  };
 
   beforeEach(async () => {
+    projectRepo = {
+      update: jest.fn(),
+    };
+    trainingDataRepo = {
+      findByProjectId: jest.fn(),
+      updateOutcomeSnapshot: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProjectProposalService,
         {
           provide: PrismaService,
           useValue: {
-            project: {
-              create: jest.fn(),
-              findMany: jest.fn(),
-              findUnique: jest.fn(),
-              update: jest.fn(),
-              delete: jest.fn(),
-            },
-            proponent: {
-              create: jest.fn(),
-              findUnique: jest.fn(),
-            },
-            project_Section: {
-              createMany: jest.fn(),
-            },
-            section: {
-              findMany: jest.fn(),
-            },
-            project_File: {
-              create: jest.fn(),
-            },
-            $transaction: jest.fn((callback) =>
-              callback({
-                proponent: {
-                  create: jest
-                    .fn()
-                    .mockResolvedValue({ id: "test-proponent-id" }),
-                },
-                project: {
-                  create: jest.fn().mockResolvedValue({
-                    id: "test-project-id",
-                    proponent: {},
-                  }),
-                },
-              }),
-            ),
+            $transaction: jest.fn((callback) => callback({})),
           },
         },
         {
@@ -69,9 +53,13 @@ describe("ProjectProposalService", () => {
             create: jest.fn(),
             findMany: jest.fn(),
             findById: jest.fn(),
-            update: jest.fn(),
+            update: projectRepo.update,
             delete: jest.fn(),
           },
+        },
+        {
+          provide: TrainingDataRepository,
+          useValue: trainingDataRepo,
         },
         {
           provide: ProjectSectionRepository,
@@ -83,7 +71,7 @@ describe("ProjectProposalService", () => {
         },
         {
           provide: ProjectCreationService,
-          useValue: { createPlaceholderProject: jest.fn() },
+          useValue: { createProject: jest.fn() },
         },
         {
           provide: ProponentManagementService,
@@ -109,7 +97,7 @@ describe("ProjectProposalService", () => {
   });
 
   describe("updateSummary", () => {
-    it("should validate existence then update summary", async () => {
+    it("validates existence then updates summary", async () => {
       const projectId = "project-123";
       const dto = {
         project_title: "Updated Project",
@@ -134,7 +122,7 @@ describe("ProjectProposalService", () => {
       expect(result).toEqual(expected);
     });
 
-    it("should throw when project does not exist", async () => {
+    it("throws when project does not exist", async () => {
       const projectId = "missing-project";
       const dto = { project_title: "Updated Project" };
 
@@ -150,37 +138,102 @@ describe("ProjectProposalService", () => {
   });
 
   describe("updateStatus", () => {
-    it("should require repayment_rate for terminal status", async () => {
+    it("requires repayment_rate for terminal status", async () => {
       await expect(
         service.updateStatus("project-123", {
           status: ProjectStatus.GRADUATED,
         }),
       ).rejects.toThrow(BadRequestException);
-
-      expect(updateService.updateProject).not.toHaveBeenCalled();
     });
 
-    it("should set repayment_rate to null for INPROGRESS", async () => {
+    it("allows legacy projects without training data to update status", async () => {
+      const expected = {
+        id: "project-123",
+        status: ProjectStatus.GRADUATED,
+        repayment_rate: 91.5,
+      };
+
+      trainingDataRepo.findByProjectId.mockResolvedValue(null);
+      projectRepo.update.mockResolvedValue(expected);
+
+      const result = await service.updateStatus("project-123", {
+        status: ProjectStatus.GRADUATED,
+        repayment_rate: 91.5,
+      });
+
+      expect(projectRepo.update).toHaveBeenCalledWith(
+        "project-123",
+        {
+          status: ProjectStatus.GRADUATED,
+          repayment_rate: 91.5,
+        },
+        {},
+      );
+      expect(trainingDataRepo.updateOutcomeSnapshot).not.toHaveBeenCalled();
+      expect(result).toEqual(expected);
+    });
+
+    it("updates both the project and training-data outcome snapshot when training data exists", async () => {
+      const expected = {
+        id: "project-123",
+        status: ProjectStatus.GRADUATED,
+        repayment_rate: 91.5,
+      };
+
+      trainingDataRepo.findByProjectId.mockResolvedValue({
+        project_id: "project-123",
+      });
+      projectRepo.update.mockResolvedValue(expected);
+      trainingDataRepo.updateOutcomeSnapshot.mockResolvedValue({});
+
+      const result = await service.updateStatus("project-123", {
+        status: ProjectStatus.GRADUATED,
+        repayment_rate: 91.5,
+      });
+
+      expect(projectRepo.update).toHaveBeenCalledWith(
+        "project-123",
+        {
+          status: ProjectStatus.GRADUATED,
+          repayment_rate: 91.5,
+        },
+        {},
+      );
+      expect(trainingDataRepo.updateOutcomeSnapshot).toHaveBeenCalledWith(
+        "project-123",
+        {
+          project_status_snapshot: ProjectStatus.GRADUATED,
+          repayment_rate_snapshot: 91.5,
+        },
+        {},
+      );
+      expect(result).toEqual(expected);
+    });
+
+    it("allows INPROGRESS updates without existing training data and clears repayment_rate", async () => {
       const expected = {
         id: "project-123",
         status: ProjectStatus.INPROGRESS,
         repayment_rate: null,
       };
 
-      jest.spyOn(validator, "validateProjectExists").mockResolvedValue();
-      jest
-        .spyOn(updateService, "updateProject")
-        .mockResolvedValue(expected as any);
+      trainingDataRepo.findByProjectId.mockResolvedValue(null);
+      projectRepo.update.mockResolvedValue(expected);
 
       const result = await service.updateStatus("project-123", {
         status: ProjectStatus.INPROGRESS,
         repayment_rate: 77,
       });
 
-      expect(updateService.updateProject).toHaveBeenCalledWith("project-123", {
-        status: ProjectStatus.INPROGRESS,
-        repayment_rate: null,
-      });
+      expect(projectRepo.update).toHaveBeenCalledWith(
+        "project-123",
+        {
+          status: ProjectStatus.INPROGRESS,
+          repayment_rate: null,
+        },
+        {},
+      );
+      expect(trainingDataRepo.updateOutcomeSnapshot).not.toHaveBeenCalled();
       expect(result).toEqual(expected);
     });
   });
