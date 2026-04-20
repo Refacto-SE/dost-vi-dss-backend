@@ -24,10 +24,6 @@ describe("AnalyticsService", () => {
       providers: [
         AnalyticsService,
         {
-          provide: PrismaService,
-          useValue: mockPrismaService,
-        },
-        {
           provide: DashboardService,
           useValue: dashboardService,
         },
@@ -51,11 +47,11 @@ describe("AnalyticsService", () => {
         success_score: 82.5,
         confidence_score: 90,
         status_label: "APPROVED",
-        evaluated_at: new Date("2026-03-04T14:30:00.000Z"),
+        evaluated_at: "2026-03-04T14:30:00.000Z",
         section_factors: [
           {
             factor_name: "Technical Viability",
-            success_label: "High",
+            success_label: "HIGH",
           },
         ],
       },
