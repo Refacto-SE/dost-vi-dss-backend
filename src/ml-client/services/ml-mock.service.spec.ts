@@ -114,9 +114,9 @@ describe("MLMockService", () => {
     it("should have valid section names", () => {
       const mockRequest = createMockMLRequest();
       const validSectionNames = [
-        "Technical Readiness",
-        "Financial Capacity",
-        "Organizational Readiness",
+        "Technical Viability",
+        "Financial Viability",
+        "Market Potential",
         "Management Capability",
         "Socio-Economic Impact",
         "Environmental and Health Impact & Gender Sensitivity",
