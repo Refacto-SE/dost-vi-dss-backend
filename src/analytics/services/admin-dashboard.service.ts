@@ -5,6 +5,7 @@ import {
   AdminDashboardDto,
   MlServiceHealthDto,
 } from "@/analytics/dto/admin-dashboard.dto";
+import { TrainingDataService } from "@/evaluation/services/training-data.service";
 
 /**
  * Service for assembling admin dashboard statistics.
@@ -17,6 +18,7 @@ export class AdminDashboardService {
   constructor(
     private readonly mlClientService: MLClientService,
     private readonly analyticsRepository: AnalyticsRepository,
+    private readonly trainingDataService: TrainingDataService,
   ) {}
 
   async getAdminDashboard(): Promise<AdminDashboardDto> {
@@ -24,7 +26,7 @@ export class AdminDashboardService {
       await Promise.allSettled([
         this.mlClientService.getModelAccuracy(),
         this.mlClientService.healthCheck(),
-        this.analyticsRepository.getEligibleRetrainCount(),
+        this.trainingDataService.getEligibleTrainingDataCount(),
         this.analyticsRepository.getLastRetrainedAt(),
       ]);
 

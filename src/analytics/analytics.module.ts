@@ -5,9 +5,10 @@ import { PrismaModule } from "@/prisma/prisma.module";
 import { AnalyticsRepository } from "@/analytics/repositories";
 import { DashboardService, AdminDashboardService } from "@/analytics/services";
 import { MLClientModule } from "@/ml-client/ml-client.module";
+import { EvaluationModule } from "@/evaluation/evaluation.module";
 
 @Module({
-  imports: [PrismaModule, MLClientModule],
+  imports: [PrismaModule, MLClientModule, EvaluationModule],
   controllers: [AnalyticsController],
   providers: [
     AnalyticsService,
