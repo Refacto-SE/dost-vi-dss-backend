@@ -77,7 +77,6 @@ describe("TrainingDataService", () => {
         environmental_aspect: "Environmental",
       },
       projectStatusSnapshot: ProjectStatus.INPROGRESS,
-      repaymentRateSnapshot: null,
     });
 
     expect(trainingDataRepo.create).toHaveBeenCalledWith(
