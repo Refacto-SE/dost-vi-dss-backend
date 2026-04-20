@@ -1,12 +1,16 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { AnalyticsService } from "@/analytics/analytics.service";
 import { PrismaService } from "@/prisma/prisma.service";
-import { DashboardService } from "@/analytics/services";
+import { DashboardService, AdminDashboardService } from "@/analytics/services";
 
 describe("AnalyticsService", () => {
   let service: AnalyticsService;
   let dashboardService: {
     getDashboard: jest.Mock;
+  };
+
+  let adminDashboardService: {
+    getAdminDashboard: jest.Mock;
   };
 
   beforeEach(async () => {
@@ -20,12 +24,20 @@ describe("AnalyticsService", () => {
       getDashboard: jest.fn(),
     };
 
+    adminDashboardService = {
+      getAdminDashboard: jest.fn(),
+    };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AnalyticsService,
         {
           provide: DashboardService,
           useValue: dashboardService,
+        },
+        {
+          provide: AdminDashboardService,
+          useValue: adminDashboardService,
         },
       ],
     }).compile();

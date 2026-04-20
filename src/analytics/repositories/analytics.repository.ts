@@ -59,4 +59,44 @@ export class AnalyticsRepository {
       },
     });
   }
+
+  /**
+   * Count training data records eligible for retraining.
+   * Eligible = not yet included in training AND has outcome data AND no data quality error.
+   */
+  async getEligibleRetrainCount(): Promise<number> {
+    return this.prisma.training_Data.count({
+      where: {
+        included_in_training: false,
+        OR: [
+          { project_status_snapshot: { not: null } },
+          { repayment_rate_snapshot: { not: null } },
+        ],
+        NOT: {
+          last_retrain_error: {
+            startsWith: "DATA_QUALITY_ERROR",
+          },
+        },
+      },
+    });
+  }
+
+  /**
+   * Get the timestamp of the most recent successful retraining batch.
+   */
+  async getLastRetrainedAt(): Promise<Date | null> {
+    const record = await this.prisma.training_Data.findFirst({
+      where: {
+        included_in_training: true,
+      },
+      orderBy: {
+        included_in_training_at: "desc",
+      },
+      select: {
+        included_in_training_at: true,
+      },
+    });
+
+    return record?.included_in_training_at ?? null;
+  }
 }
