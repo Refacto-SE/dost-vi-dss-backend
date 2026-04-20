@@ -7,6 +7,7 @@ import {
   MLErrorResponse,
   RetrainRequestDto,
   RetrainResponseDto,
+  MLAccuracyResponseDto,
 } from "@/ml-client/dto/ml-response.dto";
 
 /**
@@ -198,5 +199,31 @@ export class MLHttpService {
 
     const normalized = value.trim().toLowerCase();
     return normalized === "true" || normalized === "1";
+  }
+
+  /**
+   * Get Model Accuracy from ML Service
+   */
+  async getModelAccuracy(): Promise<MLAccuracyResponseDto> {
+    try {
+      const response = await fetch(`${this.mlServiceUrl}/api/v1/accuracy`, {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${this.mlServiceAuthKey}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(`ML accuracy endpoint failed: ${response.status}`);
+      }
+
+      return (await response.json()) as MLAccuracyResponseDto;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      this.logger.error(
+        `Failed to get model accuracy from ML Service: ${message}`,
+      );
+      throw new Error(`Failed to get model accuracy: ${message}`);
+    }
   }
 }

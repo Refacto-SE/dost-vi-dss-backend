@@ -270,3 +270,8 @@ export class MLErrorResponse {
   @IsString()
   detail!: string;
 }
+
+export class MLAccuracyResponseDto {
+  @IsNumber()
+  accuracy!: number;
+}
