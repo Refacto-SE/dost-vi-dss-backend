@@ -2,7 +2,7 @@ import { Test, TestingModule } from "@nestjs/testing";
 import { UnauthorizedException } from "@nestjs/common";
 import { AuthController } from "@/auth/auth.controller";
 import { AuthService } from "@/auth/auth.service";
-import { Role, UserStatus } from "@/generated/prisma/client";
+import { Role, UserStatus } from "@/generated/prisma/enums";
 import { Request, Response } from "express";
 
 describe("AuthController", () => {

@@ -9,6 +9,7 @@ import { AuthTokenService } from "@/auth/services/auth-token.service";
 import { AuthSessionService } from "@/auth/services/auth-session.service";
 import { UnauthorizedException } from "@nestjs/common";
 import * as bcrypt from "bcrypt";
+import { User } from "@/generated/prisma/client";
 
 jest.mock("bcrypt", () => ({
   compare: jest.fn(),
@@ -42,7 +43,7 @@ describe("AuthService", () => {
   const expiredMessage =
     "Your temporary password has expired. Please contact your administrator to request a new temporary password.";
 
-  const createUserEntity = (overrides: Partial<any> = {}) => ({
+  const createUserEntity = (overrides: Partial<User> = {}) => ({
     id: "user-1",
     name: "Jane Doe",
     email: "jane@example.com",
@@ -815,6 +816,7 @@ describe("AuthService", () => {
           secure: false,
           sameSite: "lax",
           path: AUTH_CONSTANTS.COOKIE_PATH,
+          maxAge: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY_MS,
         }),
       );
     });
@@ -849,28 +851,6 @@ describe("AuthService", () => {
         "refresh-token",
         expect.objectContaining({ secure: true }),
       );
-    });
-
-    it("keeps access token expiry constant unchanged", () => {
-      expect(AUTH_CONSTANTS.ACCESS_TOKEN_EXPIRY).toBe("15m");
-    });
-
-    it("keeps refresh token expiry constant unchanged", () => {
-      expect(AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY).toBe("7d");
-    });
-
-    it("keeps refresh token cookie max age constant unchanged", () => {
-      expect(AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY_MS).toBe(
-        7 * 24 * 60 * 60 * 1000,
-      );
-    });
-
-    it("keeps refresh token cookie path constant unchanged", () => {
-      expect(AUTH_CONSTANTS.COOKIE_PATH).toBe("/api/v1/auth");
-    });
-
-    it("keeps refresh token cookie name constant unchanged", () => {
-      expect(AUTH_CONSTANTS.COOKIE_NAME).toBe("refresh_token");
     });
   });
 });

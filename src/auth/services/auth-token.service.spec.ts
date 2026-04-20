@@ -4,13 +4,16 @@ import { ConfigService } from "@nestjs/config";
 import { AuthTokenService } from "@/auth/services/auth-token.service";
 import { AUTH_CONSTANTS } from "@/auth/constants/auth.constants";
 import { Role, UserStatus } from "@/generated/prisma/enums";
+import { User } from "@/generated/prisma/client";
 
 describe("AuthTokenService", () => {
   let service: AuthTokenService;
   let jwtService: { signAsync: jest.Mock };
   let configService: { getOrThrow: jest.Mock };
 
-  const createUser = (overrides: Partial<any> = {}) => ({
+  const createUser = (
+    overrides: Partial<Omit<User, "password_hash">> = {},
+  ) => ({
     id: "user-1",
     name: "Test User",
     email: "test@example.com",
