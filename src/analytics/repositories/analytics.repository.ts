@@ -59,4 +59,23 @@ export class AnalyticsRepository {
       },
     });
   }
+
+  /**
+   * Get the timestamp of the most recent successful retraining batch.
+   */
+  async getLastRetrainedAt(): Promise<Date | null> {
+    const record = await this.prisma.training_Data.findFirst({
+      where: {
+        included_in_training: true,
+      },
+      orderBy: {
+        included_in_training_at: "desc",
+      },
+      select: {
+        included_in_training_at: true,
+      },
+    });
+
+    return record?.included_in_training_at ?? null;
+  }
 }

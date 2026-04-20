@@ -1,5 +1,6 @@
 export { CreateProjectProposalDto } from "./create-project-proposal.dto";
 export { UpdateProjectProposalDto } from "./update-project-proposal.dto";
+export { UpdateProjectStatusDto } from "./update-project-status.dto";
 export { ProjectProposalResponseDto } from "./project-proposal-response.dto";
 export { ProjectDto, GetProjectsQueryDto } from "./project.dto";
 export { ProponentDto } from "./proponent.dto";

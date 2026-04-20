@@ -34,7 +34,10 @@ import {
   ProjectStatusService,
   TrainingDataService,
   RecommendationService,
+  StatusLabelClassifierService,
+  RetrainingService,
 } from "@/evaluation/services";
+import { SystemConfigModule } from "@/system-config/system-config.module";
 
 @Module({
   imports: [
@@ -43,6 +46,7 @@ import {
     ProjectProposalModule,
     FileHandlingModule,
     MLClientModule,
+    SystemConfigModule,
   ],
   controllers: [EvaluationController, HealthController],
   providers: [
@@ -67,10 +71,12 @@ import {
     ProjectStatusService,
     TrainingDataService,
     RecommendationService,
+    StatusLabelClassifierService,
+    RetrainingService,
 
     // Main service
     EvaluationService,
   ],
-  exports: [EvaluationService],
+  exports: [EvaluationService, TrainingDataService],
 })
 export class EvaluationModule {}

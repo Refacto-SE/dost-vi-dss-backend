@@ -1,5 +1,12 @@
 import { Injectable } from "@nestjs/common";
-import { MLRequestDto, MLResponseDto, MLHealthResponse } from "@/ml-client/dto";
+import {
+  MLRequestDto,
+  MLResponseDto,
+  MLHealthResponse,
+  RetrainRequestDto,
+  RetrainResponseDto,
+  MLAccuracyResponseDto,
+} from "@/ml-client/dto";
 import { MLHttpService } from "@/ml-client/services";
 
 /**
@@ -16,10 +23,21 @@ export class MLClientService {
     return this.httpService.postEvaluationRequest(request);
   }
 
+  async retrainModel(request: RetrainRequestDto): Promise<RetrainResponseDto> {
+    return this.httpService.postRetrainRequest(request);
+  }
+
   /**
    * Health check for ML Service
    */
   async healthCheck(): Promise<MLHealthResponse> {
     return this.httpService.checkHealth();
+  }
+
+  /**
+   * Get model accuracy from ML Service
+   */
+  async getModelAccuracy(): Promise<MLAccuracyResponseDto> {
+    return this.httpService.getModelAccuracy();
   }
 }

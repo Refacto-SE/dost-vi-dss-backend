@@ -1,9 +1,12 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { Injectable, Logger, BadRequestException } from "@nestjs/common";
 import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
 import { PrismaService } from "@/prisma/prisma.service";
 import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
 import { ProponentRepository } from "@/project-proposal/repositories/proponent.repository";
 import { EvaluationAggregateRepository } from "@/evaluation/repositories/evaluation-aggregate.repository";
+import { SystemConfigService } from "@/system-config/system-config.service";
+import { StatusLabelClassifierService } from "@/evaluation/services/status-label-classifier.service";
+import { TrainingDataService } from "@/evaluation/services/training-data.service";
 
 /**
  * Handles storage of complete evaluation results from ML service.
@@ -18,6 +21,9 @@ export class EvaluationStorageService {
     private projectRepo: ProjectRepository,
     private proponentRepo: ProponentRepository,
     private evaluationAggregateRepo: EvaluationAggregateRepository,
+    private systemConfigService: SystemConfigService,
+    private statusLabelClassifier: StatusLabelClassifierService,
+    private trainingDataService: TrainingDataService,
   ) {}
 
   /**
@@ -28,6 +34,23 @@ export class EvaluationStorageService {
     evaluatorId: string,
     mlResponse: MLResponseDto,
   ): Promise<{ projectId: string; message: string }> {
+    if (!mlResponse.record) {
+      throw new BadRequestException(
+        "ML response is missing the retraining record payload",
+      );
+    }
+
+    const thresholdSettings =
+      await this.systemConfigService.getThresholdSettings();
+    const computedStatusLabel = this.statusLabelClassifier.classify(
+      mlResponse.meta_evaluation.overall_success_rate,
+      {
+        likelySuccessfulMin: thresholdSettings.likelySuccessfulMin,
+        moderateRiskMin: thresholdSettings.moderateRiskMin,
+        atRiskMin: thresholdSettings.atRiskMin,
+      },
+    );
+
     return await this.prisma.$transaction(
       async (tx) => {
         // Step 1: Create isolated Proponent instance per upload
@@ -64,7 +87,7 @@ export class EvaluationStorageService {
               overall_success_rate:
                 mlResponse.meta_evaluation.overall_success_rate,
               overall_confidence: mlResponse.meta_evaluation.overall_confidence,
-              status_label: mlResponse.meta_evaluation.status_label,
+              status_label: computedStatusLabel,
             },
             analysisSummary: {
               strengths: mlResponse.analysis_summary.strengths,
@@ -76,6 +99,38 @@ export class EvaluationStorageService {
               content: mlResponse.meta_evaluation.recommendationSummary,
             },
             sections: mlResponse.sections,
+          },
+          tx,
+        );
+
+        const emptyAspects = [
+          "marketing_aspect",
+          "technological_aspect",
+          "financial_aspect",
+          "management_aspect",
+          "socio_economic_aspect",
+          "environmental_aspect",
+        ].filter((aspect) => {
+          const val =
+            mlResponse.record[aspect as keyof typeof mlResponse.record];
+          return (
+            !val ||
+            String(val).trim() === "" ||
+            String(val).trim().toUpperCase() === "EMPTY"
+          );
+        });
+
+        if (emptyAspects.length > 0) {
+          this.logger.warn(
+            `ML Service returned empty text for the following aspects (Project ID: ${project.id}): ${emptyAspects.join(", ")}`,
+          );
+        }
+
+        await this.trainingDataService.createFromEvaluation(
+          {
+            projectId: project.id,
+            record: mlResponse.record,
+            projectStatusSnapshot: project.status,
           },
           tx,
         );

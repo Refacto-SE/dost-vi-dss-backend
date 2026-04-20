@@ -74,6 +74,50 @@ export interface AISummaryInfo {
   generated_at: Date;
 }
 
+export interface TrainingRecordFeaturesInfo {
+  profit_status: string;
+  organization_type: string;
+  enterprise_type: string;
+  years_operated: number;
+  total_workers: number;
+  ifund: number;
+  total_project_cost: number;
+  proponent_equity: number;
+  marketing_aspect: string;
+  technological_aspect: string;
+  financial_aspect: string;
+  management_aspect: string;
+  socio_economic_aspect: string;
+  environmental_aspect: string;
+}
+
+export interface TrainingLabelsInfo {
+  marketing_label: SuccessLabel | null;
+  technological_label: SuccessLabel | null;
+  financial_label: SuccessLabel | null;
+  management_label: SuccessLabel | null;
+  socio_economic_label: SuccessLabel | null;
+  environmental_label: SuccessLabel | null;
+}
+
+export interface TrainingOutcomeInfo {
+  project_status_snapshot: string | null;
+  repayment_rate_snapshot: number | null;
+}
+
+export interface TrainingDataInfo {
+  features: TrainingRecordFeaturesInfo;
+  labels: TrainingLabelsInfo;
+  outcome: TrainingOutcomeInfo;
+  included_in_training: boolean;
+  included_in_training_at: Date | null;
+}
+
+export interface FeedbackStateInfo {
+  submitted: boolean;
+  submitted_at: Date | null;
+}
+
 export class EvaluationResponseDto {
   @ApiProperty({
     description: "Unique identifier for the project",
@@ -138,4 +182,16 @@ export class EvaluationResponseDto {
     type: "array",
   })
   section_results!: SectionResult[];
+
+  @ApiProperty({
+    description: "Stored training data snapshot used for retraining",
+    nullable: true,
+  })
+  training_data!: TrainingDataInfo | null;
+
+  @ApiProperty({
+    description:
+      "Current authenticated user's feedback submission state for this project",
+  })
+  feedback_state!: FeedbackStateInfo;
 }

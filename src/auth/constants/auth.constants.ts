@@ -19,13 +19,39 @@ export const AUTH_CONSTANTS = {
   JWT_ROLE_KEY: "role",
 } as const;
 
+type CookieSecurityConfig = {
+  env: string;
+  apiUrl?: string;
+};
+
+export const shouldUseSecureCookies = ({
+  env,
+  apiUrl,
+}: CookieSecurityConfig): boolean => {
+  const normalizedEnv = env.trim().toLowerCase();
+
+  if (normalizedEnv !== "production") {
+    return false;
+  }
+
+  if (!apiUrl) {
+    return true;
+  }
+
+  try {
+    return new URL(apiUrl).protocol === "https:";
+  } catch {
+    return true;
+  }
+};
+
 /**
  * Get cookie options based on environment
  * @param env - Current environment (development/production)
  */
-export const getCookieOptions = (env: string) => ({
+export const getCookieOptions = ({ env, apiUrl }: CookieSecurityConfig) => ({
   httpOnly: true,
-  secure: env === "production",
+  secure: shouldUseSecureCookies({ env, apiUrl }),
   sameSite: "lax" as const,
   maxAge: AUTH_CONSTANTS.REFRESH_TOKEN_EXPIRY_MS,
   path: AUTH_CONSTANTS.COOKIE_PATH,

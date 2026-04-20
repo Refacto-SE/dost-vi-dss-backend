@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from "@nestjs/common";
 import {
   ProjectProposalResponseDto,
   UpdateProjectProposalDto,
@@ -8,9 +12,11 @@ import {
   ProjectSummaryResponseDto,
   UpdateProjectSummaryDto,
   StatusCountsDto,
+  UpdateProjectStatusDto,
 } from "@/project-proposal/dto";
 import { ProjectStatus } from "@/generated/prisma/enums";
 import { ProjectRepository } from "@/project-proposal/repositories";
+import { TrainingDataRepository } from "@/evaluation/repositories";
 import { ProjectValidator } from "@/project-proposal/validators";
 import {
   ProjectCreationService,
@@ -26,6 +32,7 @@ import {
   ExportAllProjectDto,
   ExportOneProjectDto,
 } from "@/project-proposal/dto";
+import { PrismaService } from "@/prisma/prisma.service";
 
 /**
  * Orchestrator for project proposal operations.
@@ -35,6 +42,8 @@ import {
 export class ProjectProposalService {
   constructor(
     private projectRepo: ProjectRepository,
+    private trainingDataRepo: TrainingDataRepository,
+    private prisma: PrismaService,
     private validator: ProjectValidator,
     private proponentService: ProponentManagementService,
     private updateService: ProjectUpdateService,
@@ -145,9 +154,55 @@ export class ProjectProposalService {
    */
   async updateStatus(
     projectId: string,
-    status: ProjectStatus,
+    updateStatusDto: UpdateProjectStatusDto,
   ): Promise<ProjectProposalResponseDto> {
-    return this.update(projectId, { status });
+    const terminalStatuses: ProjectStatus[] = [
+      ProjectStatus.GRADUATED,
+      ProjectStatus.TERMINATED,
+      ProjectStatus.WITHDRAWN,
+    ];
+    const { status, repayment_rate } = updateStatusDto;
+
+    if (terminalStatuses.includes(status) && repayment_rate == null) {
+      throw new BadRequestException(
+        "Repayment rate is required when updating status to either GRADUATED, TERMINATED, or WITHDRAWN",
+      );
+    }
+
+    const normalizedRepaymentRate =
+      status === ProjectStatus.INPROGRESS ? null : repayment_rate;
+
+    const existingTrainingData =
+      await this.trainingDataRepo.findByProjectId(projectId);
+
+    if (!existingTrainingData && terminalStatuses.includes(status)) {
+      // Allow legacy projects without training data to be updated without crashing
+      // A proper logger would be used here, but we will just silently skip
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const updatedProject = await this.projectRepo.update(
+        projectId,
+        {
+          status,
+          repayment_rate: normalizedRepaymentRate,
+        },
+        tx,
+      );
+
+      if (existingTrainingData) {
+        await this.trainingDataRepo.updateOutcomeSnapshot(
+          projectId,
+          {
+            project_status_snapshot: status,
+            repayment_rate_snapshot: normalizedRepaymentRate ?? null,
+          },
+          tx,
+        );
+      }
+
+      return updatedProject;
+    });
   }
 
   async deleteProject(id: string): Promise<void> {

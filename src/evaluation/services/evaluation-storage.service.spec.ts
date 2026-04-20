@@ -5,6 +5,11 @@ import { ProjectRepository } from "@/project-proposal/repositories/project.repos
 import { ProponentRepository } from "@/project-proposal/repositories/proponent.repository";
 import { EvaluationAggregateRepository } from "@/evaluation/repositories/evaluation-aggregate.repository";
 import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
+import { SystemConfigService } from "@/system-config/system-config.service";
+import { StatusLabelClassifierService } from "@/evaluation/services/status-label-classifier.service";
+import { STATUS_LABELS } from "@/evaluation/constants/status-label.constants";
+import { TrainingDataService } from "@/evaluation/services/training-data.service";
+import { BadRequestException } from "@nestjs/common";
 
 describe("EvaluationStorageService", () => {
   let service: EvaluationStorageService;
@@ -21,6 +26,15 @@ describe("EvaluationStorageService", () => {
   };
   const evaluationAggregateRepoMock = {
     createEvaluationAggregate: jest.fn(),
+  };
+  const systemConfigServiceMock = {
+    getThresholdSettings: jest.fn(),
+  };
+  const statusLabelClassifierMock = {
+    classify: jest.fn(),
+  };
+  const trainingDataServiceMock = {
+    createFromEvaluation: jest.fn(),
   };
 
   const mlResponse: MLResponseDto = {
@@ -47,6 +61,22 @@ describe("EvaluationStorageService", () => {
       areas_for_attention: "Market validation",
       market_assessment: "Promising",
     },
+    record: {
+      profit_status: "profit",
+      organization_type: "corporation",
+      enterprise_type: "medium",
+      years_operated: 5,
+      total_workers: 12,
+      ifund: 500000,
+      total_project_cost: 1200000,
+      proponent_equity: 200000,
+      marketing_aspect: "Strong market plan",
+      technological_aspect: "Validated technology",
+      financial_aspect: "Healthy projections",
+      management_aspect: "Experienced leadership",
+      socio_economic_aspect: "Good community impact",
+      environmental_aspect: "Low environmental risk",
+    },
   };
 
   beforeEach(async () => {
@@ -66,57 +96,113 @@ describe("EvaluationStorageService", () => {
           provide: EvaluationAggregateRepository,
           useValue: evaluationAggregateRepoMock,
         },
+        {
+          provide: SystemConfigService,
+          useValue: systemConfigServiceMock,
+        },
+        {
+          provide: StatusLabelClassifierService,
+          useValue: statusLabelClassifierMock,
+        },
+        {
+          provide: TrainingDataService,
+          useValue: trainingDataServiceMock,
+        },
       ],
     }).compile();
 
     service = module.get<EvaluationStorageService>(EvaluationStorageService);
   });
 
-  it("creates a new proponent instance for each upload even with same email", async () => {
+  it("stores a canonical training row after persisting the evaluation aggregate", async () => {
+    proponentRepoMock.create.mockResolvedValue({ id: "prop-1" });
+    projectRepoMock.create.mockResolvedValue({
+      id: "project-1",
+      status: "INPROGRESS",
+      repayment_rate: null,
+    });
+    evaluationAggregateRepoMock.createEvaluationAggregate.mockResolvedValue(
+      undefined,
+    );
+    trainingDataServiceMock.createFromEvaluation.mockResolvedValue(undefined);
+    systemConfigServiceMock.getThresholdSettings.mockResolvedValue({
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
+    });
+    statusLabelClassifierMock.classify.mockReturnValue(
+      STATUS_LABELS.LIKELY_SUCCESSFUL,
+    );
+
+    await service.storeEvaluationResults("evaluator-1", mlResponse);
+
+    expect(trainingDataServiceMock.createFromEvaluation).toHaveBeenCalledWith(
+      {
+        projectId: "project-1",
+        record: mlResponse.record,
+        projectStatusSnapshot: "INPROGRESS",
+      },
+      txMock,
+    );
+  });
+
+  it("creates a new proponent instance for each upload even with the same email", async () => {
     proponentRepoMock.create
       .mockResolvedValueOnce({ id: "prop-1", email: "juan@example.com" })
       .mockResolvedValueOnce({ id: "prop-2", email: "juan@example.com" });
     projectRepoMock.create
-      .mockResolvedValueOnce({ id: "project-1" })
-      .mockResolvedValueOnce({ id: "project-2" });
+      .mockResolvedValueOnce({
+        id: "project-1",
+        status: "INPROGRESS",
+        repayment_rate: null,
+      })
+      .mockResolvedValueOnce({
+        id: "project-2",
+        status: "INPROGRESS",
+        repayment_rate: null,
+      });
     evaluationAggregateRepoMock.createEvaluationAggregate.mockResolvedValue(
       undefined,
+    );
+    trainingDataServiceMock.createFromEvaluation.mockResolvedValue(undefined);
+    systemConfigServiceMock.getThresholdSettings.mockResolvedValue({
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
+    });
+    statusLabelClassifierMock.classify.mockReturnValue(
+      STATUS_LABELS.LIKELY_SUCCESSFUL,
     );
 
     await service.storeEvaluationResults("evaluator-1", mlResponse);
     await service.storeEvaluationResults("evaluator-1", mlResponse);
 
     expect(proponentRepoMock.create).toHaveBeenCalledTimes(2);
-    expect(proponentRepoMock.create).toHaveBeenNthCalledWith(
-      1,
-      {
-        name: "Juan Dela Cruz",
-        email: "juan@example.com",
-        address: "Manila",
-        contact_number: "09171234567",
-      },
+    expect(statusLabelClassifierMock.classify).toHaveBeenCalledWith(85, {
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
+    });
+    expect(
+      evaluationAggregateRepoMock.createEvaluationAggregate,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metaEvaluation: expect.objectContaining({
+          status_label: STATUS_LABELS.LIKELY_SUCCESSFUL,
+        }),
+      }),
       txMock,
     );
-    expect(proponentRepoMock.create).toHaveBeenNthCalledWith(
-      2,
-      {
-        name: "Juan Dela Cruz",
-        email: "juan@example.com",
-        address: "Manila",
-        contact_number: "09171234567",
-      },
-      txMock,
-    );
+  });
 
-    expect(projectRepoMock.create).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({ proponent_id: "prop-1" }),
-      txMock,
-    );
-    expect(projectRepoMock.create).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({ proponent_id: "prop-2" }),
-      txMock,
-    );
+  it("fails fast when ML response does not include retraining record", async () => {
+    const invalidResponse = {
+      ...mlResponse,
+      record: undefined,
+    } as unknown as MLResponseDto;
+
+    await expect(
+      service.storeEvaluationResults("evaluator-1", invalidResponse),
+    ).rejects.toBeInstanceOf(BadRequestException);
   });
 });

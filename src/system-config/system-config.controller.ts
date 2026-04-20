@@ -10,9 +10,48 @@ import {
   ApiBearerAuth,
   ApiProperty,
 } from "@nestjs/swagger";
-import { IsIn, IsNumber } from "class-validator";
+import { IsIn, IsInt, IsNumber, Max, Min } from "class-validator";
 import { ALLOWED_SESSION_TIMEOUT_MINUTES } from "./constants/session-timeout.constants";
 import { ResponseMessage } from "@/common/decorators/response-message.decorator";
+import {
+  DEFAULT_THRESHOLD_SETTINGS,
+  THRESHOLD_BOUNDS,
+} from "./constants/threshold.constants";
+
+class ThresholdSettingsDto {
+  @ApiProperty({
+    example: DEFAULT_THRESHOLD_SETTINGS.likelySuccessfulMin,
+    description: "Minimum success rate for 'Likely Successful' label.",
+    minimum: THRESHOLD_BOUNDS.min,
+    maximum: THRESHOLD_BOUNDS.max,
+  })
+  @IsInt()
+  @Min(THRESHOLD_BOUNDS.min)
+  @Max(THRESHOLD_BOUNDS.max)
+  likelySuccessfulMin!: number;
+
+  @ApiProperty({
+    example: DEFAULT_THRESHOLD_SETTINGS.moderateRiskMin,
+    description: "Minimum success rate for 'Moderate Risk' label.",
+    minimum: THRESHOLD_BOUNDS.min,
+    maximum: THRESHOLD_BOUNDS.max,
+  })
+  @IsInt()
+  @Min(THRESHOLD_BOUNDS.min)
+  @Max(THRESHOLD_BOUNDS.max)
+  moderateRiskMin!: number;
+
+  @ApiProperty({
+    example: DEFAULT_THRESHOLD_SETTINGS.atRiskMin,
+    description: "Minimum success rate for 'At Risk' label.",
+    minimum: THRESHOLD_BOUNDS.min,
+    maximum: THRESHOLD_BOUNDS.max,
+  })
+  @IsInt()
+  @Min(THRESHOLD_BOUNDS.min)
+  @Max(THRESHOLD_BOUNDS.max)
+  atRiskMin!: number;
+}
 
 export class UpdateSystemConfigDto {
   @ApiProperty({
@@ -25,6 +64,8 @@ export class UpdateSystemConfigDto {
   @IsIn(ALLOWED_SESSION_TIMEOUT_MINUTES)
   sessionTimeoutMinutes!: number;
 }
+
+export class UpdateThresholdSettingsDto extends ThresholdSettingsDto {}
 
 @ApiTags("System Config")
 @Controller({ path: "system-config", version: "1" })
@@ -41,13 +82,21 @@ export class SystemConfigController {
     return this.systemConfigService.getSystemConfig();
   }
 
-  @Patch()
+  @Patch("session-timeout")
   @Roles(Role.ADMIN)
-  @ApiOperation({ summary: "Update system configuration (Admin only)" })
+  @ApiOperation({ summary: "Update session timeout (Admin only)" })
   @ResponseMessage("Session timeout updated successfully.")
   async updateConfig(@Body() updateDto: UpdateSystemConfigDto) {
     return this.systemConfigService.updateSessionTimeout(
       updateDto.sessionTimeoutMinutes,
     );
+  }
+
+  @Patch("thresholds")
+  @Roles(Role.ADMIN)
+  @ApiOperation({ summary: "Update threshold settings (Admin only)" })
+  @ResponseMessage("Threshold settings updated successfully.")
+  async updateThresholds(@Body() updateDto: UpdateThresholdSettingsDto) {
+    return this.systemConfigService.updateThresholdSettings(updateDto);
   }
 }
