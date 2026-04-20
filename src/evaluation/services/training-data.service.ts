@@ -27,7 +27,6 @@ export class TrainingDataService {
       projectId: string;
       record: EvaluationRecordDto;
       projectStatusSnapshot: ProjectStatus;
-      repaymentRateSnapshot?: number | null;
     },
     tx?: Prisma.TransactionClient,
   ): Promise<Training_Data> {
@@ -36,7 +35,7 @@ export class TrainingDataService {
         project_id: data.projectId,
         ...data.record,
         project_status_snapshot: data.projectStatusSnapshot,
-        repayment_rate_snapshot: data.repaymentRateSnapshot ?? null,
+        repayment_rate_snapshot: null,
       },
       tx,
     );

@@ -7,6 +7,7 @@ import {
 } from "@/generated/prisma/client";
 
 const RETRAIN_IN_PROGRESS_PREFIX = "RETRAIN_IN_PROGRESS:";
+export const DATA_QUALITY_ERROR_PREFIX = "DATA_QUALITY_ERROR:";
 const RETRAIN_CLAIM_STALE_MINUTES = 30;
 
 export interface CreateTrainingDataInput {
@@ -77,13 +78,26 @@ export class TrainingDataRepository {
           OR: [
             { last_retrain_error: null },
             {
-              NOT: {
-                last_retrain_error: {
-                  startsWith: RETRAIN_IN_PROGRESS_PREFIX,
+              // Has a transient error but is not in-progress and not permanently quarantined.
+              AND: [
+                {
+                  NOT: {
+                    last_retrain_error: {
+                      startsWith: RETRAIN_IN_PROGRESS_PREFIX,
+                    },
+                  },
                 },
-              },
+                {
+                  NOT: {
+                    last_retrain_error: {
+                      startsWith: DATA_QUALITY_ERROR_PREFIX,
+                    },
+                  },
+                },
+              ],
             },
             {
+              // Stale in-progress claim — safe to reclaim.
               AND: [
                 {
                   last_retrain_error: {

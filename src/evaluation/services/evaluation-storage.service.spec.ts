@@ -141,7 +141,6 @@ describe("EvaluationStorageService", () => {
         projectId: "project-1",
         record: mlResponse.record,
         projectStatusSnapshot: "INPROGRESS",
-        repaymentRateSnapshot: null,
       },
       txMock,
     );

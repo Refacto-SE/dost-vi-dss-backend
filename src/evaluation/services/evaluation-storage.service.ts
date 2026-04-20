@@ -103,12 +103,34 @@ export class EvaluationStorageService {
           tx,
         );
 
+        const emptyAspects = [
+          "marketing_aspect",
+          "technological_aspect",
+          "financial_aspect",
+          "management_aspect",
+          "socio_economic_aspect",
+          "environmental_aspect",
+        ].filter((aspect) => {
+          const val =
+            mlResponse.record[aspect as keyof typeof mlResponse.record];
+          return (
+            !val ||
+            String(val).trim() === "" ||
+            String(val).trim().toUpperCase() === "EMPTY"
+          );
+        });
+
+        if (emptyAspects.length > 0) {
+          this.logger.warn(
+            `ML Service returned empty text for the following aspects (Project ID: ${project.id}): ${emptyAspects.join(", ")}`,
+          );
+        }
+
         await this.trainingDataService.createFromEvaluation(
           {
             projectId: project.id,
             record: mlResponse.record,
             projectStatusSnapshot: project.status,
-            repaymentRateSnapshot: project.repayment_rate ?? null,
           },
           tx,
         );

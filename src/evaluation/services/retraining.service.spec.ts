@@ -195,6 +195,25 @@ describe("RetrainingService", () => {
     });
 
     expect(mlClientService.retrainModel).toHaveBeenCalledTimes(1);
+    // When no feedback mode labels exist the mapper should emit null for all
+    // 6 aspect labels and rely solely on the repayment_rate as the training signal.
+    expect(mlClientService.retrainModel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        records: expect.arrayContaining([
+          expect.objectContaining({
+            labels: expect.objectContaining({
+              marketing_aspect: null,
+              technological_aspect: null,
+              financial_aspect: null,
+              management_aspect: null,
+              socio_economic_aspect: null,
+              environmental_aspect: null,
+              repayment_rate: eligibleRecord.repayment_rate_snapshot,
+            }),
+          }),
+        ]),
+      }),
+    );
     expect(trainingDataService.markRecordsIncluded).toHaveBeenCalledWith([
       "project-1",
     ]);
@@ -221,6 +240,86 @@ describe("RetrainingService", () => {
     expect(trainingDataService.markRetrainAttemptFailed).toHaveBeenCalledWith(
       ["project-1"],
       "Retrain call returned non-executed mode (dry-run/mock); records remain eligible.",
+    );
+  });
+
+  it("permanently quarantines records with blank aspect text instead of crashing the batch", async () => {
+    const badRecord = {
+      ...eligibleRecord,
+      id: "td-bad",
+      project_id: "project-bad",
+      technological_aspect: "", // blank — should be quarantined
+    } satisfies Training_Data;
+
+    trainingDataService.getEligibleTrainingDataCount.mockResolvedValue(1);
+    trainingDataService.claimEligibleTrainingData.mockResolvedValue([
+      badRecord,
+    ]);
+    feedbackService.getModeLabelsForProjects.mockResolvedValue(new Map());
+    mlClientService.retrainModel.mockResolvedValue({ message: "ok" });
+
+    // No exception should propagate — the bad record is quarantined and the
+    // batch returns "not triggered" because no valid records remain.
+    await expect(service.processEligibleRetrainingBatch()).resolves.toEqual({
+      triggered: false,
+      eligibleCount: 1,
+      processedCount: 0,
+    });
+
+    // Bad record must be marked with the DATA_QUALITY_ERROR: prefix so the
+    // eligibility query permanently excludes it on future runs.
+    expect(trainingDataService.markRetrainAttemptFailed).toHaveBeenCalledWith(
+      ["project-bad"],
+      expect.stringContaining("DATA_QUALITY_ERROR:"),
+    );
+    expect(mlClientService.retrainModel).not.toHaveBeenCalled();
+    expect(trainingDataService.markRecordsIncluded).not.toHaveBeenCalled();
+  });
+
+  it("retains valid records in the batch when a sibling record is quarantined", async () => {
+    const badRecord = {
+      ...eligibleRecord,
+      id: "td-bad",
+      project_id: "project-bad",
+      socio_economic_aspect: "   ", // whitespace-only — should be quarantined
+    } satisfies Training_Data;
+
+    trainingDataService.getEligibleTrainingDataCount.mockResolvedValue(2);
+    trainingDataService.claimEligibleTrainingData.mockResolvedValue([
+      eligibleRecord,
+      badRecord,
+    ]);
+    feedbackService.getModeLabelsForProjects.mockResolvedValue(new Map());
+    mlClientService.retrainModel.mockResolvedValue({ message: "ok" });
+
+    await expect(service.processEligibleRetrainingBatch()).resolves.toEqual({
+      triggered: true,
+      eligibleCount: 2,
+      processedCount: 1, // only the valid record
+    });
+
+    // Bad sibling is quarantined permanently.
+    expect(trainingDataService.markRetrainAttemptFailed).toHaveBeenCalledWith(
+      ["project-bad"],
+      expect.stringContaining("DATA_QUALITY_ERROR:"),
+    );
+
+    // Valid record is marked included.
+    expect(trainingDataService.markRecordsIncluded).toHaveBeenCalledWith([
+      "project-1",
+    ]);
+
+    // ML was called with only the valid record.
+    expect(mlClientService.retrainModel).toHaveBeenCalledWith(
+      expect.objectContaining({
+        records: expect.arrayContaining([
+          expect.objectContaining({
+            features: expect.objectContaining({
+              socio_economic_aspect: eligibleRecord.socio_economic_aspect,
+            }),
+          }),
+        ]),
+      }),
     );
   });
 });

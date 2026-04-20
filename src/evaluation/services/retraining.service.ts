@@ -2,10 +2,12 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { randomUUID } from "node:crypto";
+import { Training_Data } from "@/generated/prisma/client";
 import { TrainingDataService } from "@/evaluation/services/training-data.service";
 import { FeedbackService } from "@/evaluation/services/feedback.service";
 import { MLClientService } from "@/ml-client/ml-client.service";
 import { RetrainPayloadMapper } from "@/evaluation/mappers";
+import { DATA_QUALITY_ERROR_PREFIX } from "@/evaluation/repositories/training-data.repository";
 import {
   DEFAULT_RETRAIN_BATCH_SIZE,
   DEFAULT_RETRAIN_MIN_ELIGIBLE_RECORDS,
@@ -74,6 +76,13 @@ export class RetrainingService {
       this.batchSize,
       this.minEligibleRecords,
     );
+
+    if (effectiveBatchSize !== this.batchSize) {
+      this.logger.warn(
+        `Effective batch size adjusted to ${effectiveBatchSize} (configured RETRAIN_BATCH_SIZE=${this.batchSize} is below RETRAIN_MIN_ELIGIBLE_RECORDS=${this.minEligibleRecords}).`,
+      );
+    }
+
     const claimToken = randomUUID();
     const records = await this.trainingDataService.claimEligibleTrainingData(
       effectiveBatchSize,
@@ -107,13 +116,56 @@ export class RetrainingService {
       };
     }
 
-    const projectIds = records.map((record) => record.project_id);
+    // Quarantine records whose feature aspect texts are blank — one bad row
+    // must never crash the entire batch or block valid records from training.
+    const validRecords = records.filter((r) =>
+      RetrainingService.isAspectTextComplete(r),
+    );
+    const invalidRecords = records.filter(
+      (r) => !RetrainingService.isAspectTextComplete(r),
+    );
+
+    if (invalidRecords.length > 0) {
+      const invalidIds = invalidRecords.map((r) => r.project_id);
+      const dataQualityError = `${DATA_QUALITY_ERROR_PREFIX}Training record has blank feature aspect text; manual correction required.`;
+      this.logger.error(
+        `Quarantining ${invalidRecords.length} training record(s) with blank aspect text ` +
+          `(project IDs: ${invalidIds.join(", ")}). ` +
+          `These records are permanently excluded from retraining until the data is corrected.`,
+      );
+      await this.trainingDataService.markRetrainAttemptFailed(
+        invalidIds,
+        dataQualityError,
+      );
+    }
+
+    if (validRecords.length === 0) {
+      this.logger.log(
+        "No valid records remain after quarantine. Skipping retraining.",
+      );
+      return { triggered: false, eligibleCount, processedCount: 0 };
+    }
+
+    if (validRecords.length < this.minEligibleRecords) {
+      const claimReleaseMessage =
+        "Skipping retraining after quarantine: valid records are below minimum threshold.";
+      await this.trainingDataService.markRetrainAttemptFailed(
+        validRecords.map((r) => r.project_id),
+        claimReleaseMessage,
+      );
+      this.logger.log(
+        `Skipping retraining. Valid records ${validRecords.length} below minimum ${this.minEligibleRecords}.`,
+      );
+      return { triggered: false, eligibleCount, processedCount: 0 };
+    }
+
+    const projectIds = validRecords.map((record) => record.project_id);
     const modeLabelsByProjectId =
       await this.feedbackService.getModeLabelsForProjects(projectIds);
 
     try {
       const payload = RetrainPayloadMapper.toRequest(
-        records,
+        validRecords,
         modeLabelsByProjectId,
       );
 
@@ -123,7 +175,9 @@ export class RetrainingService {
         const skipMessage =
           "Retrain call returned non-executed mode (dry-run/mock); records remain eligible.";
 
-        this.logger.warn(skipMessage);
+        this.logger.warn(
+          `${skipMessage} These records will be re-attempted on the next scheduled run (intentional when ML_RETRAIN_DRY_RUN or ML_RETRAIN_MOCK_ON_FAILURE is enabled).`,
+        );
         await this.trainingDataService.markRetrainAttemptFailed(
           projectIds,
           skipMessage,
@@ -158,6 +212,22 @@ export class RetrainingService {
 
       throw error;
     }
+  }
+
+  /**
+   * Returns true when every one of the 6 feature aspect text fields on the
+   * training record is a non-blank string.  A blank field means the evaluation
+   * data was stored incorrectly and the record cannot be used for retraining.
+   */
+  private static isAspectTextComplete(record: Training_Data): boolean {
+    return [
+      record.marketing_aspect,
+      record.technological_aspect,
+      record.financial_aspect,
+      record.management_aspect,
+      record.socio_economic_aspect,
+      record.environmental_aspect,
+    ].every((text) => typeof text === "string" && text.trim().length > 0);
   }
 
   private parsePositiveInt(

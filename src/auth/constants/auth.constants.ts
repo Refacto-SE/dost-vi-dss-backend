@@ -49,10 +49,7 @@ export const shouldUseSecureCookies = ({
  * Get cookie options based on environment
  * @param env - Current environment (development/production)
  */
-export const getCookieOptions = ({
-  env,
-  apiUrl,
-}: CookieSecurityConfig) => ({
+export const getCookieOptions = ({ env, apiUrl }: CookieSecurityConfig) => ({
   httpOnly: true,
   secure: shouldUseSecureCookies({ env, apiUrl }),
   sameSite: "lax" as const,
