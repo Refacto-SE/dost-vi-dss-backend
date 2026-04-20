@@ -167,6 +167,30 @@ INIT_ADMIN_POSITION=System Administrator
 
 ---
 
+## 🧪 Test Environment Variables
+
+Create a `.env.test` file from `.env.test.example`:
+
+```env
+# Test Environment
+NODE_ENV=test
+
+# Test Prisma connection string
+DATABASE_URL_TEST=postgresql://your_user:your_password@localhost:5432/your_db_name
+
+# Test Supabase Direct URL (required for migrations and Prisma Client generation)
+DIRECT_URL_TEST=postgresql://your_user:your_password@localhost:5432/your_db_name
+
+# Test JWT Secret Keys
+JWT_ACCESS_SECRET_TEST=test_access_secret
+JWT_REFRESH_SECRET_TEST=test_refresh_secret
+```
+
+> ⚠️ Never commit `.env` files to version control  
+> ⚠️ Use strong, randomly generated secrets in production
+
+---
+
 ## App Password Setup for Email Service (Using Gmail)
 
 1. Go to your [Google Account Security settings](https://myaccount.google.com/security).
