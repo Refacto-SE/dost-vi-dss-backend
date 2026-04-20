@@ -11,6 +11,7 @@ import supertest from "supertest";
 import * as bcrypt from "bcrypt";
 import * as fs from "fs/promises";
 import * as path from "path";
+import * as dotenv from "dotenv";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "@/prisma/prisma.service";
 import { MailService } from "@/users/mail/mail.service";
@@ -24,8 +25,22 @@ import {
   UserStatus,
 } from "@/generated/prisma/enums";
 
-const TEST_ACCESS_SECRET = "test_access_secret";
-const TEST_REFRESH_SECRET = "test_refresh_secret";
+dotenv.config({ path: path.join(process.cwd(), ".env.test") });
+
+function getRequiredTestEnvVar(name: string): string {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`${name} is not defined in .env.test`);
+  }
+
+  return value;
+}
+
+const TEST_DATABASE_URL = getRequiredTestEnvVar("DATABASE_URL_TEST");
+const TEST_DIRECT_URL = getRequiredTestEnvVar("DIRECT_URL_TEST");
+const TEST_ACCESS_SECRET = getRequiredTestEnvVar("JWT_ACCESS_SECRET_TEST");
+const TEST_REFRESH_SECRET = getRequiredTestEnvVar("JWT_REFRESH_SECRET_TEST");
 
 const uploadsDir = path.join(process.cwd(), "uploads");
 const request = supertest;
@@ -421,15 +436,21 @@ describe("AppController (e2e)", () => {
   let admin: { id: string; email: string; password: string };
   let evaluator: { id: string; email: string; password: string };
   let originalNodeEnv: string | undefined;
+  let originalDatabaseUrl: string | undefined;
+  let originalDirectUrl: string | undefined;
   let originalJwtAccessSecret: string | undefined;
   let originalJwtRefreshSecret: string | undefined;
 
   beforeAll(async () => {
     originalNodeEnv = process.env.NODE_ENV;
+    originalDatabaseUrl = process.env.DATABASE_URL;
+    originalDirectUrl = process.env.DIRECT_URL;
     originalJwtAccessSecret = process.env.JWT_ACCESS_SECRET;
     originalJwtRefreshSecret = process.env.JWT_REFRESH_SECRET;
 
     process.env.NODE_ENV = "test";
+    process.env.DATABASE_URL = TEST_DATABASE_URL;
+    process.env.DIRECT_URL = TEST_DIRECT_URL;
     process.env.JWT_ACCESS_SECRET = TEST_ACCESS_SECRET;
     process.env.JWT_REFRESH_SECRET = TEST_REFRESH_SECRET;
 
@@ -495,6 +516,7 @@ describe("AppController (e2e)", () => {
   });
 
   afterAll(async () => {
+    await resetDatabase(prisma);
     await app.close();
     await resetUploadDir();
 
@@ -502,6 +524,18 @@ describe("AppController (e2e)", () => {
       delete process.env.NODE_ENV;
     } else {
       process.env.NODE_ENV = originalNodeEnv;
+    }
+
+    if (originalDatabaseUrl === undefined) {
+      delete process.env.DATABASE_URL;
+    } else {
+      process.env.DATABASE_URL = originalDatabaseUrl;
+    }
+
+    if (originalDirectUrl === undefined) {
+      delete process.env.DIRECT_URL;
+    } else {
+      process.env.DIRECT_URL = originalDirectUrl;
     }
 
     if (originalJwtAccessSecret === undefined) {
