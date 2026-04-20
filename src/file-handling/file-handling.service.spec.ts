@@ -60,26 +60,6 @@ describe("FileHandlingService", () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FileHandlingService,
-        {
-          provide: PrismaService,
-          useValue: {
-            file: {
-              create: jest.fn(),
-              findUnique: jest.fn(),
-              update: jest.fn(),
-              delete: jest.fn(),
-            },
-          },
-        },
-        {
-          provide: FileValidator,
-          useValue: {
-            validateProjectExists: jest.fn(),
-            validateUserExists: jest.fn(),
-            validateDocumentTypeNotExists: jest.fn(),
-            validateFileExists: jest.fn(),
-          },
-        },
         { provide: FileUploadService, useValue: mockFileUploadService },
         { provide: FileRetrievalService, useValue: mockFileRetrievalService },
         { provide: FileDeletionService, useValue: mockFileDeletionService },
@@ -223,43 +203,31 @@ describe("FileHandlingService", () => {
   });
 
   describe("getFileContent", () => {
-    const storagePath = "/uploads/example.pdf";
+    const fileToken = "example.pdf";
 
     it("should delegate to FileRetrievalService and return buffer", async () => {
       const expectedBuffer = Buffer.from("file-bytes");
+
       mockFileRetrievalService.getFileContent.mockResolvedValue(expectedBuffer);
 
-      const result = await service.getFileContent(storagePath);
+      const result = await service.getFileContent(fileToken);
 
       expect(mockFileRetrievalService.getFileContent).toHaveBeenCalledTimes(1);
       expect(mockFileRetrievalService.getFileContent).toHaveBeenCalledWith(
-        storagePath,
+        fileToken,
       );
-      // toBe checks reference equality — ensures the buffer is not copied or wrapped
+
       expect(result).toBe(expectedBuffer);
     });
 
     it("should return buffer of substantial size", async () => {
-      const largeBuffer = Buffer.alloc(5 * 1024 * 1024); // 5MB
+      const largeBuffer = Buffer.alloc(5 * 1024 * 1024);
       mockFileRetrievalService.getFileContent.mockResolvedValue(largeBuffer);
 
-      const result = await service.getFileContent(storagePath);
+      const result = await service.getFileContent(fileToken);
 
       expect(result.length).toBe(5 * 1024 * 1024);
       expect(result).toBe(largeBuffer);
-    });
-
-    it("should pass the storagePath as-is without mutation", async () => {
-      const pathWithSpaces = "  /uploads/some file.pdf  ";
-      mockFileRetrievalService.getFileContent.mockResolvedValue(
-        Buffer.from(""),
-      );
-
-      await service.getFileContent(pathWithSpaces);
-
-      expect(mockFileRetrievalService.getFileContent).toHaveBeenCalledWith(
-        "  /uploads/some file.pdf  ",
-      );
     });
 
     it("should propagate file not found errors", async () => {
@@ -267,7 +235,7 @@ describe("FileHandlingService", () => {
         new Error("File not found"),
       );
 
-      await expect(service.getFileContent(storagePath)).rejects.toThrow(
+      await expect(service.getFileContent(fileToken)).rejects.toThrow(
         "File not found",
       );
     });
@@ -277,39 +245,28 @@ describe("FileHandlingService", () => {
         new Error("Access denied"),
       );
 
-      await expect(service.getFileContent(storagePath)).rejects.toThrow(
+      await expect(service.getFileContent(fileToken)).rejects.toThrow(
         "Access denied",
       );
     });
   });
 
   describe("deleteFile", () => {
-    const storagePath = "/uploads/example.pdf";
+    const fileToken = "example.pdf";
 
     it("should delegate to FileDeletionService and return message", async () => {
       const expected = { message: "File deleted successfully" };
+
       mockFileDeletionService.deleteFile.mockResolvedValue(expected);
 
-      const result = await service.deleteFile(storagePath);
+      const result = await service.deleteFile(fileToken);
 
       expect(mockFileDeletionService.deleteFile).toHaveBeenCalledTimes(1);
       expect(mockFileDeletionService.deleteFile).toHaveBeenCalledWith(
-        storagePath,
+        fileToken,
       );
+
       expect(result).toEqual(expected);
-    });
-
-    it("should pass the storagePath as-is without mutation", async () => {
-      const pathWithSpaces = "  /uploads/some file.pdf  ";
-      mockFileDeletionService.deleteFile.mockResolvedValue({
-        message: "File deleted successfully",
-      });
-
-      await service.deleteFile(pathWithSpaces);
-
-      expect(mockFileDeletionService.deleteFile).toHaveBeenCalledWith(
-        "  /uploads/some file.pdf  ",
-      );
     });
 
     it("should propagate file not found errors during deletion", async () => {
@@ -317,7 +274,7 @@ describe("FileHandlingService", () => {
         new Error("File not found in storage"),
       );
 
-      await expect(service.deleteFile(storagePath)).rejects.toThrow(
+      await expect(service.deleteFile(fileToken)).rejects.toThrow(
         "File not found in storage",
       );
     });
@@ -327,16 +284,17 @@ describe("FileHandlingService", () => {
         new Error("Storage service unavailable"),
       );
 
-      await expect(service.deleteFile(storagePath)).rejects.toThrow(
+      await expect(service.deleteFile(fileToken)).rejects.toThrow(
         "Storage service unavailable",
       );
     });
 
     it("should verify deletion response contains success message", async () => {
       const expected = { message: "File deleted successfully" };
+
       mockFileDeletionService.deleteFile.mockResolvedValue(expected);
 
-      const result = await service.deleteFile(storagePath);
+      const result = await service.deleteFile(fileToken);
 
       expect(result).toHaveProperty("message");
       expect(typeof result.message).toBe("string");
