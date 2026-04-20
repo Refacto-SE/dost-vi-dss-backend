@@ -4,7 +4,8 @@ import { UsersService } from "@/users/users.service";
 import { AuthService } from "@/auth/auth.service";
 import { ForbiddenException, NotFoundException } from "@nestjs/common";
 import { Request, Response } from "express";
-import { User } from "@/generated/prisma/client";
+import { Role, User, UserStatus } from "@/generated/prisma/client";
+import { stat } from "fs";
 
 describe("UsersController", () => {
   let controller: UsersController;
@@ -50,12 +51,11 @@ describe("UsersController", () => {
   };
 
   const mockProfileInfo = {
-    id: mockUser.id,
     name: mockUser.name,
     email: mockUser.email,
-    role: mockUser.role,
     office: mockUser.office,
     position: mockUser.position,
+    is_first_login: mockFullUser.is_first_login,
   };
 
   const mockSummary = {
@@ -172,11 +172,14 @@ describe("UsersController", () => {
   describe("changeProfileInfo", () => {
     it("should change profile info for authenticated user", async () => {
       const req = { user: { id: "user-1" } } as unknown as Request;
+
       const dto = {
         new_name: "Updated Name",
         new_office: "New Office",
         new_position: "New Position",
       };
+
+      usersServiceMock.changeProfileInfo.mockResolvedValue(undefined); // ✅ crucial
 
       const result = await controller.changeProfileInfo(req, dto);
 
@@ -186,7 +189,8 @@ describe("UsersController", () => {
         "New Office",
         "New Position",
       );
-      expect(result).toEqual(mockUser);
+
+      expect(result).toBeUndefined();
     });
 
     it("should change only name when other fields are undefined", async () => {
@@ -837,10 +841,22 @@ describe("UsersController", () => {
       const dto = {
         name: "New Admin",
         email: "newadmin@test.com",
-        role: "ADMIN" as const,
+        role: Role.ADMIN,
         office: "Main Office",
         position: "Administrator",
       };
+
+      const mockAddedUser = {
+        id: "user-3",
+        name: dto.name,
+        email: dto.email,
+        role: dto.role,
+        status: UserStatus.PENDING,
+        office: dto.office,
+        position: dto.position,
+      };
+
+      usersServiceMock.adminAddUser.mockResolvedValue(mockAddedUser);
 
       const result = await controller.addNewUser(dto);
 
@@ -851,7 +867,8 @@ describe("UsersController", () => {
         "Main Office",
         "Administrator",
       );
-      expect(result).toEqual(mockUser);
+
+      expect(result).toEqual(mockAddedUser);
     });
 
     it("should create a new evaluator user", async () => {
@@ -929,6 +946,16 @@ describe("UsersController", () => {
   // updateUserStatus endpoint tests
   describe("updateUserStatus", () => {
     it("should update user status to DEACTIVATED", async () => {
+      const mockStatusView = {
+        id: "user-2",
+        name: "Test User",
+        email: "testuser@test.com",
+        role: Role.EVALUATOR,
+        status: UserStatus.DEACTIVATED,
+      };
+
+      usersServiceMock.updateUserStatus.mockResolvedValue(mockStatusView); // ✅ crucial
+
       const result = await controller.updateUserStatus("user-2", {
         status: "DEACTIVATED",
       });
@@ -937,7 +964,8 @@ describe("UsersController", () => {
         "user-2",
         "DEACTIVATED",
       );
-      expect(result).toEqual(mockUser);
+
+      expect(result).toEqual(mockStatusView);
     });
 
     it("should update user status to ACTIVE", async () => {
@@ -1043,12 +1071,12 @@ describe("UsersController", () => {
   // resendTempPassword endpoint tests
   describe("resendTempPassword", () => {
     it("should resend temporary password to user", async () => {
+      usersServiceMock.resendTempPassword.mockResolvedValueOnce(undefined);
       const result = await controller.resendTempPassword("user-2");
-
       expect(usersServiceMock.resendTempPassword).toHaveBeenCalledWith(
         "user-2",
       );
-      expect(result).toEqual({ message: "Password resent" });
+      expect(result).toBeUndefined();
     });
 
     it("should pass the userId param directly without modification", async () => {

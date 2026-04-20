@@ -64,16 +64,24 @@ describe("UsersService", () => {
 
   describe("expireOverduePendingUsers", () => {
     it("should delegate expireOverduePendingUsers to maintenance service", async () => {
-      userMaintenanceServiceMock.expireOverduePendingUsers.mockResolvedValue({
-        expired: 2,
-      });
-
+      userMaintenanceServiceMock.expireOverduePendingUsers.mockResolvedValue(
+        undefined,
+      );
       const result = await service.expireOverduePendingUsers();
-
       expect(
         userMaintenanceServiceMock.expireOverduePendingUsers,
       ).toHaveBeenCalledTimes(1);
-      expect(result).toEqual({ expired: 2 });
+      expect(result).toBeUndefined();
+    });
+    it("should resolve undefined when maintenance service completes", async () => {
+      userMaintenanceServiceMock.expireOverduePendingUsers.mockResolvedValue(
+        undefined,
+      );
+      const result = await service.expireOverduePendingUsers();
+      expect(
+        userMaintenanceServiceMock.expireOverduePendingUsers,
+      ).toHaveBeenCalledTimes(1);
+      expect(result).toBeUndefined();
     });
 
     it("should return zero when no users are expired", async () => {
@@ -464,23 +472,13 @@ describe("UsersService", () => {
 
   describe("completeTour", () => {
     it("should delegate completeTour to write service", async () => {
-      userWriteServiceMock.completeTour.mockResolvedValue({
-        id: "user-7",
-        is_first_login: false,
-      });
-
+      userWriteServiceMock.completeTour.mockResolvedValue(undefined);
       const result = await service.completeTour("user-7");
-
       expect(userWriteServiceMock.completeTour).toHaveBeenCalledWith("user-7");
-      expect(result).toEqual({ id: "user-7", is_first_login: false });
+      expect(result).toBeUndefined();
     });
-
     it("should call completeTour exactly once", async () => {
-      userWriteServiceMock.completeTour.mockResolvedValue({
-        id: "user-7",
-        is_first_login: false,
-      });
-
+      userWriteServiceMock.completeTour.mockResolvedValue(undefined);
       await service.completeTour("user-7");
 
       expect(userWriteServiceMock.completeTour).toHaveBeenCalledTimes(1);
@@ -499,10 +497,7 @@ describe("UsersService", () => {
 
   describe("changeProfileInfo", () => {
     it("should delegate changeProfileInfo to write service", async () => {
-      userWriteServiceMock.changeProfileInfo.mockResolvedValue({
-        id: "user-8",
-        name: "Updated Name",
-      });
+      userWriteServiceMock.changeProfileInfo.mockResolvedValue(undefined);
 
       const result = await service.changeProfileInfo(
         "user-8",
@@ -517,7 +512,7 @@ describe("UsersService", () => {
         "Region X",
         "Senior Evaluator",
       );
-      expect(result).toEqual({ id: "user-8", name: "Updated Name" });
+      expect(result).toBeUndefined();
     });
 
     it("should support partial updates with optional fields", async () => {
@@ -596,9 +591,7 @@ describe("UsersService", () => {
 
   describe("changePassword", () => {
     it("should delegate changePassword to write service", async () => {
-      userWriteServiceMock.changePassword.mockResolvedValue({
-        message: "Password changed successfully",
-      });
+      userWriteServiceMock.changePassword.mockResolvedValue(undefined);
 
       const result = await service.changePassword(
         "user-9",
@@ -611,7 +604,7 @@ describe("UsersService", () => {
         "old-password",
         "new-password",
       );
-      expect(result).toEqual({ message: "Password changed successfully" });
+      expect(result).toBeUndefined();
     });
 
     it("should pass arguments in correct order", async () => {
@@ -873,14 +866,12 @@ describe("UsersService", () => {
 
   describe("removeUser", () => {
     it("should delegate removeUser to write service", async () => {
-      userWriteServiceMock.removeUser.mockResolvedValue({
-        message: "User deleted successfully",
-      });
+      userWriteServiceMock.removeUser.mockResolvedValue(undefined);
 
       const result = await service.removeUser("user-12");
 
       expect(userWriteServiceMock.removeUser).toHaveBeenCalledWith("user-12");
-      expect(result).toEqual({ message: "User deleted successfully" });
+      expect(result).toBeUndefined();
     });
 
     it("should call removeUser exactly once", async () => {
@@ -917,16 +908,14 @@ describe("UsersService", () => {
 
   describe("resendTempPassword", () => {
     it("should delegate resendTempPassword to write service", async () => {
-      userWriteServiceMock.resendTempPassword.mockResolvedValue({
-        message: "Temporary password resent",
-      });
+      userWriteServiceMock.resendTempPassword.mockResolvedValue(undefined);
 
       const result = await service.resendTempPassword("user-13");
 
       expect(userWriteServiceMock.resendTempPassword).toHaveBeenCalledWith(
         "user-13",
       );
-      expect(result).toEqual({ message: "Temporary password resent" });
+      expect(result).toBeUndefined();
     });
 
     it("should call resendTempPassword exactly once", async () => {
