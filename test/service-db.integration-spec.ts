@@ -1,10 +1,10 @@
 import * as bcrypt from "bcrypt";
 import * as dotenv from "dotenv";
-import * as dotenvExpand from "dotenv-expand";
 import {
   InternalServerErrorException,
   UnauthorizedException,
 } from "@nestjs/common";
+import * as path from "path";
 import { PrismaService } from "@/prisma/prisma.service";
 import { UsersRepository } from "@/users/repositories";
 import { UserPasswordHelperService } from "@/users/services/user-password-helper.service";
@@ -22,10 +22,13 @@ import { ProjectUpdateService } from "@/project-proposal/services/project-update
 import { ProponentManagementService } from "@/project-proposal/services/proponent-management.service";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
 import { ProjectValidator } from "@/project-proposal/validators/project.validator";
+import { TrainingDataRepository } from "@/evaluation/repositories/training-data.repository";
 import { EvaluationAggregateRepository } from "@/evaluation/repositories/evaluation-aggregate.repository";
 import { RecommendationRepository } from "@/evaluation/repositories/recommendation.repository";
 import { EvaluationStorageService } from "@/evaluation/services/evaluation-storage.service";
+import { FeedbackService } from "@/evaluation/services/feedback.service";
 import { StatusLabelClassifierService } from "@/evaluation/services/status-label-classifier.service";
+import { TrainingDataService } from "@/evaluation/services/training-data.service";
 import { DashboardService } from "@/analytics/services/dashboard.service";
 import { AnalyticsRepository } from "@/analytics/repositories";
 import { MLResponseDto } from "@/ml-client/dto/ml-response.dto";
@@ -81,21 +84,28 @@ const SECTION_ROWS = [
   },
 ] as const;
 
-function loadTestEnv() {
-  const testEnvResult = dotenv.config({ path: ".env.test" });
+dotenv.config({ path: path.join(process.cwd(), ".env.test") });
 
-  if (!testEnvResult.error) {
-    dotenvExpand.expand(testEnvResult);
-  } else {
-    const defaultEnvResult = dotenv.config({ path: ".env" });
-    if (!defaultEnvResult.error) {
-      dotenvExpand.expand(defaultEnvResult);
-    }
+function getRequiredTestEnvVar(name: string): string {
+  const value = process.env[name];
+
+  if (!value) {
+    throw new Error(`${name} is not defined in .env.test`);
   }
+
+  return value;
+}
+
+const TEST_DATABASE_URL = getRequiredTestEnvVar("DATABASE_URL_TEST");
+const TEST_DIRECT_URL = getRequiredTestEnvVar("DIRECT_URL_TEST");
+
+function loadTestEnv() {
+  process.env.DATABASE_URL = TEST_DATABASE_URL;
+  process.env.DIRECT_URL = TEST_DIRECT_URL;
 
   if (!process.env.DATABASE_URL) {
     throw new Error(
-      "DATABASE_URL is required for integration tests. Set it in .env.test, .env, or shell environment.",
+      "DATABASE_URL is required for integration tests. Set it in .env.test variable.",
     );
   }
 }
@@ -152,6 +162,24 @@ function buildMlResponse(sectionId: string): MLResponseDto {
       areas_for_attention: "Improve market onboarding playbook.",
       market_assessment: "High demand in adjacent municipalities.",
     },
+    record: {
+      profit_status: "For Profit",
+      organization_type: "Cooperative",
+      enterprise_type: "Micro",
+      years_operated: 7,
+      total_workers: 18,
+      ifund: 500000,
+      total_project_cost: 2500000,
+      proponent_equity: 600000,
+      marketing_aspect: "Strong demand from local farming groups.",
+      technological_aspect: "Pilot uses proven automation and storage systems.",
+      financial_aspect: "Budget is balanced with contingency allocations.",
+      management_aspect: "Management structure is defined and accountable.",
+      socio_economic_aspect:
+        "Project supports local livelihoods and food security.",
+      environmental_aspect:
+        "Project has low environmental impact with efficiency gains.",
+    },
     sections: [
       {
         section_name: "Technical Viability",
@@ -204,9 +232,12 @@ describe("Service Layer DB Integration", () => {
   let projectRepository: ProjectRepository;
   let projectCreationService: ProjectCreationService;
   let projectProposalService: ProjectProposalService;
+  let trainingDataRepository: TrainingDataRepository;
   let evaluationAggregateRepository: EvaluationAggregateRepository;
   let recommendationRepository: RecommendationRepository;
   let evaluationStorageService: EvaluationStorageService;
+  let feedbackService: FeedbackService;
+  let trainingDataService: TrainingDataService;
   let dashboardService: DashboardService;
   let mailServiceMock: {
     sendTemporaryPasswordEmail: jest.Mock;
@@ -249,8 +280,11 @@ describe("Service Layer DB Integration", () => {
     );
     const projectUpdateService = new ProjectUpdateService(projectRepository);
     const projectValidator = new ProjectValidator(projectRepository);
+    trainingDataRepository = new TrainingDataRepository(prisma);
     projectProposalService = new ProjectProposalService(
       projectRepository,
+      trainingDataRepository,
+      prisma,
       projectValidator,
       proponentManagementService,
       projectUpdateService,
@@ -259,6 +293,10 @@ describe("Service Layer DB Integration", () => {
 
     evaluationAggregateRepository = new EvaluationAggregateRepository();
     recommendationRepository = new RecommendationRepository(prisma);
+    trainingDataService = new TrainingDataService(
+      trainingDataRepository,
+      projectRepository,
+    );
     evaluationStorageService = new EvaluationStorageService(
       prisma,
       projectRepository,
@@ -266,7 +304,9 @@ describe("Service Layer DB Integration", () => {
       evaluationAggregateRepository,
       systemConfigService,
       new StatusLabelClassifierService(),
+      trainingDataService,
     );
+    feedbackService = new FeedbackService(prisma);
 
     dashboardService = new DashboardService(new AnalyticsRepository(prisma));
   });
@@ -598,6 +638,80 @@ describe("Service Layer DB Integration", () => {
     expect(actionItemCount).toBe(2);
   });
 
+  it("stores feedback and derives training-data labels for evaluated projects", async () => {
+    const evaluator = await prisma.user.create({
+      data: {
+        name: "Evaluator Feedback",
+        email: "evaluator.feedback@example.com",
+        password_hash: await bcrypt.hash("secret-pass", 10),
+        role: Role.EVALUATOR,
+        status: UserStatus.ACTIVE,
+        office: "DOST Region VI",
+        position: "Evaluator",
+      },
+    });
+
+    const result = await evaluationStorageService.storeEvaluationResults(
+      evaluator.id,
+      buildMlResponse(SECTION_ROWS[0].id),
+    );
+
+    const feedbackPayload = {
+      marketing_label: SuccessLabel.High,
+      technological_label: SuccessLabel.Medium,
+      financial_label: SuccessLabel.High,
+      management_label: SuccessLabel.High,
+      socio_economic_label: SuccessLabel.Medium,
+      environmental_label: SuccessLabel.Low,
+    };
+
+    await feedbackService.submitEvaluationFeedback(
+      result.projectId,
+      feedbackPayload,
+      evaluator.id,
+    );
+
+    const persistedFeedback = await prisma.evaluationFeedback.findMany({
+      where: {
+        submitted_by: evaluator.id,
+        evaluation: {
+          project_section: {
+            project_id: result.projectId,
+          },
+        },
+      },
+      select: {
+        marketing_label: true,
+        technological_label: true,
+        financial_label: true,
+        management_label: true,
+        socio_economic_label: true,
+        environmental_label: true,
+      },
+    });
+
+    expect(persistedFeedback).toHaveLength(1);
+    expect(persistedFeedback[0]).toEqual(feedbackPayload);
+
+    const persistedTrainingData = await prisma.training_Data.findUnique({
+      where: { project_id: result.projectId },
+      select: {
+        project_id: true,
+        marketing_aspect: true,
+      },
+    });
+
+    expect(persistedTrainingData).not.toBeNull();
+    expect(persistedTrainingData?.project_id).toBe(result.projectId);
+    expect(typeof persistedTrainingData?.marketing_aspect).toBe("string");
+
+    const modeLabels = await feedbackService.getModeLabelsForProject(
+      result.projectId,
+    );
+
+    expect(modeLabels).toEqual(feedbackPayload);
+  });
+
   it("creates singleton config and validates threshold updates (system-config module)", async () => {
     const created = await systemConfigService.getSystemConfig();
     const existingRows = await prisma.systemConfig.findMany();
@@ -629,7 +743,7 @@ describe("Service Layer DB Integration", () => {
     });
   });
 
-  it("saves thresholds without retroactively changing existing project status labels", async () => {
+  it("saves thresholds and retroactively reclassifies existing project status labels", async () => {
     const proponent = await proponentRepository.create({
       name: "Threshold Reclass Proponent",
       email: "threshold.reclass@example.com",
@@ -692,11 +806,11 @@ describe("Service Layer DB Integration", () => {
       expect.arrayContaining([
         {
           project_id: projectA.id,
-          status_label: "placeholder",
+          status_label: "Likely Successful",
         },
         {
           project_id: projectB.id,
-          status_label: "placeholder",
+          status_label: "At Risk",
         },
       ]),
     );
