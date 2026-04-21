@@ -110,25 +110,29 @@ describe("EvaluationController", () => {
     it("should call service.getEvaluatedProject with projectId and return result", async () => {
       const expected = { project_id: PROJECT_ID, feasibility_score: 87 };
       mockEvaluationService.getEvaluatedProject.mockResolvedValue(expected);
+      const req = { user: { id: "user-123" } } as any;
 
-      const result = await controller.getEvaluation(PROJECT_ID);
+      const result = await controller.getEvaluation(PROJECT_ID, req);
 
       expect(mockEvaluationService.getEvaluatedProject).toHaveBeenCalledTimes(
         1,
       );
       expect(mockEvaluationService.getEvaluatedProject).toHaveBeenCalledWith(
         PROJECT_ID,
+        "user-123",
       );
       expect(result).toEqual(expected);
     });
 
     it("should pass projectId as-is without mutation", async () => {
       mockEvaluationService.getEvaluatedProject.mockResolvedValue({});
+      const req = { user: { id: "user-123" } } as any;
 
-      await controller.getEvaluation(PROJECT_ID);
+      await controller.getEvaluation(PROJECT_ID, req);
 
       expect(mockEvaluationService.getEvaluatedProject).toHaveBeenCalledWith(
         "project-123",
+        "user-123",
       );
     });
 
@@ -136,18 +140,20 @@ describe("EvaluationController", () => {
       mockEvaluationService.getEvaluatedProject.mockRejectedValue(
         new NotFoundException("Project not found"),
       );
+      const req = { user: { id: "user-123" } } as any;
 
-      await expect(controller.getEvaluation("nonexistent")).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        controller.getEvaluation("nonexistent", req),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it("should propagate generic service errors", async () => {
       mockEvaluationService.getEvaluatedProject.mockRejectedValue(
         new Error("DB connection failed"),
       );
+      const req = { user: { id: "user-123" } } as any;
 
-      await expect(controller.getEvaluation(PROJECT_ID)).rejects.toThrow(
+      await expect(controller.getEvaluation(PROJECT_ID, req)).rejects.toThrow(
         "DB connection failed",
       );
     });

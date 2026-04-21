@@ -59,6 +59,7 @@ const mockEvaluatedProjectQuery = {
 const mockFeedbackService = {
   recordPredictionFeedback: jest.fn(),
   recordRecommendationFeedback: jest.fn(),
+  submitEvaluationFeedback: jest.fn(),
 };
 
 const mockProjectStatusService = {
@@ -89,15 +90,11 @@ describe("EvaluationService", () => {
         },
         {
           provide: FeedbackService,
-          useValue: {
-            recordPredictionFeedback: jest.fn(),
-            recordRecommendationFeedback: jest.fn(),
-            submitEvaluationFeedback: jest.fn(),
-          },
+          useValue: mockFeedbackService,
         },
         {
           provide: ProjectStatusService,
-          useValue: { updateStatus: jest.fn() },
+          useValue: mockProjectStatusService,
         },
         {
           provide: RecommendationService,
@@ -384,6 +381,11 @@ describe("EvaluationService", () => {
           },
         },
       ],
+      training_data: null,
+      feedback_state: {
+        submitted: false,
+        submitted_at: null,
+      },
     };
 
     it("should delegate to evaluated project query service and return full response", async () => {
@@ -396,7 +398,7 @@ describe("EvaluationService", () => {
       ).toHaveBeenCalledTimes(1);
       expect(
         mockEvaluatedProjectQuery.getEvaluatedProject,
-      ).toHaveBeenCalledWith(PROJECT_ID);
+      ).toHaveBeenCalledWith(PROJECT_ID, undefined);
       expect(result).toEqual(expected);
     });
 
@@ -407,39 +409,6 @@ describe("EvaluationService", () => {
 
       await expect(service.getEvaluatedProject("nonexistent")).rejects.toThrow(
         NotFoundException,
-      );
-    });
-  });
-
-  describe("addPredictionFeedback", () => {
-    it("should delegate to feedback service with projectId and feedback", () => {
-      const feedback = { is_accurate: true, comment: "Matches our review" };
-      const expected = { message: "Prediction feedback recorded" };
-      mockFeedbackService.recordPredictionFeedback.mockReturnValue(expected);
-
-      const result = service.addPredictionFeedback(PROJECT_ID, feedback);
-
-      expect(mockFeedbackService.recordPredictionFeedback).toHaveBeenCalledWith(
-        PROJECT_ID,
-        feedback,
-      );
-      expect(
-        mockFeedbackService.recordPredictionFeedback,
-      ).toHaveBeenCalledTimes(1);
-      expect(result).toEqual(expected);
-    });
-
-    it("should delegate without optional comment when omitted", () => {
-      const feedback = { is_accurate: false };
-      mockFeedbackService.recordPredictionFeedback.mockReturnValue({
-        message: "Prediction feedback recorded",
-      });
-
-      service.addPredictionFeedback(PROJECT_ID, feedback);
-
-      expect(mockFeedbackService.recordPredictionFeedback).toHaveBeenCalledWith(
-        PROJECT_ID,
-        { is_accurate: false },
       );
     });
   });

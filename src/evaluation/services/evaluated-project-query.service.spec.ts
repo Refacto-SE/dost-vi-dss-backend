@@ -5,6 +5,7 @@ import {
   ProjectSectionRepository,
   MetaEvaluationRepository,
 } from "@/evaluation/repositories";
+import { FeedbackService } from "@/evaluation/services/feedback.service";
 import { ProjectRepository } from "@/project-proposal/repositories/project.repository";
 import { SuccessLabel } from "@/generated/prisma/enums";
 
@@ -13,6 +14,10 @@ describe("EvaluatedProjectQueryService", () => {
   let projectRepo: { findById: jest.Mock };
   let projectSectionRepo: { findByProjectId: jest.Mock };
   let metaEvaluationRepo: { findByProjectId: jest.Mock };
+  let feedbackService: {
+    getModeLabelsForProject: jest.Mock;
+    getUserFeedbackStatus: jest.Mock;
+  };
 
   beforeEach(async () => {
     projectRepo = {
@@ -25,6 +30,11 @@ describe("EvaluatedProjectQueryService", () => {
 
     metaEvaluationRepo = {
       findByProjectId: jest.fn(),
+    };
+
+    feedbackService = {
+      getModeLabelsForProject: jest.fn(),
+      getUserFeedbackStatus: jest.fn(),
     };
 
     const module: TestingModule = await Test.createTestingModule({
@@ -41,6 +51,10 @@ describe("EvaluatedProjectQueryService", () => {
         {
           provide: MetaEvaluationRepository,
           useValue: metaEvaluationRepo,
+        },
+        {
+          provide: FeedbackService,
+          useValue: feedbackService,
         },
       ],
     }).compile();
@@ -94,6 +108,7 @@ describe("EvaluatedProjectQueryService", () => {
 
     it("maps complete evaluated project details into response DTO", async () => {
       const evaluatedAt = new Date("2026-04-14T12:00:00.000Z");
+      const includedInTrainingAt = new Date("2026-04-20T08:00:00.000Z");
       const project = {
         id: "project-1",
         project_title: "Project A",
@@ -104,6 +119,26 @@ describe("EvaluatedProjectQueryService", () => {
           name: "Proponent A",
           email: "prop@example.com",
           contact_number: "09171234567",
+        },
+        training_data: {
+          profit_status: "For Profit",
+          organization_type: "Cooperative",
+          enterprise_type: "Micro",
+          years_operated: 5,
+          total_workers: 12,
+          ifund: 250000,
+          total_project_cost: 1000000,
+          proponent_equity: 300000,
+          marketing_aspect: "Strong local channels",
+          technological_aspect: "Mature tooling",
+          financial_aspect: "Healthy cash flow",
+          management_aspect: "Experienced team",
+          socio_economic_aspect: "High community impact",
+          environmental_aspect: "Low waste operations",
+          project_status_snapshot: "INPROGRESS",
+          repayment_rate_snapshot: 96,
+          included_in_training: true,
+          included_in_training_at: includedInTrainingAt,
         },
       };
       const metaEvaluation = {
@@ -164,8 +199,20 @@ describe("EvaluatedProjectQueryService", () => {
       projectRepo.findById.mockResolvedValue(project);
       metaEvaluationRepo.findByProjectId.mockResolvedValue(metaEvaluation);
       projectSectionRepo.findByProjectId.mockResolvedValue(sections);
+      feedbackService.getModeLabelsForProject.mockResolvedValue({
+        marketing_label: SuccessLabel.High,
+        technological_label: SuccessLabel.Medium,
+        financial_label: SuccessLabel.High,
+        management_label: SuccessLabel.High,
+        socio_economic_label: SuccessLabel.High,
+        environmental_label: SuccessLabel.Medium,
+      });
+      feedbackService.getUserFeedbackStatus.mockResolvedValue({
+        submitted: true,
+        submitted_at: evaluatedAt,
+      });
 
-      const result = await service.getEvaluatedProject("project-1");
+      const result = await service.getEvaluatedProject("project-1", "user-1");
 
       expect(result.project_id).toBe("project-1");
       expect(result.project_title).toBe("Project A");
@@ -189,6 +236,49 @@ describe("EvaluatedProjectQueryService", () => {
       ]);
       expect(result.ai_summary.content).toBe(
         "This project has a good chance of success.",
+      );
+      expect(result.feedback_state).toEqual({
+        submitted: true,
+        submitted_at: evaluatedAt,
+      });
+      expect(result.training_data).toEqual({
+        features: {
+          profit_status: "For Profit",
+          organization_type: "Cooperative",
+          enterprise_type: "Micro",
+          years_operated: 5,
+          total_workers: 12,
+          ifund: 250000,
+          total_project_cost: 1000000,
+          proponent_equity: 300000,
+          marketing_aspect: "Strong local channels",
+          technological_aspect: "Mature tooling",
+          financial_aspect: "Healthy cash flow",
+          management_aspect: "Experienced team",
+          socio_economic_aspect: "High community impact",
+          environmental_aspect: "Low waste operations",
+        },
+        labels: {
+          marketing_label: SuccessLabel.High,
+          technological_label: SuccessLabel.Medium,
+          financial_label: SuccessLabel.High,
+          management_label: SuccessLabel.High,
+          socio_economic_label: SuccessLabel.High,
+          environmental_label: SuccessLabel.Medium,
+        },
+        outcome: {
+          project_status_snapshot: "INPROGRESS",
+          repayment_rate_snapshot: 96,
+        },
+        included_in_training: true,
+        included_in_training_at: includedInTrainingAt,
+      });
+      expect(feedbackService.getModeLabelsForProject).toHaveBeenCalledWith(
+        "project-1",
+      );
+      expect(feedbackService.getUserFeedbackStatus).toHaveBeenCalledWith(
+        "project-1",
+        "user-1",
       );
     });
 
@@ -238,6 +328,11 @@ describe("EvaluatedProjectQueryService", () => {
           ],
         },
       ]);
+      feedbackService.getModeLabelsForProject.mockResolvedValue(null);
+      feedbackService.getUserFeedbackStatus.mockResolvedValue({
+        submitted: false,
+        submitted_at: null,
+      });
 
       const result = await service.getEvaluatedProject("project-1");
 
@@ -261,6 +356,11 @@ describe("EvaluatedProjectQueryService", () => {
         description: "No recommendations available",
         display_order: 0,
         action_items: [],
+      });
+      expect(result.training_data).toBeNull();
+      expect(result.feedback_state).toEqual({
+        submitted: false,
+        submitted_at: null,
       });
     });
 
@@ -310,6 +410,11 @@ describe("EvaluatedProjectQueryService", () => {
           evaluations: [],
         },
       ]);
+      feedbackService.getModeLabelsForProject.mockResolvedValue(null);
+      feedbackService.getUserFeedbackStatus.mockResolvedValue({
+        submitted: false,
+        submitted_at: null,
+      });
 
       const result = await service.getEvaluatedProject("project-1");
 
