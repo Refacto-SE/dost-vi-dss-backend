@@ -12,6 +12,7 @@ import * as bcrypt from "bcrypt";
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as dotenv from "dotenv";
+import * as os from "os";
 import { AppModule } from "../src/app.module";
 import { PrismaService } from "@/prisma/prisma.service";
 import { MailService } from "@/users/mail/mail.service";
@@ -42,7 +43,10 @@ const TEST_DIRECT_URL = getRequiredTestEnvVar("DIRECT_URL_TEST");
 const TEST_ACCESS_SECRET = getRequiredTestEnvVar("JWT_ACCESS_SECRET_TEST");
 const TEST_REFRESH_SECRET = getRequiredTestEnvVar("JWT_REFRESH_SECRET_TEST");
 
-const uploadsDir = path.join(process.cwd(), "uploads");
+const uploadsDir = path.join(
+  os.tmpdir(),
+  `dost-vi-dss-backend-e2e-uploads-${process.pid}`,
+);
 const request = supertest;
 
 type MockMailService = {
@@ -262,8 +266,18 @@ function buildMlResponse() {
 }
 
 async function resetUploadDir() {
-  await fs.rm(uploadsDir, { recursive: true, force: true });
-  await fs.mkdir(uploadsDir, { recursive: true });
+  const tempRoot = path.resolve(os.tmpdir());
+  const targetDir = path.resolve(uploadsDir);
+  if (
+    targetDir !== tempRoot &&
+    !targetDir.startsWith(`${tempRoot}${path.sep}`)
+  ) {
+    throw new Error(
+      `Refusing to remove non-temporary upload directory: ${targetDir}`,
+    );
+  }
+  await fs.rm(targetDir, { recursive: true, force: true });
+  await fs.mkdir(targetDir, { recursive: true });
 }
 
 async function resetDatabase(prisma: PrismaService) {
@@ -288,11 +302,16 @@ async function resetDatabase(prisma: PrismaService) {
   });
 }
 
-async function seedCoreData(prisma: PrismaService) {
-  const [adminPassword, evaluatorPassword] = await Promise.all([
-    bcrypt.hash("Admin123!", 10),
-    bcrypt.hash("Evaluator123!", 10),
-  ]);
+type SeedUserPasswordHashes = {
+  adminPassword: string;
+  evaluatorPassword: string;
+};
+
+async function seedCoreData(
+  prisma: PrismaService,
+  passwordHashes: SeedUserPasswordHashes,
+) {
+  const { adminPassword, evaluatorPassword } = passwordHashes;
 
   const [admin, evaluator] = await Promise.all([
     prisma.user.create({
@@ -454,6 +473,7 @@ describe("AppController (e2e)", () => {
   let app: INestApplication;
   let prisma: PrismaService;
   let jwtService: JwtService;
+  let seededPasswordHashes: SeedUserPasswordHashes;
   let admin: { id: string; email: string; password: string };
   let evaluator: { id: string; email: string; password: string };
   let originalNodeEnv: string | undefined;
@@ -474,6 +494,12 @@ describe("AppController (e2e)", () => {
     process.env.DIRECT_URL = TEST_DIRECT_URL;
     process.env.JWT_ACCESS_SECRET = TEST_ACCESS_SECRET;
     process.env.JWT_REFRESH_SECRET = TEST_REFRESH_SECRET;
+
+    const [adminPassword, evaluatorPassword] = await Promise.all([
+      bcrypt.hash("Admin123!", 10),
+      bcrypt.hash("Evaluator123!", 10),
+    ]);
+    seededPasswordHashes = { adminPassword, evaluatorPassword };
 
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -522,7 +548,7 @@ describe("AppController (e2e)", () => {
 
     await resetUploadDir();
     await resetDatabase(prisma);
-    const seeded = await seedCoreData(prisma);
+    const seeded = await seedCoreData(prisma, seededPasswordHashes);
 
     admin = {
       id: seeded.admin.id,

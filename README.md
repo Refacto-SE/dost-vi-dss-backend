@@ -175,10 +175,10 @@ Create a `.env.test` file from `.env.test.example`:
 # Test Environment
 NODE_ENV=test
 
-# Test Prisma connection string
+# Test database connection string used by the e2e test runner
 DATABASE_URL_TEST=postgresql://your_user:your_password@localhost:5432/your_db_name
 
-# Test Supabase Direct URL (required for migrations and Prisma Client generation)
+# Test direct connection string used by the e2e test runner
 DIRECT_URL_TEST=postgresql://your_user:your_password@localhost:5432/your_db_name
 
 # Test JWT Secret Keys
