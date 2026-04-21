@@ -86,6 +86,18 @@ describe("EvaluationStorageService", () => {
       async (callback: (tx: typeof txMock) => unknown) => callback(txMock),
     );
 
+    systemConfigServiceMock.getThresholdSettings.mockResolvedValue({
+      likelySuccessfulMin: 75,
+      moderateRiskMin: 60,
+      atRiskMin: 45,
+    });
+
+    statusLabelClassifierMock.classify.mockReturnValue(
+      STATUS_LABELS.LIKELY_SUCCESSFUL,
+    );
+
+    trainingDataServiceMock.createFromEvaluation.mockResolvedValue(undefined);
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         EvaluationStorageService,

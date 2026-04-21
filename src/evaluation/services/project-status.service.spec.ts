@@ -1,7 +1,6 @@
 import { Test, TestingModule } from "@nestjs/testing";
 import { ProjectStatusService } from "@/evaluation/services/project-status.service";
 import { ProjectProposalService } from "@/project-proposal/project-proposal.service";
-import { TrainingDataService } from "@/evaluation/services/training-data.service";
 import { ProjectStatus } from "@/generated/prisma/enums";
 
 describe("ProjectStatusService", () => {

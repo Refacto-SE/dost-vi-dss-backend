@@ -451,16 +451,15 @@ describe("EvaluationService", () => {
 
   describe("updateProjectStatus", () => {
     it.each([
-      [ProjectStatus.GRADUATED, true],
-      [ProjectStatus.TERMINATED, false],
-      [ProjectStatus.WITHDRAWN, false],
-      [ProjectStatus.INPROGRESS, false],
+      ProjectStatus.GRADUATED,
+      ProjectStatus.TERMINATED,
+      ProjectStatus.WITHDRAWN,
+      ProjectStatus.INPROGRESS,
     ] as const)(
       "should delegate %s status to project status service",
-      async (status, retraining_triggered) => {
+      async (status) => {
         const expected = {
           message: "Project status updated",
-          retraining_triggered,
         };
         mockProjectStatusService.updateStatus.mockResolvedValue(expected);
 
@@ -533,7 +532,7 @@ describe("EvaluationService", () => {
   });
 
   describe("replaceRecommendationActionItems", () => {
-    it("should unwrap action_items from dto before delegating to recommendation service", async () => {
+    it("should delegate action-item replacement to recommendation service", async () => {
       const recommendationId = "rec-123";
       const dto: UpdateRecommendationActionItemsDto = {
         action_items: [
@@ -562,7 +561,6 @@ describe("EvaluationService", () => {
         dto,
       );
 
-      // Critical: service must unwrap dto.action_items, not pass the whole dto
       expect(mockRecommendationService.replaceActionItems).toHaveBeenCalledWith(
         recommendationId,
         dto.action_items,
