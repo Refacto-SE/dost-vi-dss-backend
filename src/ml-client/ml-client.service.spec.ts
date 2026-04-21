@@ -69,6 +69,22 @@ describe("MLClientService", () => {
       areas_for_attention: "Risk mitigation strategy needs improvement",
       market_assessment: "Good market potential",
     },
+    record: {
+      profit_status: "For Profit",
+      organization_type: "Cooperative",
+      enterprise_type: "Medium",
+      years_operated: 5,
+      total_workers: 20,
+      ifund: 300000,
+      total_project_cost: 500000,
+      proponent_equity: 200000,
+      marketing_aspect: "Strong market demand and distribution channels",
+      technological_aspect: "Proven technical stack and deployment process",
+      financial_aspect: "Sustainable margins with controlled costs",
+      management_aspect: "Experienced leadership with clear governance",
+      socio_economic_aspect: "Positive impact on community livelihoods",
+      environmental_aspect: "Low environmental risk with mitigation plan",
+    },
   });
 
   const createMockHealthResponse = (): MLHealthResponse => ({
@@ -323,7 +339,7 @@ describe("MLClientService", () => {
       expect(result.timestamp).toBeDefined();
       expect(typeof result.timestamp).toBe("string");
       // Check if timestamp is valid ISO string
-      expect(() => new Date(result.timestamp)).not.toThrow();
+      expect(Number.isNaN(Date.parse(result.timestamp))).toBe(false);
     });
 
     it("should throw error when health check fails", async () => {
