@@ -237,6 +237,27 @@ function buildMlResponse() {
       market_assessment:
         "The target beneficiaries show a strong need for the proposed water system.",
     },
+    record: {
+      profit_status: "For Profit",
+      organization_type: "Cooperative",
+      enterprise_type: "Micro",
+      years_operated: 6,
+      total_workers: 14,
+      ifund: 400000,
+      total_project_cost: 1200000,
+      proponent_equity: 300000,
+      marketing_aspect: "Strong beneficiary demand and local partnerships.",
+      technological_aspect:
+        "Implementation plan uses proven technology and phased rollout.",
+      financial_aspect:
+        "Budget has realistic allocation with room for contingencies.",
+      management_aspect:
+        "Project leadership has clear roles and reporting lines.",
+      socio_economic_aspect:
+        "Project improves water access and local productivity.",
+      environmental_aspect:
+        "Low environmental impact with positive sustainability outcomes.",
+    },
   };
 }
 
@@ -961,6 +982,65 @@ describe("AppController (e2e)", () => {
           success_label: SuccessLabel.High,
         },
       ]);
+    });
+
+    it("saves prediction feedback with section classifications", async () => {
+      const evaluationFlow = await runEvaluationFlow(
+        app.getHttpServer(),
+        evaluator,
+      );
+
+      const feedbackPayload = {
+        marketing_label: SuccessLabel.High,
+        technological_label: SuccessLabel.Medium,
+        financial_label: SuccessLabel.High,
+        management_label: SuccessLabel.High,
+        socio_economic_label: SuccessLabel.Medium,
+        environmental_label: SuccessLabel.Low,
+      };
+
+      const submitFeedbackResponse = await request(app.getHttpServer())
+        .post(`/api/v1/evaluation/${evaluationFlow.projectId}/feedback`)
+        .set("Authorization", bearerToken(evaluationFlow.accessToken))
+        .send(feedbackPayload)
+        .expect(201);
+
+      expect(submitFeedbackResponse.body.data).toEqual(
+        expect.objectContaining({
+          message: "Evaluation feedback submitted successfully",
+          project_id: evaluationFlow.projectId,
+          feedback_state: {
+            submitted: true,
+            submitted_at: expect.any(String),
+          },
+        }),
+      );
+
+      const persistedFeedback = await prisma.evaluationFeedback.findMany({
+        where: {
+          submitted_by: evaluator.id,
+          evaluation: {
+            project_section: {
+              project_id: evaluationFlow.projectId,
+            },
+          },
+        },
+        select: {
+          marketing_label: true,
+          technological_label: true,
+          financial_label: true,
+          management_label: true,
+          socio_economic_label: true,
+          environmental_label: true,
+          submitted_by: true,
+        },
+      });
+
+      expect(persistedFeedback).toHaveLength(1);
+      expect(persistedFeedback[0]).toEqual({
+        ...feedbackPayload,
+        submitted_by: evaluator.id,
+      });
     });
 
     it("updates recommendation fields", async () => {
