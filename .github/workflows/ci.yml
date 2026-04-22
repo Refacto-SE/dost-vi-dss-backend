@@ -80,10 +80,10 @@ jobs:
       - name: Run integration tests
         run: npm run test:integration
         env:
-          DATABASE_URL: postgresql://test_user:test_password@localhost:5432/test_db
-          DIRECT_URL: postgresql://test_user:test_password@localhost:5432/test_db
-          JWT_ACCESS_SECRET: test_access_secret_ci
-          JWT_REFRESH_SECRET: test_refresh_secret_ci
+          DATABASE_URL_TEST: postgresql://test_user:test_password@localhost:5432/test_db
+          DIRECT_URL_TEST: postgresql://test_user:test_password@localhost:5432/test_db
+          JWT_ACCESS_SECRET_TEST: test_access_secret_ci
+          JWT_REFRESH_SECRET_TEST: test_refresh_secret_ci
 
       - name: Build application
         run: npm run build
