@@ -390,10 +390,6 @@ Use admin UI flow to create personal admin users and avoid long-term shared cred
 
 No hardcoded user inserts in Prisma migration SQL.
 
-**Step 5: Optional hardening follow-up**
-
-In a separate plan, gate or disable public `/auth/signup` in production if business rule is truly “admin creates all users”.
-
 ---
 
 Plan complete and saved to `docs/plans/2026-04-14-initial-admin-bootstrap.md`. Two execution options:

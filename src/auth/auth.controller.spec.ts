@@ -13,7 +13,6 @@ describe("AuthController", () => {
   let controller: AuthController;
   let authService: {
     login: jest.Mock;
-    signup: jest.Mock;
     refreshTokens: jest.Mock;
     logout: jest.Mock;
     setRefreshTokenCookie: jest.Mock;
@@ -53,7 +52,6 @@ describe("AuthController", () => {
   beforeEach(async () => {
     authService = {
       login: jest.fn().mockResolvedValue(mockTokens),
-      signup: jest.fn().mockResolvedValue(mockTokens),
       refreshTokens: jest.fn().mockResolvedValue(mockTokens),
       logout: jest.fn().mockResolvedValue(undefined),
       setRefreshTokenCookie: jest.fn(),
@@ -134,66 +132,6 @@ describe("AuthController", () => {
 
       expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
       expect(authService.clearRefreshTokenCookie).not.toHaveBeenCalled();
-    });
-  });
-
-  describe("signup", () => {
-    it("returns access token and sets refresh cookie on successful signup", async () => {
-      const signupPayload = {
-        name: "New User",
-        email: "new@example.com",
-        password: "Password123",
-        role: Role.ADMIN,
-        office: "IT Office",
-        position: "Manager",
-      };
-
-      const result = await controller.signup(
-        signupPayload,
-        mockResponse as Response,
-      );
-
-      expect(authService.signup).toHaveBeenCalledWith(
-        signupPayload.name,
-        signupPayload.email,
-        signupPayload.password,
-        signupPayload.role,
-        signupPayload.office,
-        signupPayload.position,
-      );
-      expect(authService.setRefreshTokenCookie).toHaveBeenCalledTimes(1);
-      expect(authService.clearRefreshTokenCookie).not.toHaveBeenCalled();
-      expect(result).toEqual({
-        access_token: mockTokens.access_token,
-        password_change_required: false,
-      });
-    });
-
-    it("clears the refresh cookie when signup returns no refresh token", async () => {
-      authService.signup.mockResolvedValueOnce(mockTokensWithPasswordChange);
-
-      const signupPayload = {
-        name: "New User",
-        email: "new@example.com",
-        password: "Password123",
-        role: Role.ADMIN,
-        office: "IT Office",
-        position: "Manager",
-      };
-
-      const result = await controller.signup(
-        signupPayload,
-        mockResponse as Response,
-      );
-
-      expect(authService.clearRefreshTokenCookie).toHaveBeenCalledWith(
-        mockResponse,
-      );
-      expect(authService.setRefreshTokenCookie).not.toHaveBeenCalled();
-      expect(result).toEqual({
-        access_token: mockTokensWithPasswordChange.access_token,
-        password_change_required: true,
-      });
     });
   });
 

@@ -11,7 +11,6 @@ import {
 import { LocalGuard } from "@/auth/guards/local.guard";
 import { AuthService } from "@/auth/auth.service";
 import type { Request, Response } from "express";
-import { SignupPayloadDto } from "@/auth/dto/signup.dto";
 import { UserProfileDto } from "@/auth/dto/auth-response.dto";
 import { JwtRefreshGuard } from "@/auth/guards/jwt-refresh.guard";
 import { JwtRefreshPayloadDto } from "@/auth/dto/jwt-payload.dto";
@@ -35,34 +34,6 @@ export class AuthController {
   async login(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const { access_token, refresh_token, password_change_required } =
       await this.authService.login(req.user as User);
-
-    if (refresh_token) {
-      this.authService.setRefreshTokenCookie(res, refresh_token);
-    } else {
-      this.authService.clearRefreshTokenCookie(res);
-    }
-
-    return { access_token, password_change_required };
-  }
-
-  @Public()
-  @Post("signup")
-  @AuthDocs.signup()
-  @ResponseMessage("User registered successfully")
-  async signup(
-    @Body() signupPayloadDto: SignupPayloadDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    const { name, email, password, role, office, position } = signupPayloadDto;
-    const { access_token, refresh_token, password_change_required } =
-      await this.authService.signup(
-        name,
-        email,
-        password,
-        role,
-        office,
-        position,
-      );
 
     if (refresh_token) {
       this.authService.setRefreshTokenCookie(res, refresh_token);

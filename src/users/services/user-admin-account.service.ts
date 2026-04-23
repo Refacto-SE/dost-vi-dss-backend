@@ -22,32 +22,6 @@ export class UserAdminAccountService {
     private readonly passwordHelper: UserPasswordHelperService,
   ) {}
 
-  async createUser(
-    name: string,
-    email: string,
-    password: string,
-    role: Role,
-    office: string,
-    position: string,
-  ) {
-    const existingUser = await this.usersRepository.findOneByEmail(email);
-    if (existingUser) {
-      throw new ConflictException("Email already in use");
-    }
-
-    const hashedPassword = await this.passwordHelper.hashPassword(password);
-
-    return this.usersRepository.createUser({
-      name,
-      email,
-      password_hash: hashedPassword,
-      role,
-      status: UserStatus.ACTIVE,
-      office,
-      position,
-    });
-  }
-
   async adminAddUser(
     name: string,
     email: string,

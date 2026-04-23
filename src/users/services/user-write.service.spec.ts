@@ -30,34 +30,6 @@ describe("UserWriteService", () => {
     );
   });
 
-  describe("createUser", () => {
-    it("should delegate createUser", async () => {
-      userAdminAccountServiceMock.createUser.mockResolvedValueOnce({
-        id: "user-1",
-      } as never);
-
-      await expect(
-        service.createUser(
-          "Name",
-          "email@test.com",
-          "password",
-          Role.ADMIN,
-          "Office",
-          "Position",
-        ),
-      ).resolves.toEqual({ id: "user-1" });
-
-      expect(userAdminAccountServiceMock.createUser).toHaveBeenCalledWith(
-        "Name",
-        "email@test.com",
-        "password",
-        Role.ADMIN,
-        "Office",
-        "Position",
-      );
-    });
-  });
-
   describe("adminAddUser", () => {
     it("should delegate adminAddUser", async () => {
       userAdminAccountServiceMock.adminAddUser.mockResolvedValueOnce({
