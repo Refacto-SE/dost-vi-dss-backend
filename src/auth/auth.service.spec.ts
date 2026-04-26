@@ -20,7 +20,6 @@ describe("AuthService", () => {
   let usersService: {
     findOneByEmail: jest.Mock;
     findOneById: jest.Mock;
-    createUser: jest.Mock;
     updateUserStatus: jest.Mock;
   };
   let configService: {
@@ -64,7 +63,6 @@ describe("AuthService", () => {
     usersService = {
       findOneByEmail: jest.fn(),
       findOneById: jest.fn(),
-      createUser: jest.fn(),
       updateUserStatus: jest.fn(),
     };
 
@@ -493,86 +491,6 @@ describe("AuthService", () => {
       await expect(service.issueAccessTokenOnly(user)).rejects.toThrow(
         "Token failed",
       );
-    });
-  });
-
-  describe("signup", () => {
-    it("creates user then logs in without password hash", async () => {
-      const createdUser = createUserEntity();
-      usersService.createUser.mockResolvedValue(createdUser);
-      const loginSpy = jest.spyOn(service, "login").mockResolvedValue({
-        access_token: "access-token",
-        refresh_token: "refresh-token",
-        password_change_required: false,
-      });
-
-      await service.signup(
-        "Jane Doe",
-        "jane@example.com",
-        "secret",
-        Role.ADMIN,
-        "HQ",
-        "Manager",
-      );
-
-      expect(usersService.createUser).toHaveBeenCalledWith(
-        "Jane Doe",
-        "jane@example.com",
-        "secret",
-        Role.ADMIN,
-        "HQ",
-        "Manager",
-      );
-      expect(loginSpy).toHaveBeenCalledWith(
-        expect.not.objectContaining({ password_hash: expect.anything() }),
-      );
-    });
-
-    it("should propagate createUser errors without calling login", async () => {
-      usersService.createUser.mockRejectedValueOnce(
-        new Error("Email already exists"),
-      );
-      const loginSpy = jest.spyOn(service, "login");
-
-      await expect(
-        service.signup(
-          "Jane",
-          "jane@example.com",
-          "pass",
-          Role.ADMIN,
-          "HQ",
-          "Manager",
-        ),
-      ).rejects.toThrow("Email already exists");
-
-      expect(loginSpy).not.toHaveBeenCalled();
-    });
-
-    it("should pass all six arguments to createUser in correct order", async () => {
-      const created = createUserEntity();
-      usersService.createUser.mockResolvedValue(created);
-      jest.spyOn(service, "login").mockResolvedValue({
-        access_token: "token",
-        refresh_token: "refresh",
-        password_change_required: false,
-      });
-
-      await service.signup(
-        "Jane",
-        "jane@example.com",
-        "pass",
-        Role.EVALUATOR,
-        "Region I",
-        "Evaluator",
-      );
-
-      const args = usersService.createUser.mock.calls[0];
-      expect(args[0]).toBe("Jane");
-      expect(args[1]).toBe("jane@example.com");
-      expect(args[2]).toBe("pass");
-      expect(args[3]).toBe(Role.EVALUATOR);
-      expect(args[4]).toBe("Region I");
-      expect(args[5]).toBe("Evaluator");
     });
   });
 

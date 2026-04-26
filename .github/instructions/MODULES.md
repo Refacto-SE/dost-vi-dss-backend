@@ -4,7 +4,7 @@
 
 - **Purpose:** Login, JWT tokens, guards
 - **Key:** Users in-memory, JWT_ACCESS_SECRET + JWT_REFRESH_SECRET required
-- **Routes:** `/auth/login`, `/auth/signup`, `/auth/refresh`, `/auth/logout`, `/auth/profile`
+- **Routes:** `/auth/login`, , `/auth/refresh`, `/auth/logout`, `/auth/profile`
 
 ## Users Module (`src/users`)
 

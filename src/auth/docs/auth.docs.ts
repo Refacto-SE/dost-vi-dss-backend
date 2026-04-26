@@ -2,7 +2,6 @@ import { applyDecorators } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiBody } from "@nestjs/swagger";
 import { CommonDocs } from "@/common/docs/common.docs";
 import { AuthPayloadDto } from "@/auth/dto/auth.dto";
-import { SignupPayloadDto } from "@/auth/dto/signup.dto";
 import { AuthResponseDto, UserProfileDto } from "@/auth/dto/auth-response.dto";
 
 /**
@@ -56,63 +55,6 @@ export class AuthDocs {
         "Invalid credentials",
         "/api/v1/auth/login",
         "Invalid credentials - email or password is incorrect",
-      ),
-    );
-  }
-
-  /**
-   * Documentation for POST /auth/signup
-   * User registration endpoint
-   */
-  static signup() {
-    return applyDecorators(
-      ApiOperation({
-        summary: "User registration",
-        description:
-          "Register a new user account. Password must be at least 8 characters. Role must be specified as either ADMIN or EVALUATOR.",
-      }),
-      ApiBody({
-        type: SignupPayloadDto,
-        examples: {
-          admin: {
-            summary: "New Admin",
-            value: {
-              name: "Dr. Maria Santos",
-              email: "maria.santos@dost.gov.ph",
-              password: "SecureP@ss123",
-              role: "ADMIN",
-            },
-          },
-          evaluator: {
-            summary: "New Evaluator",
-            value: {
-              name: "Dr. Juan Dela Cruz",
-              email: "juan.delacruz@dost.gov.ph",
-              password: "SecureP@ss123",
-              role: "EVALUATOR",
-            },
-          },
-        },
-      }),
-      CommonDocs.standardResponse(
-        AuthResponseDto,
-        201,
-        "User registered successfully",
-        "/api/v1/auth/signup",
-        "User successfully registered. Returns access token and password_change_required in body, refresh token in HttpOnly cookie.",
-        {
-          access_token:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2NjBlODQwMC1lMjliLTQxZDQtYTcxNi00NDY2NTU0NDAwMDEiLCJlbWFpbCI6Im1hcmlhLnNhbnRvc0Bkb3N0Lmdvdi5waCIsImlhdCI6MTcwNjAwMDAwMCwiZXhwIjoxNzA2MDAwOTAwfQ.abcdef123456",
-          password_change_required: false,
-        },
-      ),
-      CommonDocs.conflictResponse(
-        "Email already exists in the system",
-        "/api/v1/auth/signup",
-      ),
-      CommonDocs.badRequestResponse(
-        "Invalid input - validation failed",
-        "/api/v1/auth/signup",
       ),
     );
   }

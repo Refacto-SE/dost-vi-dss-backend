@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { UsersService } from "@/users/users.service";
 import { AuthPayloadDto } from "@/auth/dto/auth.dto";
 import { User } from "@/generated/prisma/client";
-import { Role, UserStatus } from "@/generated/prisma/enums";
+import { UserStatus } from "@/generated/prisma/enums";
 import * as bcrypt from "bcrypt";
 import { randomUUID } from "crypto";
 import { ConfigService } from "@nestjs/config";
@@ -98,26 +98,6 @@ export class AuthService {
       access_token: tokens.access_token,
       password_change_required: tokens.password_change_required,
     };
-  }
-
-  async signup(
-    name: string,
-    email: string,
-    password: string,
-    role: Role,
-    office: string,
-    position: string,
-  ) {
-    const newUser = await this.usersService.createUser(
-      name,
-      email,
-      password,
-      role,
-      office,
-      position,
-    );
-    const { password_hash: _password_hash, ...userWithoutPassword } = newUser;
-    return this.login(userWithoutPassword);
   }
 
   async refreshTokens(
