@@ -119,4 +119,8 @@ export class UsersService {
   async resendTempPassword(userId: string) {
     return this.userWriteService.resendTempPassword(userId);
   }
+
+  async adminResetPassword(userId: string) {
+    return this.userWriteService.adminResetPassword(userId);
+  }
 }

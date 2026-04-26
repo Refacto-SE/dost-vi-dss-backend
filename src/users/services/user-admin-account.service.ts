@@ -248,4 +248,65 @@ export class UserAdminAccountService {
       );
     }
   }
+
+  async adminResetPassword(userId: string) {
+    const user = await this.usersRepository.findOneById(userId);
+
+    if (!user) {
+      throw new NotFoundException("User not found");
+    }
+
+    const eligibleStatuses: UserStatus[] = [
+      UserStatus.ACTIVE,
+      UserStatus.DEACTIVATED,
+    ];
+    if (!eligibleStatuses.includes(user.status)) {
+      throw new BadRequestException(
+        "Password reset is only available for active or deactivated users",
+      );
+    }
+
+    const temporaryPassword = this.passwordHelper.generateTemporaryPassword();
+    const passwordHash =
+      await this.passwordHelper.hashPassword(temporaryPassword);
+    const issuedAt = new Date();
+    const passwordChangeDeadlineAt = new Date(
+      Date.now() + TEMP_PASSWORD_DEADLINE_HOURS * 60 * 60 * 1000,
+    );
+
+    const previousState = {
+      password_hash: user.password_hash,
+      password_must_change: user.password_must_change,
+      temporary_password_issued_at: user.temporary_password_issued_at,
+      password_change_deadline_at: user.password_change_deadline_at,
+    };
+
+    await this.usersRepository.updateUserById(userId, {
+      password_hash: passwordHash,
+      password_must_change: true,
+      temporary_password_issued_at: issuedAt,
+      password_change_deadline_at: passwordChangeDeadlineAt,
+    });
+
+    await this.usersRepository.revokeActiveSessionsByUserId(userId);
+
+    try {
+      await this.mailService.sendTemporaryPasswordEmail(
+        user.email,
+        temporaryPassword,
+        passwordChangeDeadlineAt,
+        true,
+      );
+    } catch (error) {
+      this.logger.error(
+        "Failed to send admin reset password email:",
+        error instanceof Error ? error.stack : undefined,
+      );
+      await this.usersRepository.updateUserById(userId, previousState);
+
+      throw new InternalServerErrorException(
+        "Failed to send reset password email. Password has not been changed.",
+      );
+    }
+  }
 }
