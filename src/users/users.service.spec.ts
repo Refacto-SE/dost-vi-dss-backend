@@ -19,7 +19,6 @@ describe("UsersService", () => {
   };
 
   const userWriteServiceMock = {
-    createUser: jest.fn(),
     adminAddUser: jest.fn(),
     update: jest.fn(),
     completeTour: jest.fn(),
@@ -102,87 +101,6 @@ describe("UsersService", () => {
       await expect(service.expireOverduePendingUsers()).rejects.toThrow(
         "Maintenance failed",
       );
-    });
-  });
-
-  describe("createUser", () => {
-    it("should delegate createUser to write service", async () => {
-      userWriteServiceMock.createUser.mockResolvedValue({ id: "user-1" });
-
-      const result = await service.createUser(
-        "Jane Doe",
-        "jane@example.com",
-        "plain-password",
-        Role.EVALUATOR,
-        "DOST Region I",
-        "Evaluator",
-      );
-
-      expect(userWriteServiceMock.createUser).toHaveBeenCalledWith(
-        "Jane Doe",
-        "jane@example.com",
-        "plain-password",
-        Role.EVALUATOR,
-        "DOST Region I",
-        "Evaluator",
-      );
-      expect(result).toEqual({ id: "user-1" });
-    });
-
-    it("should pass all arguments in the correct order", async () => {
-      userWriteServiceMock.createUser.mockResolvedValue({ id: "user-1" });
-
-      await service.createUser(
-        "Jane Doe",
-        "jane@example.com",
-        "plain-password",
-        Role.ADMIN,
-        "Central Office",
-        "Director",
-      );
-
-      const callArgs = userWriteServiceMock.createUser.mock.calls[0];
-      expect(callArgs[0]).toBe("Jane Doe");
-      expect(callArgs[1]).toBe("jane@example.com");
-      expect(callArgs[2]).toBe("plain-password");
-      expect(callArgs[3]).toBe(Role.ADMIN);
-      expect(callArgs[4]).toBe("Central Office");
-      expect(callArgs[5]).toBe("Director");
-    });
-
-    it("should not call read or maintenance services when creating user", async () => {
-      userWriteServiceMock.createUser.mockResolvedValue({ id: "user-1" });
-
-      await service.createUser(
-        "Jane Doe",
-        "jane@example.com",
-        "plain-password",
-        Role.EVALUATOR,
-        "Region I",
-        "Evaluator",
-      );
-
-      expect(userReadServiceMock.findOneByEmail).not.toHaveBeenCalled();
-      expect(
-        userMaintenanceServiceMock.expireOverduePendingUsers,
-      ).not.toHaveBeenCalled();
-    });
-
-    it("should propagate createUser errors", async () => {
-      userWriteServiceMock.createUser.mockRejectedValue(
-        new Error("Email already exists"),
-      );
-
-      await expect(
-        service.createUser(
-          "Jane Doe",
-          "jane@example.com",
-          "plain-password",
-          Role.EVALUATOR,
-          "DOST Region I",
-          "Evaluator",
-        ),
-      ).rejects.toThrow("Email already exists");
     });
   });
 

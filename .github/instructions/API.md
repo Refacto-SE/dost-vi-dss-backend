@@ -5,7 +5,6 @@
 ```
 /                      GET    Health check
 /auth/login           POST   Login (returns JWT tokens)
-/auth/signup          POST   Register new user
 /auth/refresh         POST   Refresh access token
 /auth/logout          POST   Logout user
 /auth/profile         GET    Get current user profile
@@ -140,7 +139,7 @@ Response: {
 ## Auth
 
 - **Global JWT Guard:** All routes protected by default
-- **Public Routes:** `/`, `/auth/login`, `/auth/signup`
+- **Public Routes:** `/`, `/auth/login`,
 - **Role-Based:** Use `@Roles('ADMIN')` decorator
 
 ## Error Codes

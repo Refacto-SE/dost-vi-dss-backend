@@ -10,24 +10,6 @@ export class UserWriteService {
     private readonly userProfileService: UserProfileService,
   ) {}
 
-  async createUser(
-    name: string,
-    email: string,
-    password: string,
-    role: Role,
-    office: string,
-    position: string,
-  ) {
-    return this.userAdminAccountService.createUser(
-      name,
-      email,
-      password,
-      role,
-      office,
-      position,
-    );
-  }
-
   async adminAddUser(
     name: string,
     email: string,
@@ -98,5 +80,9 @@ export class UserWriteService {
 
   async resendTempPassword(userId: string) {
     return this.userAdminAccountService.resendTempPassword(userId);
+  }
+
+  async adminResetPassword(userId: string) {
+    return this.userAdminAccountService.adminResetPassword(userId);
   }
 }

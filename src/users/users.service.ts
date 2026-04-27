@@ -25,24 +25,6 @@ export class UsersService {
     return this.userMaintenanceService.expireOverduePendingUsers();
   }
 
-  async createUser(
-    name: string,
-    email: string,
-    password: string,
-    role: Role,
-    office: string,
-    position: string,
-  ) {
-    return this.userWriteService.createUser(
-      name,
-      email,
-      password,
-      role,
-      office,
-      position,
-    );
-  }
-
   async adminAddUser(
     name: string,
     email: string,
@@ -136,5 +118,9 @@ export class UsersService {
 
   async resendTempPassword(userId: string) {
     return this.userWriteService.resendTempPassword(userId);
+  }
+
+  async adminResetPassword(userId: string) {
+    return this.userWriteService.adminResetPassword(userId);
   }
 }

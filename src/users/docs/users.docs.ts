@@ -434,4 +434,68 @@ export class UsersDocs {
       ),
     );
   }
+
+  /**
+   * PATCH /users/:userId/reset-password
+   * Admin reset password for active/deactivated users
+   */
+  static adminResetPassword(): MethodDecorator {
+    return applyDecorators(
+      ApiOperation({
+        summary: "Reset user password (admin only)",
+        description:
+          "Issues a new temporary password for an ACTIVE or DEACTIVATED user who has forgotten their password. " +
+          "Revokes all active sessions, sets password_must_change to true, and emails the new temp password. " +
+          "The user must log in with the temporary password and change it within the deadline.",
+      }),
+      ApiResponse({
+        status: 200,
+        description: "Password reset successfully",
+        schema: {
+          type: "object",
+          properties: {
+            success: { type: "boolean", example: true },
+            statusCode: { type: "number", example: 200 },
+            message: {
+              type: "string",
+              example: "Password reset successfully",
+            },
+            timestamp: {
+              type: "string",
+              format: "date-time",
+              example: "2026-01-30T10:00:00.000Z",
+            },
+            path: {
+              type: "string",
+              example: "/api/v1/users/{userId}/reset-password",
+            },
+            correlationId: {
+              type: "string",
+              format: "uuid",
+              example: "550e8400-e29b-41d4-a716-446655440000",
+            },
+            data: { type: "null", example: null },
+          },
+        },
+      }),
+      CommonDocs.unauthorizedResponse(),
+      CommonDocs.forbiddenResponse(
+        "requires ADMIN role",
+        "/api/v1/users/{userId}/reset-password",
+      ),
+      CommonDocs.notFoundResponse(
+        "User",
+        "/api/v1/users/{userId}/reset-password",
+      ),
+      CommonDocs.badRequestResponse(
+        "Password reset is only available for active or deactivated users",
+        "/api/v1/users/{userId}/reset-password",
+      ),
+      CommonDocs.errorResponse(
+        500,
+        "Failed to send reset password email. Password has not been changed.",
+        "/api/v1/users/{userId}/reset-password",
+      ),
+    );
+  }
 }

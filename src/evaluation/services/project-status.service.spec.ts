@@ -25,33 +25,54 @@ describe("ProjectStatusService", () => {
     service = module.get<ProjectStatusService>(ProjectStatusService);
   });
 
-  it("clears repayment_rate when status is INPROGRESS", async () => {
-    projectService.updateStatus.mockResolvedValue({});
-
-    const result = await service.updateStatus("project-123", {
-      status: ProjectStatus.INPROGRESS,
-      repayment_rate: 55,
-    });
-
-    expect(projectService.updateStatus).toHaveBeenCalledWith("project-123", {
-      status: ProjectStatus.INPROGRESS,
-      repayment_rate: null,
-    });
-    expect(result).toEqual({ message: "Project status updated successfully" });
+  afterEach(() => {
+    jest.clearAllMocks();
   });
 
-  it("passes repayment_rate through for terminal statuses", async () => {
-    projectService.updateStatus.mockResolvedValue({});
+  describe("updateStatus", () => {
+    it("should normalize repayment_rate to null when status is INPROGRESS", async () => {
+      projectService.updateStatus.mockResolvedValue(undefined);
 
-    const result = await service.updateStatus("project-123", {
-      status: ProjectStatus.GRADUATED,
-      repayment_rate: 91.5,
+      const result = await service.updateStatus("project-1", {
+        status: ProjectStatus.INPROGRESS,
+      });
+
+      expect(projectService.updateStatus).toHaveBeenCalledWith("project-1", {
+        status: ProjectStatus.INPROGRESS,
+        repayment_rate: null,
+      });
+
+      expect(result).toEqual({
+        message: "Project status updated successfully",
+      });
     });
 
-    expect(projectService.updateStatus).toHaveBeenCalledWith("project-123", {
-      status: ProjectStatus.GRADUATED,
-      repayment_rate: 91.5,
+    it("should pass repayment_rate when status is not INPROGRESS", async () => {
+      projectService.updateStatus.mockResolvedValue(undefined);
+
+      const result = await service.updateStatus("project-1", {
+        status: ProjectStatus.GRADUATED,
+        repayment_rate: 100,
+      });
+
+      expect(projectService.updateStatus).toHaveBeenCalledWith("project-1", {
+        status: ProjectStatus.GRADUATED,
+        repayment_rate: 100,
+      });
+
+      expect(result).toEqual({
+        message: "Project status updated successfully",
+      });
     });
-    expect(result).toEqual({ message: "Project status updated successfully" });
+
+    it("should propagate errors from projectService", async () => {
+      projectService.updateStatus.mockRejectedValue(new Error("Update failed"));
+
+      await expect(
+        service.updateStatus("project-1", {
+          status: ProjectStatus.INPROGRESS,
+        }),
+      ).rejects.toThrow("Update failed");
+    });
   });
 });
