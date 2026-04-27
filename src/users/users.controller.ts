@@ -187,4 +187,12 @@ export class UsersController {
   resendTempPassword(@Param("userId") userId: string) {
     return this.usersService.resendTempPassword(userId);
   }
+
+  @Roles("ADMIN")
+  @Patch(":userId/reset-password")
+  @UsersDocs.adminResetPassword()
+  @ResponseMessage("Password reset successfully")
+  adminResetPassword(@Param("userId") userId: string) {
+    return this.usersService.adminResetPassword(userId);
+  }
 }
