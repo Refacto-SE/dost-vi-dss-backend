@@ -37,7 +37,10 @@ const mockRawListProject = {
   status: ProjectStatus.INPROGRESS,
   updated_at: new Date("2024-06-01T00:00:00.000Z"),
   proponent: { name: "Test Proponent" },
-  meta_evaluation: { overall_success_rate: 0.87 },
+  meta_evaluation: {
+    overall_success_rate: 0.87,
+    status_label: "Likely Successful",
+  },
 };
 
 // Raw repo shape for a minimal project (before service transformation)
@@ -59,7 +62,7 @@ const mockRawExportProject = {
   proponent: { name: "Export Proponent" },
   meta_evaluation: {
     overall_success_rate: 0.9,
-    status_label: "High Potential",
+    status_label: "Likely Successful",
     evaluated_at: new Date("2024-03-01T00:00:00.000Z"),
   },
 };
@@ -194,6 +197,7 @@ describe("ProjectProposalService", () => {
         sector: "Agriculture",
         budget: "750000",
         overall_success_rate: 0.87,
+        status_label: "Likely Successful",
         last_updated: mockRawListProject.updated_at,
         status: ProjectStatus.INPROGRESS,
       });
@@ -506,7 +510,7 @@ describe("ProjectProposalService", () => {
         budget: "500000",
         sector: "Health",
         success_score: 0.9,
-        status_label: "High Potential",
+        status_label: "Likely Successful",
         evaluated_at: "2024-03-01T00:00:00.000Z",
         project_status: ProjectStatus.GRADUATED,
       });
@@ -553,7 +557,7 @@ describe("ProjectProposalService", () => {
       meta_evaluation: {
         overall_success_rate: 0.88,
         overall_confidence: 0.91,
-        status_label: "Viable",
+        status_label: "Moderate Risk",
         evaluated_at: new Date("2024-05-01T00:00:00.000Z"),
         analysis_summary: {
           strengths: "Strong team",
@@ -617,7 +621,7 @@ describe("ProjectProposalService", () => {
         project_status: ProjectStatus.GRADUATED,
         success_score: 0.88,
         confidence_score: 0.91,
-        status_label: "Viable",
+        status_label: "Moderate Risk",
         evaluated_at: "2024-05-01T00:00:00.000Z",
         analysis_summary: {
           strengths: "Strong team",
