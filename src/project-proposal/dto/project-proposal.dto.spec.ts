@@ -229,6 +229,7 @@ describe("Project proposal DTO validation", () => {
         sector: "Agriculture",
         budget: "850000",
         overall_success_rate: 85.5,
+        status_label: "Likely Successful",
         last_updated: new Date("2026-01-20T14:30:00.000Z"),
         status: ProjectStatus.INPROGRESS,
       });
@@ -250,6 +251,7 @@ describe("Project proposal DTO validation", () => {
         sector: 789,
         budget: 100,
         overall_success_rate: "85.5",
+        status_label: 123,
         last_updated: "not-a-date",
         status: "INVALID_STATUS",
       });
@@ -264,6 +266,7 @@ describe("Project proposal DTO validation", () => {
           "sector",
           "budget",
           "overall_success_rate",
+          "status_label",
           "last_updated",
           "status",
         ]),

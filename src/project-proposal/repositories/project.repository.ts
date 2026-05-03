@@ -84,6 +84,7 @@ export class ProjectRepository {
       };
       meta_evaluation: {
         overall_success_rate: number;
+        status_label: string | null;
       } | null;
     }>
   > {
@@ -147,6 +148,7 @@ export class ProjectRepository {
           meta_evaluation: {
             select: {
               overall_success_rate: true,
+              status_label: true,
             },
           },
         },
