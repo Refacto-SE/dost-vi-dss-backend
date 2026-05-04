@@ -35,8 +35,8 @@ POST /files/upload
 Content-Type: multipart/form-data
 
 Fields:
-  project_proposal: File (PDF/DOCX, ≤35MB)
-  tna: File (PDF/DOCX, ≤35MB)
+  project_proposal: File (PDF/DOCX, ≤100MB)
+  tna: File (PDF/DOCX, ≤100MB)
 
 Response:
 [
