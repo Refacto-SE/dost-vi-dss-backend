@@ -82,6 +82,7 @@ export class ProjectProposalService {
         budget: project.budget,
         overall_success_rate:
           project.meta_evaluation?.overall_success_rate ?? null,
+        status_label: project.meta_evaluation?.status_label ?? null,
         last_updated: project.updated_at,
         status: project.status,
       })),
