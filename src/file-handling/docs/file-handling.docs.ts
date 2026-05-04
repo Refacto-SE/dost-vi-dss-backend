@@ -20,7 +20,7 @@ export class FileHandlingDocs {
       ApiOperation({
         summary: "Upload project files",
         description:
-          "Upload TNA and Project Proposal documents. Accepts PDF or DOCX files up to 35MB each. Both files are required. Returns array with both uploaded file metadata.",
+          "Upload TNA and Project Proposal documents. Accepts PDF or DOCX files up to 100MB each. Both files are required. Returns array with both uploaded file metadata.",
       }),
       ApiConsumes("multipart/form-data"),
       ApiBody({
@@ -31,12 +31,12 @@ export class FileHandlingDocs {
             project_proposal: {
               type: "string",
               format: "binary",
-              description: "Project proposal file (PDF or DOCX, max 35MB)",
+              description: "Project proposal file (PDF or DOCX, max 100MB)",
             },
             tna: {
               type: "string",
               format: "binary",
-              description: "TNA file (PDF or DOCX, max 35MB)",
+              description: "TNA file (PDF or DOCX, max 100MB)",
             },
           },
         },
@@ -94,12 +94,12 @@ export class FileHandlingDocs {
       }),
       ApiResponse({
         status: 400,
-        description: "Invalid file type or size exceeds 35MB limit",
+        description: "Invalid file type or size exceeds 100MB limit",
         schema: {
           example: {
             success: false,
             statusCode: 400,
-            message: "File size exceeds 35MB limit",
+            message: "File size exceeds 100MB limit",
             timestamp: "2026-02-03T10:00:00.000Z",
             path: "/api/v1/files/upload",
             correlationId: "550e8400-e29b-41d4-a716-446655440000",
@@ -138,7 +138,7 @@ export class FileHandlingDocs {
         },
       }),
       CommonDocs.badRequestResponse(
-        "Invalid file type or size exceeds 35MB",
+        "Invalid file type or size exceeds 100MB",
         "/api/v1/files/upload",
       ),
       CommonDocs.unauthorizedResponse("/api/v1/files/upload"),

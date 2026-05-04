@@ -13,7 +13,7 @@ export class FileValidator {
    */
   validateFileSize(file: Express.Multer.File) {
     if (file.size > MAX_SIZE) {
-      throw new BadRequestException("File size exceeds 35MB limit");
+      throw new BadRequestException("File size exceeds 100MB limit");
     }
   }
 

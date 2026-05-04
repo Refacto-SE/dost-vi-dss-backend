@@ -161,11 +161,11 @@ describe("FileHandlingService", () => {
 
     it("should propagate file size validation errors", async () => {
       mockFileUploadService.uploadFile.mockRejectedValue(
-        new Error("File size exceeds 35MB limit"),
+        new Error("File size exceeds 100MB limit"),
       );
 
       await expect(service.uploadFile(mockFileInput)).rejects.toThrow(
-        "File size exceeds 35MB limit",
+        "File size exceeds 100MB limit",
       );
     });
 

@@ -35,7 +35,7 @@ await this.prisma.project.findMany({
 ## File Operations
 
 ```typescript
-// Upload: Validate size ≤35MB, PDF/DOCX only
+// Upload: Validate size ≤100MB, PDF/DOCX only
 // Store: /uploads/timestamp_filename
 // Return: storage_path for ML evaluation
 // Cleanup: Auto-delete after evaluation
