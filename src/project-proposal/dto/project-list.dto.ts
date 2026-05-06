@@ -59,6 +59,15 @@ export class ProjectListDto {
   overall_success_rate!: number | null;
 
   @ApiProperty({
+    description: "Human-readable status label from the meta-evaluation",
+    example: "Likely Successful",
+    nullable: true,
+  })
+  @IsOptional()
+  @IsString()
+  status_label!: string | null;
+
+  @ApiProperty({
     description: "Timestamp when project was last updated",
     example: "2026-01-20T14:30:00.000Z",
   })
